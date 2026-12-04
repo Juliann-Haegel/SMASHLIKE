@@ -43,6 +43,7 @@ function g3init() {
       }`);
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'aP'); gl.bindAttribLocation(pr, 1, 'aN'); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    G3.prog = pr; G3.prog2 = null; for (const k in G3M) delete G3M[k];
     G3.u = {}; for (const k of ['uM', 'uN', 'uT', 'uV', 'uO', 'uC', 'uK', 'uL']) G3.u[k] = gl.getUniformLocation(pr, k);
     const mk = (v, idx) => { const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); return { vb, ib, n: idx.length }; };
     { // sphère unité
@@ -109,6 +110,7 @@ function g3flush(ctx, R, cy, flash) {
   const px = Math.min(G3.size, Math.max(96, Math.ceil(2 * R * sc / 32) * 32));
   gl.viewport(0, 0, px, px); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, px, px); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy);
+  g3drawModel(flash, R, cy);
   const ink = g3col(OUTLINE);
   for (let pass = 0; pass < 2; pass++) {
     gl.cullFace(pass ? gl.BACK : gl.FRONT);
@@ -237,4 +239,143 @@ SKIN3D.blade = function (c) {
     g3tube(at2(bl - 11, 0), at2(bl, 0), 3.5, 0.05, '#eef3fb', { prism: 1, flat: 0.34, spec: 0.5 });
     if (P.drive > 0.5 || P.face === 'focus') g3ball(at2(bl * 0.82, 0), 2.2 + Math.sin(fr * 0.9), '#ffffff', { ol: 0, emis: 1 });
   }
+};
+
+// ================= Modèles importés (.glb riggés, convertis par tools/model.py) =================
+// Le maillage est déformé par ses os côté processeur, puis dessiné avec sa texture, le même ombrage et le même contour.
+const G3M = {};
+function g3model(kind) {
+  let m = G3M[kind]; if (m) return m.ready ? m : null;
+  const src = typeof MODELS !== 'undefined' ? MODELS[kind] : null; if (!src || !g3init()) return null;
+  const gl = G3.gl, raw = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  m = G3M[kind] = { ready: false, nv: src.nv, ni: src.ni, names: src.names, parent: src.parent, bind: src.bind, id: {} };
+  src.names.forEach((n, i) => { m.id[n] = i; });
+  const qp = new Uint16Array(raw(src.pos).buffer), qn = new Int8Array(raw(src.nrm).buffer), quv = new Uint16Array(raw(src.uv).buffer), qw = raw(src.wt);
+  m.pos = new Float32Array(m.nv * 3); m.nrm = new Float32Array(m.nv * 3); m.jn = raw(src.jn); m.wt = new Float32Array(m.nv * 4); m.out = new Float32Array(m.nv * 6);
+  for (let i = 0; i < m.nv * 3; i++) { const a = i % 3; m.pos[i] = src.lo[a] + qp[i] / 65535 * (src.hi[a] - src.lo[a]); m.nrm[i] = qn[i] / 127; }
+  for (let i = 0; i < m.nv; i++) { const s = (qw[i * 4] + qw[i * 4 + 1] + qw[i * 4 + 2] + qw[i * 4 + 3]) || 1; for (let k = 0; k < 4; k++) m.wt[i * 4 + k] = qw[i * 4 + k] / s; }
+  const uv = new Float32Array(m.nv * 2); for (let i = 0; i < uv.length; i++) uv[i] = quv[i] / 65535;
+  m.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.out, gl.DYNAMIC_DRAW);
+  m.ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(raw(src.idx).buffer), gl.STATIC_DRAW);
+  m.mats = new Float32Array(src.names.length * 12);
+  if (!G3.prog2) {
+    const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec3 aN; attribute vec2 aUV; uniform vec3 uV; uniform float uO; varying vec3 vN; varying vec2 vUV;
+      void main() { vec3 n = normalize(aN); vec3 w = aP + n * uO; vN = n; vUV = aUV; gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0); }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying vec2 vUV; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG;
+      void main() {
+        if (uK.z > 0.5) { gl_FragColor = vec4(0.063, 0.071, 0.102, 1.0); return; }
+        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+        vec3 t = texture2D(uTex, vUV).rgb; t = pow(t, vec3(uG.x)) * uG.y; t = mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, uG.z);
+        float d = dot(n, uL), b = smoothstep(-0.08, 0.08, d) * 0.6 + smoothstep(0.5, 0.62, d) * 0.2;
+        vec3 c = mix(t * vec3(0.46, 0.43, 0.62), t, 0.2 + b);
+        float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
+        c += rim * 0.3 * vec3(0.75, 0.88, 1.0);
+        c = mix(c, vec3(1.0), uK.w);
+        gl_FragColor = vec4(c, 1.0);
+      }`));
+    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aUV'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex']) G3.u2[k] = gl.getUniformLocation(p, k);
+  }
+  const img = new Image();
+  img.onload = () => {
+    if (!G3.ok) return;
+    m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    m.ready = true;
+  };
+  img.src = src.tex;
+  return null;
+}
+
+// Rotation la plus courte qui amène le vecteur unité a sur b (matrice 3×3, par lignes).
+function g3arc(a, b) {
+  const v = vcross(a, b), c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (c < -0.9999) { const p = Math.abs(a[2]) < 0.9 ? vnorm(vcross(a, [0, 0, 1])) : [1, 0, 0]; return [2 * p[0] * p[0] - 1, 2 * p[0] * p[1], 2 * p[0] * p[2], 2 * p[1] * p[0], 2 * p[1] * p[1] - 1, 2 * p[1] * p[2], 2 * p[2] * p[0], 2 * p[2] * p[1], 2 * p[2] * p[2] - 1]; }
+  const k = 1 / (1 + c);
+  return [c + k * v[0] * v[0], k * v[0] * v[1] - v[2], k * v[0] * v[2] + v[1], k * v[1] * v[0] + v[2], c + k * v[1] * v[1], k * v[1] * v[2] - v[0], k * v[2] * v[0] - v[1], k * v[2] * v[1] + v[0], c + k * v[2] * v[2]];
+}
+const m3mul = (A, B) => { const r = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return r; };
+const m3v = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]];
+
+// Pose un modèle humanoïde (os nommés façon Mixamo) sur le squelette 2D du jeu : chaque os part de l'articulation du jeu,
+// pointe vers la suivante et s'étire le long de son axe pour tomber juste. Le bras/la jambe « Right » du modèle est côté caméra.
+function g3rigPose(c, m, o) {
+  const { P, sk, th, hip, sh, aF, aB, lF, lB } = c, s = o.scale, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
+  const RY = [cy, 0, sy, 0, 1, 0, -sy, 0, cy], B = n => { const i = m.id[n] * 3; return [m.bind[i], m.bind[i + 1], m.bind[i + 2]]; };
+  const set = {};
+  // L = R · Ryaw · (étirement k le long de d, en repère modèle) · s ; le pivot (repère modèle) arrive sur la cible (repère jeu)
+  const mk = (R, d, k, pivot, target) => {
+    let S = [1, 0, 0, 0, 1, 0, 0, 0, 1]; if (d) S = [1 + (k - 1) * d[0] * d[0], (k - 1) * d[0] * d[1], (k - 1) * d[0] * d[2], (k - 1) * d[1] * d[0], 1 + (k - 1) * d[1] * d[1], (k - 1) * d[1] * d[2], (k - 1) * d[2] * d[0], (k - 1) * d[2] * d[1], 1 + (k - 1) * d[2] * d[2]];
+    const L = m3mul(R ? m3mul(R, RY) : RY, S).map(x => x * s), p = m3v(L, pivot);
+    return { L, t: [target[0] - p[0], target[1] - p[1], target[2] - p[2]] };
+  };
+  const ap = (M, v) => { const p = m3v(M.L, v); return [p[0] + M.t[0], p[1] + M.t[1], p[2] + M.t[2]]; };
+  // tronc
+  const bH = B('Hips'), shY = (B('LeftArm')[1] + B('RightArm')[1]) / 2 - (o.shDrop || 0), up = [0, 1, 0], axv = [sh.x - hip.x, sh.y - hip.y, 0], tl = vlen(axv), ax = vmul(axv, 1 / tl);
+  const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
+  for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
+  // tête : accrochée au cou, inclinée comme dans le jeu
+  { const a = -c.ha, R = [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]; set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  const bone = (name, next, from, to, kmin) => {
+    const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));
+    set[name] = mk(R, dm, Math.max(kmin || 0.3, tlen / (s * len)), b0, from); return R;
+  };
+  const zOf = (n, k) => m3v(RY, vsub(B(n), bH))[2] * s * (k || 1);
+  for (const [side, A, G, flat, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
+    // bras : épaule fixée au tronc, coude et poing là où le jeu les place
+    const pS = ap(MT, B(side + 'Arm')), el = [A.j.x, A.j.y, zOf(side + 'ForeArm', o.armZ)], fist = [A.e.x, A.e.y, zOf(side + 'Hand', o.armZ)];
+    const fd = vnorm(vsub(fist, el)), wr = vadd(fist, fd, -Math.min(o.fist * s, vlen(vsub(fist, el)) * 0.6));
+    bone(side + 'Arm', side + 'ForeArm', pS, el);
+    const Rf = bone(side + 'ForeArm', side + 'Hand', el, wr);
+    set[side + 'Hand'] = mk(Rf, null, 1, B(side + 'Hand'), wr);
+    // jambes : hanche fixée au tronc, genou du jeu, cheville posée pour que la semelle touche le sol
+    const pH = ap(MT, B(side + 'UpLeg')), ankY = footY + s * B(side + 'Foot')[1] * o.foot, kn = [G.j.x, Math.max(G.j.y, ankY + 4), zOf(side + 'Leg', o.legZ)], an = [G.e.x, ankY, zOf(side + 'Foot', o.legZ)];
+    bone(side + 'UpLeg', side + 'Leg', pH, kn);
+    const Rl = bone(side + 'Leg', side + 'Foot', kn, an);
+    set[side + 'Foot'] = mk(flat ? null : Rl, null, 1, vmul(B(side + 'Foot'), 1), an);
+    if (flat) { const M = set[side + 'Foot'], k = o.foot; M.L = M.L.map((x, i) => (i % 3 === 1 ? x * k : x)); const p = m3v(M.L, B(side + 'Foot')); M.t = [an[0] - p[0], an[1] - p[1], an[2] - p[2]]; }
+  }
+  // les os non pilotés (doigts, orteils…) suivent leur parent
+  const mats = m.mats;
+  for (let i = 0; i < m.names.length; i++) {
+    let M = set[m.names[i]], j = i; while (!M && m.parent[j] >= 0) { j = m.parent[j]; M = set[m.names[j]]; } if (!M) M = MT; set[m.names[i]] = M;
+    for (let r = 0; r < 3; r++) { mats[i * 12 + r * 4] = M.L[r * 3]; mats[i * 12 + r * 4 + 1] = M.L[r * 3 + 1]; mats[i * 12 + r * 4 + 2] = M.L[r * 3 + 2]; mats[i * 12 + r * 4 + 3] = M.t[r]; }
+  }
+  // déformation du maillage
+  const pos = m.pos, nrm = m.nrm, jn = m.jn, wt = m.wt, out = m.out;
+  for (let i = 0; i < m.nv; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+    let px = 0, py = 0, pz = 0, qx = 0, qy = 0, qz = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = wt[i * 4 + k]; if (w === 0) continue; const a = jn[i * 4 + k] * 12;
+      px += w * (mats[a] * x + mats[a + 1] * y + mats[a + 2] * z + mats[a + 3]); py += w * (mats[a + 4] * x + mats[a + 5] * y + mats[a + 6] * z + mats[a + 7]); pz += w * (mats[a + 8] * x + mats[a + 9] * y + mats[a + 10] * z + mats[a + 11]);
+      qx += w * (mats[a] * nx + mats[a + 1] * ny + mats[a + 2] * nz); qy += w * (mats[a + 4] * nx + mats[a + 5] * ny + mats[a + 6] * nz); qz += w * (mats[a + 8] * nx + mats[a + 9] * ny + mats[a + 10] * nz);
+    }
+    const o6 = i * 6; out[o6] = px; out[o6 + 1] = py; out[o6 + 2] = pz; out[o6 + 3] = qx; out[o6 + 4] = qy; out[o6 + 5] = qz;
+  }
+  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol };
+}
+function g3drawModel(flash, R, cy) {
+  const q = G3.model; if (!q) return; G3.model = null;
+  const gl = G3.gl, u = G3.u2, m = q.m;
+  gl.useProgram(G3.prog2); gl.enableVertexAttribArray(2);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(u.uTex, 0);
+  const L = [0.42, 0.72, 0.55], ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(u.uL, L[0] / ll, L[1] / ll, L[2] / ll);
+  gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]);
+  if (q.ol) { gl.cullFace(gl.FRONT); gl.uniform1f(u.uO, q.ol); gl.uniform4f(u.uK, 0, 0, 1, 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); }
+  gl.disable(gl.CULL_FACE); gl.uniform1f(u.uO, 0); gl.uniform4f(u.uK, 0, 0, 0, flash || 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
+  gl.disableVertexAttribArray(2); gl.useProgram(G3.prog);
+}
+
+// ---------- TONK : golem de pierre (modèle importé) ----------
+SKIN3D.brute = function (c) {
+  const m = g3model('brute'); if (!m) return false;
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: 1.05, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, look: [0.85, 1.55, 0.95] });
 };

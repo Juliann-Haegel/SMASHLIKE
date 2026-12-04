@@ -25,6 +25,8 @@ node build.js
 | `src/ai.js` | Ordinateur |
 | `src/render.js`, `src/fighter.js`, `src/skins.js` | Affichage 2D |
 | `src/g3d.js` | Personnages en volume (WebGL) |
+| `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
+| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/fichier.glb` puis `node build.js` |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests

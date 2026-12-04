@@ -1,0 +1,59 @@
+# Convertit un modèle .glb riggé en données compactes intégrées au jeu (src/models.js).
+# Usage : python3 tools/model.py <genre> <fichier.glb> [taille de texture]   — relancer pour chaque modèle, puis node build.js
+import sys, json, struct, base64, io, os, re
+import numpy as np
+from PIL import Image
+
+kind, path = sys.argv[1], sys.argv[2]
+tex_size = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
+b = open(path, 'rb').read()
+jl = struct.unpack_from('<I', b, 12)[0]
+j = json.loads(b[20:20 + jl]); bo = 20 + jl + 8
+CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+def acc(i):
+    a = j['accessors'][i]; bv = j['bufferViews'][a['bufferView']]; n = NC[a['type']]; dt = np.dtype(CT[a['componentType']])
+    off = bo + bv.get('byteOffset', 0) + a.get('byteOffset', 0); stride = bv.get('byteStride', 0)
+    if stride and stride != dt.itemsize * n:
+        return np.array([np.frombuffer(b, dt, n, off + k * stride) for k in range(a['count'])])
+    return np.frombuffer(b, dt, a['count'] * n, off).reshape(a['count'], n)
+
+prim = j['meshes'][0]['primitives'][0]; at = prim['attributes']
+pos = acc(at['POSITION']).astype(np.float32); nrm = acc(at['NORMAL']).astype(np.float32); uv = acc(at['TEXCOORD_0']).astype(np.float32)
+jn = acc(at['JOINTS_0']).astype(np.int32); wt = acc(at['WEIGHTS_0']).astype(np.float32)
+if wt.dtype != np.float32: wt = wt / wt.max()
+idx = acc(prim['indices']).astype(np.uint32).reshape(-1)
+skin = j['skins'][0]; joints = skin['joints']; ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)   # colonnes → lignes
+bind = np.array([np.linalg.inv(m)[:3, 3] for m in ibm])                       # position de chaque articulation en pose de repos
+names = [re.sub(r'^mixamorig:?', '', j['nodes'][n]['name']) for n in joints]
+parent = [-1] * len(joints)
+for k, n in enumerate(joints):
+    for c in j['nodes'][n].get('children', []):
+        if c in joints: parent[joints.index(c)] = k
+assert len(pos) < 65536 and len(joints) < 256
+# quantification
+lo, hi = pos.min(0), pos.max(0)
+qp = np.round((pos - lo) / (hi - lo) * 65535).astype(np.uint16)
+qn = np.round(nrm / np.maximum(1e-6, np.linalg.norm(nrm, axis=1, keepdims=True)) * 127).astype(np.int8)
+uv = uv - np.floor(uv.min(0)); assert uv.max() <= 1.0001, uv.max()
+quv = np.round(uv * 65535).astype(np.uint16)
+wt = wt / wt.sum(1, keepdims=True); qw = np.round(wt * 255).astype(np.uint8)
+b64 = lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
+# texture
+img = j['images'][j['textures'][j['materials'][prim['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
+bv = j['bufferViews'][img['bufferView']]; im = Image.open(io.BytesIO(b[bo + bv.get('byteOffset', 0): bo + bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')
+if max(im.size) > tex_size: im = im.resize((tex_size, tex_size), Image.LANCZOS)
+buf = io.BytesIO(); im.save(buf, 'JPEG', quality=84, optimize=True)
+entry = {'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'nv': int(len(pos)), 'ni': int(len(idx)),
+         'names': names, 'parent': parent, 'bind': [round(float(x), 5) for x in bind.reshape(-1)],
+         'pos': b64(qp), 'nrm': b64(qn), 'uv': b64(quv), 'jn': b64(jn.astype(np.uint8)), 'wt': b64(qw), 'idx': b64(idx.astype(np.uint16)),
+         'tex': 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()}
+out = os.path.join(os.path.dirname(__file__), '../src/models.js')
+cur = {}
+if os.path.exists(out):
+    m = re.search(r'const MODELS = (\{.*\});', open(out).read(), re.S)
+    if m: cur = json.loads(m.group(1))
+cur[kind] = entry
+open(out, 'w').write('// Fichier généré par tools/model.py — ne pas modifier à la main.\nconst MODELS = ' + json.dumps(cur, separators=(',', ':')) + ';\n')
+print(kind, 'sommets', len(pos), 'triangles', len(idx) // 3, 'os', len(joints), 'texture', im.size, len(buf.getvalue()) // 1024, 'Ko', '→ models.js', os.path.getsize(out) // 1024, 'Ko')
+for k, n in enumerate(names): print(k, n, parent[k], np.round(bind[k], 3))
