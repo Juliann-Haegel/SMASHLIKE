@@ -18,14 +18,21 @@ def acc(i):
         return np.array([np.frombuffer(b, dt, n, off + k * stride) for k in range(a['count'])])
     return np.frombuffer(b, dt, a['count'] * n, off).reshape(a['count'], n)
 
-prim = j['meshes'][0]['primitives'][0]; at = prim['attributes']
-pos = acc(at['POSITION']).astype(np.float32); nrm = acc(at['NORMAL']).astype(np.float32); uv = acc(at['TEXCOORD_0']).astype(np.float32)
-jn = acc(at['JOINTS_0']).astype(np.int32); wt = acc(at['WEIGHTS_0']).astype(np.float32)
-if wt.dtype != np.float32: wt = wt / wt.max()
-idx = acc(prim['indices']).astype(np.uint32).reshape(-1)
+# toutes les pièces du modèle sont fusionnées en un seul maillage
+P, N, U, J, W, I = [], [], [], [], [], []; base = 0
+for mesh in j['meshes']:
+    for prim in mesh['primitives']:
+        at = prim['attributes']; p = acc(at['POSITION']).astype(np.float32); w = acc(at['WEIGHTS_0']); w = w.astype(np.float32) / (1 if w.dtype == np.float32 else np.iinfo(w.dtype).max)
+        P.append(p); N.append(acc(at['NORMAL']).astype(np.float32)); U.append(acc(at['TEXCOORD_0']).astype(np.float32)); J.append(acc(at['JOINTS_0']).astype(np.int32)); W.append(w)
+        I.append(acc(prim['indices']).astype(np.uint32).reshape(-1) + base); base += len(p)
+pos, nrm, uv, jn, wt, idx = [np.concatenate(x) for x in (P, N, U, J, W, I)]
 skin = j['skins'][0]; joints = skin['joints']; ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)   # colonnes → lignes
 bind = np.array([np.linalg.inv(m)[:3, 3] for m in ibm])                       # position de chaque articulation en pose de repos
-names = [re.sub(r'^mixamorig:?', '', j['nodes'][n]['name']) for n in joints]
+# noms d'os ramenés à ceux qu'attend le jeu (Mixamo) ; les autres os suivent leur parent
+ALIAS = {'Pelvis': 'Hips', 'Chest': 'Spine', 'Head': 'Neck'}
+for a, bn in (('L', 'Left'), ('R', 'Right')):
+    ALIAS.update({'UpperArm.' + a: bn + 'Arm', 'Forearm.' + a: bn + 'ForeArm', 'Palm.' + a: bn + 'Hand', 'Thigh.' + a: bn + 'UpLeg', 'Shin.' + a: bn + 'Leg', 'Foot.' + a: bn + 'Foot'})
+names = [re.sub(r'^mixamorig:?', '', j['nodes'][n]['name']) for n in joints]; names = [ALIAS.get(n, n) for n in names]
 parent = [-1] * len(joints)
 for k, n in enumerate(joints):
     for c in j['nodes'][n].get('children', []):

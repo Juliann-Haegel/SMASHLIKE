@@ -71,7 +71,8 @@ function computePose(f, fr) {
         P.hF = { x: w * 0.52, y: P.hy + T * 0.42 + b }; P.hB = { x: -w * 0.3, y: P.hy + T * 0.36 + b }; P.wA = (34 + b * 2.5) * D2R; break;
       case 'brute':
         P.hy = H * 0.93 + b * 1.6; P.lean = 0.2; P.twist = 0.35; P.fF = { x: w * 0.42, y: 0 }; P.fB = { x: -w * 0.4, y: 0 };
-        P.hF = { x: w * 0.6, y: P.hy + T * 0.24 + b * 1.6 }; P.hB = { x: -w * 0.02, y: P.hy + T * 0.16 + b * 1.6 }; P.head = -0.05; break;
+        P.hF = { x: w * 0.6, y: P.hy + T * 0.24 + b * 1.6 }; P.hB = { x: -w * 0.02, y: P.hy + T * 0.16 + b * 1.6 }; P.head = -0.05;
+        break;
       case 'scarf':
         P.hy = H * 0.84 + hp * 3.5; P.lean = 0.24; P.twist = 0.5; P.fF = { x: w * 0.52, y: 0 }; P.fB = { x: -w * 0.5, y: 0 };
         P.hF = { x: w * 0.6, y: P.hy + T * 0.6 }; P.hB = { x: -w * 0.42, y: P.hy + T * 0.44 }; break;
@@ -264,7 +265,105 @@ function computePose(f, fr) {
     default: U.stance(true);
   }
   if (P.face === 'idle' && ((fr + f.id * 53) % 190) < 7) P.face = 'blink';
+  if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr);
   return P;
+}
+
+// ---------- GOLEM (Tonk) : orientation libre dans l'espace, postures écrites dans le repère du corps ----------
+// th = angle du buste vu de dessus : 0 = face à la caméra, π/2 = plein profil, au-delà il montre son dos.
+function golemPose(P, f, U, fr) {
+  const ch = f.ch, sk = ch.sk, w = ch.w, H = sk.hip[1], T = sk.sh[1] - H, S = f.state, t = f.t, m = f.move, air = !f.grounded, d = P.drive || 0;
+  const rs = RS.get(f), br = Math.sin(fr * 0.07 + f.id * 2);
+  let th = 1.1, place = null, key = S;
+  // repère du corps → écran : xm vers sa gauche (bras « B »), zm vers l'avant de son torse
+  const put = (c, s, k, xm, y, zm) => { P[k] = { x: P.hx + c * xm + s * zm, y }; P[k === 'hF' ? 'zF' : k === 'hB' ? 'zB' : k === 'fF' ? 'zfF' : 'zfB'] = -s * xm + c * zm; };
+  const feet = (a, hw, g) => { const c = Math.cos(a), s = Math.sin(a); P.fF = { x: -c * hw + s * g, y: 0 }; P.zfF = s * hw + c * g; P.fB = { x: c * hw - s * g, y: 0 }; P.zfB = -s * hw - c * g; };
+  const depth = k => { P.zfF = w * k; P.zfB = -w * k; };
+  const hands = (c, s, lat, y, fwd, dy) => { put(c, s, 'hF', -lat, y + (dy || 0), fwd); put(c, s, 'hB', lat, y - (dy || 0), fwd); };
+  switch (S) {
+    case 'ground':
+      if (f.crouch) { th = 0.9; place = (c, s) => { feet(0.7, w * 0.52, w * 0.08); hands(c, s, w * 0.55, P.hy + T * 0.2, w * 0.4); }; }
+      else if (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run') {
+        const run = f.gm !== 'walk', a = clamp((P.fF.x - P.fB.x) / (2 * (sk.legU + sk.legL) * (run ? 0.66 : 0.42)), -1, 1);
+        th = (run ? 1.32 : 1.12) - (run ? 0.34 : 0.24) * a; key = 'move';
+        place = (c, s) => { depth(0.3); put(c, s, 'hF', -w * 0.6, H + T * (run ? 0.35 : 0.12) + a * 4, -a * w * (run ? 0.7 : 0.45)); put(c, s, 'hB', w * 0.6, H + T * (run ? 0.35 : 0.12) - a * 4, a * w * (run ? 0.7 : 0.45)); };
+      } else if (f.gm === 'turn') { th = 0.25; place = () => depth(0.3); }
+      else if (f.gm === 'brake') { th = 0.6; place = (c, s) => { depth(0.3); hands(c, s, w * 0.75, H + T * 0.5, w * 0.35); }; }
+      else {
+        const n = rs ? (rs.idle || 0) % 330 : 0, fk = n > 190 && n < 290 ? Math.sin((n - 190) / 100 * Math.PI) : 0;   // tic d'attente : il regarde autour de lui
+        th = 0.8 + 0.05 * br - 0.75 * fk * Math.sin((n - 190) / 100 * TAU);
+        place = (c, s) => { feet(0.7, w * 0.5, w * 0.08); P.lean = 0.1; P.head = 0; hands(c, s, w * 0.66, P.hy + T * 0.02 + br * 2, w * 0.22, 2); };
+      }
+      break;
+    case 'jumpsquat': th = 0.9; place = (c, s) => { feet(0.7, w * 0.52, w * 0.08); hands(c, s, w * 0.6, P.hy + T * 0.1, -w * 0.45); }; break;
+    case 'lag': th = 0.8; place = (c, s) => { feet(0.7, w * 0.54, w * 0.08); hands(c, s, w * 0.85, P.hy + T * 0.25, w * 0.2); }; break;
+    case 'air':
+      if (f.tumble) { th = 0.4; place = (c, s) => { depth(0.35); hands(c, s, w * 0.85, H + T * 0.9, -w * 0.2, 6); }; }
+      else if (f.fxJ > 0) { const k = 1 - f.fxJ / 14; th = 1.1 + easeIO(k) * TAU; key = 'spin'; P.snap = true; P.rot = 0; place = (c, s) => { depth(0.3); hands(c, s, w * 0.5, H + T * 0.75, w * 0.35); }; }   // double saut : un tour sur lui-même
+      else { const up = clamp(-(f.vy || 0) / 9, -1, 1); th = up > 0 ? 1.1 : 0.72; key = up > 0 ? 'rise' : 'fall'; place = (c, s) => { depth(0.32); hands(c, s, w * (0.7 + 0.15 * Math.max(0, -up)), H + T * (0.75 + 0.45 * up), w * 0.2, 4); }; }
+      break;
+    case 'helpless': th = 0.35; place = (c, s) => { depth(0.3); hands(c, s, w * 0.75, H + T * 1.4 + Math.sin(t * 0.5) * 5, w * 0.1, Math.cos(t * 0.5) * 5); }; break;
+    case 'hitstun':
+      th = air ? 0.3 : 0.5;
+      place = (c, s) => { if (air) depth(0.4); else feet(0.6, w * 0.5, w * 0.05); put(c, s, 'hF', -w * 0.9, H + T * 0.95, -w * 0.25); put(c, s, 'hB', w * 0.85, H + T * 1.2, -w * 0.3); };
+      break;
+    case 'shield': case 'shieldstun': case 'shielddrop':               // avant-bras croisés devant le torse
+      th = 0.62; key = 'shield';
+      place = (c, s) => { feet(0.7, w * 0.54, w * 0.08); put(c, s, 'hF', w * 0.16, P.hy + T * 0.88, w * 0.5); put(c, s, 'hB', -w * 0.14, P.hy + T * 0.62, w * 0.46); };
+      break;
+    case 'spotdodge': th = 0.8 + easeIO(clamp(t / 24, 0, 1)) * TAU; P.snap = true; P.sx = 1; P.lean = -0.12; place = (c, s) => { feet(0.7, w * 0.4, w * 0.05); hands(c, s, w * 0.4, P.hy + T * 0.6, w * 0.3); }; break;
+    case 'stun': th = 0.35 + Math.sin(t * 0.13) * 0.45; place = (c, s) => { feet(0.5, w * 0.45, 0); hands(c, s, w * 0.62, H + T * 0.05, w * 0.1, Math.sin(t * 0.13) * 5); }; break;
+    case 'taunt': {                                                     // face à nous : il gonfle les bras puis se frappe le torse
+      const k = clamp(t / 12, 0, 1), beat = t > 26 ? Math.sin(t * 0.9) : 0; th = 0.8 - 0.8 * easeOut(k);
+      place = (c, s) => { feet(0.2, w * 0.5, 0); P.lean = -0.04; P.hy = H * 0.97; if (t <= 26) hands(c, s, w * 0.85, P.hy + T * (0.3 + 1.0 * easeOut(k)), w * 0.1); else { put(c, s, 'hF', -w * (0.12 + 0.3 * Math.max(0, beat)), P.hy + T * 0.72, w * (0.5 + 0.25 * Math.max(0, beat))); put(c, s, 'hB', w * (0.12 + 0.3 * Math.max(0, -beat)), P.hy + T * 0.72, w * (0.5 + 0.25 * Math.max(0, -beat))); } };
+      break;
+    }
+    case 'buried': th = 0.3; break;
+    case 'roll': case 'techroll': case 'getuproll': case 'airdodge': th = 1.3; break;
+    case 'attack': if (m) {
+      key = 'atk' + m.name;
+      const s0 = m.parts.length ? m.parts[0].s : (m.proj ? m.proj.at : 8), e1 = m.parts.length ? m.parts[m.parts.length - 1].e : s0 + 6, mt = f.mt, u = clamp(mt / Math.max(1, s0), 0, 1), wind = easeIO(u);
+      const back = mt > e1 ? easeIO((mt - e1) / Math.max(1, m.total - e1)) : 0;
+      if (P.gth !== undefined) { th = P.gth; place = () => { if (!air && !P.spinK) depth(0.3); }; }
+      else if (m.pose === 'slam') {                                   // face à nous, les deux poings s'abattent de chaque côté
+        const k = mt < s0 ? 0 : easeOut(clamp((mt - s0 + 3) / 4, 0, 1)), X = Math.abs(m.parts[0].sw.x) - 4, live = 1 - back;
+        th = 0.8 - 0.68 * Math.min(1, wind * 1.6) * live;
+        place = (c, s) => { feet(0.3, w * 0.56, w * 0.05); const lat = lerp(w * 0.4, X, k) * live + w * 0.62 * back, y = lerp(P.hy + T * (0.3 + 1.5 * wind), 8, k) * live + (P.hy + T * 0.05) * back; hands(c, s, lat, y, w * 0.25); P.st.hF = P.st.hB = k > 0.5 && live > 0.5; };
+      } else if (m.pose === 'plunge') { th = 0.8 - 0.6 * wind; place = (c, s) => { P.fF = { x: -c * 7, y: -4 }; P.fB = { x: c * 7, y: 0 }; depth(0.1); hands(c, s, w * 0.62, H + T * 1.55, w * 0.05); }; }
+      else if (m.pose === 'tackle') {                                 // il fonce bras grands ouverts et les referme sur sa prise
+        const cl = mt < s0 ? 0 : easeOut(clamp((mt - s0) / 6, 0, 1)); th = 1.42;
+        place = (c, s) => { depth(0.3); hands(c, s, lerp(w * 0.8, w * 0.16, cl) * (1 - back) + w * 0.6 * back, P.hy + T * 0.6, w * (0.35 + 0.45 * wind) * (1 - back) + w * 0.2 * back); };
+      } else if (m.pose === 'ball') th = 1.3;
+      else {                                                          // coups portés par un membre : le buste tourne avec la frappe
+        const mp = m.parts.find(q => q.sw.limb !== 'fx'), L = mp ? mp.sw.limb : 'hand';
+        const SW = { ftilt: [0.3, 2.05], usmash: [0.25, 2.3], fair: [0.35, 2.0], uair: [0.45, 1.95], bair: [1.2, 2.6] }[m.name] || { hand: [0.55, 1.85], handB: [1.85, 0.45], foot: [0.9, 1.45], footB: [1.3, 2.3] }[L] || [0.8, 1.3];
+        th = d < 0 ? lerp(0.8, SW[0], Math.min(1, -d)) : lerp(0.8, SW[1], Math.min(1, d));
+        place = (c, s) => {
+          if (L === 'hand' || L === 'handB') {
+            if (!air && m.pose !== 'crouch') feet(0.75, w * (0.5 + 0.08 * Math.abs(d)), w * 0.1); else depth(0.3);
+            const o = L === 'hand' ? 'hB' : 'hF', sg = L === 'hand' ? 1 : -1;                    // l'autre bras fait contrepoids
+            if (!m.parts.some(q => q.sw.limb === (L === 'hand' ? 'handB' : 'hand'))) put(c, s, o, sg * w * 0.6, P.hy + T * (0.5 - 0.15 * d), w * (0.25 - 0.45 * Math.max(0, d)));
+          } else { depth(0.3); hands(c, s, w * 0.7, P.hy + T * 0.6, w * 0.25, 5 * d); }
+        };
+      }
+    } break;
+    case 'ledge': case 'ledgeup': case 'ledgeroll': th = 1.5; break;
+    case 'down': case 'downbound': case 'getup': case 'tech': th = 1.2; break;
+    default: th = 1.1;
+  }
+  // transitions : l'écart d'orientation avec la posture précédente se résorbe en quelques images ; un demi-tour passe face à la caméra
+  if (rs) {
+    if (rs.gFr !== fr) {
+      const prev = rs.gOut === undefined ? th : (rs.gFace !== undefined && rs.gFace !== f.facing ? -rs.gOut : rs.gOut);
+      if (rs.gFr === undefined || fr - rs.gFr > 3 || fr < rs.gFr) rs.gOff = 0;
+      else if (key !== rs.gKey || rs.gFace !== f.facing) { let o = (prev - th) % TAU; if (o > Math.PI) o -= TAU; if (o < -Math.PI) o += TAU; rs.gOff = o; }
+      else rs.gOff *= P.snap ? 0.45 : 0.7;
+      rs.gFr = fr; rs.gKey = key; rs.gFace = f.facing; rs.gOut = th + rs.gOff;
+    }
+    th = rs.gOut;
+  }
+  P.gth = th; P.zK = 1;
+  if (place) place(Math.cos(th), Math.sin(th));
 }
 
 function attackPose(P, f, U) {
@@ -286,6 +385,7 @@ function attackPose(P, f, U) {
   const dp = Math.max(0, d), dn = Math.min(0, d), heavy = /smash|special|counter/.test(m.name);
   P.face = heavy && t >= s0 - 2 && t <= e1 + 5 ? 'shout' : 'atk';
   let own = false;                           // la pose gère déjà tout le corps
+  const golem = ch.look.kind === 'brute';
   switch (m.pose) {
     case 'spin': {
       own = true;
@@ -295,8 +395,62 @@ function attackPose(P, f, U) {
       if (t < s0) { const k = easeIn(u); P.hF = lerp2({ x: w * 0.2, y: H + T * 0.5 }, P.hF, k); P.hB = lerp2({ x: -w * 0.1, y: H + T * 0.45 }, P.hB, k); P.hy -= H * 0.08 * Math.sin(u * Math.PI); }
       else if (t > e1) { const k = easeIO((t - e1) / Math.max(1, m.total - e1)); P.hF = lerp2(P.hF, { x: w * 0.4, y: H + T * 0.4 }, k); P.hB = lerp2(P.hB, { x: -w * 0.3, y: H + T * 0.35 }, k); }
       if (flipSpin) P.rot = span * TAU;
-      else { const c = Math.cos(span * TAU * Math.max(1, Math.round((e1 - s0) / 9))); P.sx = (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)); P.twist = 0; }
+      else if (golem && View.g3d) {          // le golem pivote vraiment sur lui-même, bras tendus
+        const turns = Math.max(1, Math.round((e1 - s0) / 9));
+        P.gth = 0.8 + (t < s0 ? -0.8 * easeOut(u) : t <= e1 ? lerp(-0.8, TAU * turns, span) : 0);
+        P.spinK = t < s0 ? easeIn(u) : t <= e1 ? 1 : 1 - easeIO((t - e1) / Math.max(1, m.total - e1));
+        P.lean = 0.04; P.twist = 0;
+      } else { const c = Math.cos(span * TAU * Math.max(1, Math.round((e1 - s0) / 9))); P.sx = (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)); P.twist = 0; }
       if (kind === 'mage' || kind === 'bird') P.magic = 1.4;
+      break;
+    }
+    case 'clapUp': {                         // claque au-dessus de la tête
+      own = true;
+      const wk = easeOut(Math.min(1, u / 0.55)), k = t < s0 ? easeIn(clamp((u - 0.55) / 0.45, 0, 1)) : 1, back = t > e1 ? easeIO((t - e1) / Math.max(1, m.total - e1)) : 0;
+      const r0 = P.hF, r1 = P.hB, sp = w * 1.0 * wk * (1 - k), y = lerp(lerp(r0.y, P.hy + T * 0.1, wk), 138, k), x = lerp(sk.sh[0] + 4, 6, k);
+      P.hy += -H * 0.1 * wk * (1 - k) + 4 * k * (1 - back); P.sy = 1 + 0.05 * k * (1 - back); P.lean = 0.08 - 0.1 * k * (1 - back);
+      P.gth = 0.8 - 0.65 * wk * (1 - k) * (1 - back); const th = P.gth, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      P.hF = lerp2({ x: x + 3 - lx, y }, r0, back); P.hB = lerp2({ x: x - 3 + lx, y }, r1, back);
+      P.zF = lz + 4; P.zB = -lz - 4; P.zK = t < s0 ? wk : 1 - back; P.st.hF = P.st.hB = k > 0.5 && !back;
+      if (t >= s0 && t < s0 + 8) P.fx = { type: 'clap', x: 6, y: 140, k: (t - s0) / 8, r: 40 };
+      break;
+    }
+    case 'clap': {                           // coup de tonnerre : bras grands ouverts puis claque devant lui
+      own = true;
+      const wk = easeOut(Math.min(1, u / 0.42)), k = t < s0 ? easeIn(clamp((u - 0.72) / 0.28, 0, 1)) : 1, back = t > e1 + 6 ? easeIO((t - e1 - 6) / Math.max(1, m.total - e1 - 6)) : 0;
+      const r0 = P.hF, r1 = P.hB, open = wk * (1 - k), live = 1 - back, tr = charging ? Math.sin(U.fr * 1.9) * 1.5 : 0;
+      P.lean = 0.2 - 0.34 * open + 0.3 * k * live; P.hx += w * (-0.14 * open + 0.3 * k * live); P.hy *= 1 - 0.07 * k * live;
+      if (!air) { P.fF = { x: w * (0.45 + 0.32 * k * live), y: 0 }; P.fB = { x: -w * 0.46, y: 0 }; }
+      const x = lerp(lerp(r0.x, P.hx + w * 0.1, wk), 60, k), y = lerp(lerp(r0.y, P.hy + T * 0.82, wk), 74, k) + tr, sp = w * 1.2 * open;
+      P.gth = 0.8 - 0.7 * open + 0.75 * k * live; const th = P.gth, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      P.hF = lerp2({ x: x + 2 - lx, y }, r0, back); P.hB = lerp2({ x: x - 2 + lx, y }, r1, back);
+      P.zF = lz + 5; P.zB = -lz - 5; P.zK = t < s0 ? wk : live; P.st.hF = P.st.hB = k > 0.5 && !back;
+      if (t >= s0 && t < s0 + 9) P.fx = { type: 'clap', x: 62, y: 74, k: (t - s0) / 9, r: 38, wave: 1 };
+      break;
+    }
+    case 'tear': {                           // il s'arrache un bloc de l'épaule, le hisse à deux mains et le lance
+      own = true;
+      const s1 = m.charge || 22, sx0 = P.hx + Math.sin(P.lean) * T + sk.sh[0] + w * 0.04, sy0 = P.hy + Math.cos(P.lean) * T - 1, top = { x: -12, y: sk.sh[1] + arm * 0.86 }, rel = { x: m.proj.x, y: m.proj.y };
+      const a = easeOut(clamp(t / 8, 0, 1)), b = clamp((t - 8) / 5, 0, 1), c = easeIO(clamp((t - 13) / Math.max(1, s1 - 13), 0, 1)), thr = easeIn(clamp((t - s1) / Math.max(1, s0 - s1), 0, 1));
+      const r0 = P.hF, r1 = P.hB, brace = { x: w * 0.5, y: P.hy + T * 0.15 };
+      P.gth = t < s0 ? 0.8 - 0.3 * a * (1 - c) + 0.2 * c + 0.95 * thr : lerp(1.95, 0.8, easeIO(clamp((t - s0) / Math.max(1, m.total - s0 - 4), 0, 1)));
+      if (t < 8) { P.hB = lerp2(r1, { x: sx0, y: sy0 }, a); P.hF = lerp2(r0, brace, a); P.zB = w * 0.28; P.zK = a; P.lean += 0.06 * a; }
+      else if (t < s0) {
+        const tr = charging ? Math.sin(U.fr * 1.9) * 1.4 : 0;
+        let pos = lerp2({ x: sx0 - 5 * b, y: sy0 + 5 * b }, top, c); if (thr > 0) pos = { x: lerp(top.x, rel.x, thr), y: lerp(top.y, rel.y, thr) + Math.sin(thr * Math.PI) * 10 }; pos.y += tr;
+        P.hB = { x: pos.x - 7, y: pos.y - 9 }; P.hF = lerp2(brace, { x: pos.x + 9, y: pos.y - 9 }, c); P.st.hF = P.st.hB = c > 0.6;
+        P.zB = lerp(w * 0.28, -w * 0.12, c); P.zF = w * 0.14; P.zK = 1;
+        P.rock = { x: pos.x, y: pos.y, z: lerp(w * 0.3, 0, c), rot: -1.3 * c - 1.6 * thr, s: 1 + 0.75 * c };
+        P.lean = 0.2 - 0.14 * Math.sin(b * Math.PI) * (1 - c) - 0.34 * c * (1 - thr) + 0.34 * thr; P.hx += w * (-0.1 * c * (1 - thr) + 0.2 * thr); if (t < 13) P.ox = Math.sin(t * 2.6) * 1.6;
+        if (!air) { P.fF = { x: w * (0.44 + 0.25 * thr), y: 0 }; P.fB = { x: -w * 0.46, y: 0 }; }
+        if (t > 8 && t < 20) P.fx = { type: 'chips', x: sx0, y: sy0, k: (t - 8) / 12 };
+      } else {
+        const k = easeIO(clamp((t - s0) / Math.max(1, m.total - s0 - 4), 0, 1));
+        P.hF = lerp2({ x: w * 0.95, y: P.hy + T * 0.45 }, r0, k); P.hB = lerp2({ x: w * 0.7, y: P.hy + T * 0.3 }, r1, k); P.lean = lerp(0.54, 0.2, k); P.hx += w * 0.2 * (1 - k);
+        P.zF = w * 0.14; P.zB = -w * 0.12; P.zK = 1 - k;
+        if (!air) P.fF = { x: w * (0.44 + 0.25 * (1 - k)), y: 0 };
+        P.rock = { gone: 1, grow: easeOut(clamp((t - s0 - 12) / 16, 0, 1)) };
+      }
       break;
     }
     case 'flip': P.rot = -span * TAU; P.hF = { x: w * 0.35, y: P.hy + T * 0.6 }; P.hB = { x: -w * 0.4, y: P.hy + T * 0.5 }; if (t < s0 && !air) P.hy -= H * 0.14 * wind; own = true; break;
@@ -581,8 +735,8 @@ function drawTrails(ctx, f, P, L, zones) {
       const gx = sw.x, gy = -sw.y, r = sw.r;
       const gr = ctx.createRadialGradient(gx, gy, r * 0.1, gx, gy, r * 1.1);
       gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.55, sw.magic ? tint : 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.save(); ctx.globalAlpha *= sw.magic ? 0.7 : 0.45; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, r * 1.1, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.save(); ctx.globalAlpha *= sw.magic ? 0.5 : 0.16; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, r * 1.1, 0, TAU); ctx.fill();
+      ctx.globalAlpha = sw.magic ? 0.7 : 0.45; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) { const a = f.mt * 0.7 + i * TAU / 3; ctx.beginPath(); ctx.arc(gx, gy, r * (0.92 - i * 0.14), a, a + 1.5); ctx.stroke(); }
       ctx.restore();
       continue;
@@ -593,17 +747,17 @@ function drawTrails(ctx, f, P, L, zones) {
       const r1 = q1.len + sw.r * 0.55, r0 = q1.len * (sw.limb === 'wpn' ? 0.38 : 0.5), ccw = q1.a > q0.a;
       const gr = ctx.createRadialGradient(q1.px, -q1.py, r0, q1.px, -q1.py, r1);
       gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, tint);
-      ctx.globalAlpha *= 0.95; ctx.fillStyle = gr; ctx.beginPath();
+      ctx.globalAlpha *= 0.6; ctx.fillStyle = gr; ctx.beginPath();
       ctx.arc(q1.px, -q1.py, r1, -q0.a, -q1.a, ccw); ctx.arc(q1.px, -q1.py, r0, -q1.a, -q0.a, !ccw); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(q1.px, -q1.py, r1 - 2, -q0.a, -q1.a, ccw); ctx.stroke();
     } else {                          // estoc : traînée + éclat au bout + traits de vitesse
       const cx = Math.cos(q1.a), sy = Math.sin(q1.a), nx = -sy, ny = cx, r = sw.r;
       const bx = q1.px + cx * q1.len * 0.25, by = q1.py + sy * q1.len * 0.25;
-      ctx.globalAlpha *= 0.82; ctx.fillStyle = tint; ctx.beginPath();
+      ctx.globalAlpha *= 0.5; ctx.fillStyle = tint; ctx.beginPath();
       ctx.moveTo(bx, -by); ctx.lineTo(q1.tx + nx * r * 0.8, -(q1.ty + ny * r * 0.8)); ctx.lineTo(q1.tx + cx * r, -(q1.ty + sy * r)); ctx.lineTo(q1.tx - nx * r * 0.8, -(q1.ty - ny * r * 0.8)); ctx.closePath(); ctx.fill();
       const gr = ctx.createRadialGradient(q1.tx, -q1.ty, 0, q1.tx, -q1.ty, r * 1.1);
       gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, tint); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.4); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q1.tx, -q1.ty, r * 1.1, 0, TAU); ctx.fill();
+      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.2); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q1.tx, -q1.ty, r * 0.8, 0, TAU); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
       for (const o of [-0.7, 0.75]) { ctx.beginPath(); ctx.moveTo(bx + nx * r * o, -(by + ny * r * o)); ctx.lineTo(bx + nx * r * o + cx * q1.len * 0.45, -(by + ny * r * o + sy * q1.len * 0.45)); ctx.stroke(); }
     }
@@ -668,6 +822,23 @@ function drawEmote(ctx, kind, x, y, fr) {
   ctx.restore();
 }
 
+// Effets propres à une pose : éclat d'un claquement de mains, éclats de pierre arrachés.
+function drawPoseFx(ctx, fx, L) {
+  const k = clamp(fx.k, 0, 1);
+  ctx.save(); ctx.translate(fx.x, -fx.y);
+  if (fx.type === 'clap') {
+    const r = fx.r * (0.35 + 0.9 * easeOut(k));
+    ctx.globalAlpha = 0.75 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.fillStyle = L.accent; ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, rr = (i & 1 ? 0.3 : 1) * fx.r * (0.5 + 0.5 * easeOut(k)) * (1 - 0.5 * k); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, fx.r * 0.3 * (1 - k), 0, TAU); ctx.fill();
+    if (fx.wave) { ctx.lineWidth = 6 * (1 - k) + 1; ctx.strokeStyle = '#fff'; for (let i = 0; i < 2; i++) { const d = fx.r * (0.7 + 0.75 * easeOut(k)) - i * 11; ctx.beginPath(); ctx.arc(d - fx.r * 0.9, 0, fx.r * 0.9, -0.6, 0.6); ctx.stroke(); } }
+  } else if (fx.type === 'chips' && k > 0) {
+    ctx.globalAlpha = 1 - k * k; ctx.fillStyle = '#e8c46a'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.75, v = 26 + (i * 37 % 17), x = Math.cos(a) * v * k, y = Math.sin(a) * v * k + 46 * k * k, sz = 2.5 + (i * 13 % 4); ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.lineTo(x, y - sz); ctx.lineTo(x + sz, y + sz * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
 function drawFighter(ctx, f, g, opts) {
   if (f.state === 'dead' || f.hidden) return;
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
@@ -677,7 +848,7 @@ function drawFighter(ctx, f, g, opts) {
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
   if (f.frozen && S === 'hitstun') ctx.translate(rnd(-4, 4), rnd(-3, 3));
-  if (P.glow > 0) ctx.translate(rnd(-1.5, 1.5) * Math.min(1.6, 0.6 + P.glow), 0);
+  if (P.glow > 0) ctx.translate(rnd(-1, 1) * Math.min(1.2, 0.4 + P.glow), 0);
   ctx.scale(f.facing, 1);
   ctx.translate(P.ox, P.oy);
   if (P.rot) { ctx.translate(0, -h * 0.5); ctx.rotate(P.rot); ctx.translate(0, h * 0.5); }
@@ -709,7 +880,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.glow > 0) {
     const r = h * (0.5 + 0.25 * Math.min(1, P.glow)), gr = ctx.createRadialGradient(0, -h * 0.5, r * 0.2, 0, -h * 0.5, r);
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.save(); ctx.globalAlpha *= 0.22 + 0.2 * Math.sin(fr * 0.8) + 0.25 * Math.min(1, P.glow); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -h * 0.5, r, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= 0.08 + 0.06 * Math.sin(fr * 0.8) + 0.12 * Math.min(1, P.glow); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -h * 0.5, r, 0, TAU); ctx.fill(); ctx.restore();
   }
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
@@ -777,10 +948,11 @@ function drawFighter(ctx, f, g, opts) {
   }
 
   // --- traînées de frappe, armure, contre
+  if (P.fx) drawPoseFx(ctx, P.fx, L);
   if (P.trails.length) drawTrails(ctx, f, P, L);
   const m = f.move;
   if (S === 'attack' && m) {
-    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.85, h * 0.58, 0, 0, TAU); ctx.stroke(); }
+    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     if (m.counter && f.mt >= m.counter[0] && f.mt <= m.counter[1]) {
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.62, fr * 0.2, fr * 0.2 + 4.5); ctx.stroke();
       ctx.globalAlpha = 0.5; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.52, -fr * 0.3, -fr * 0.3 + 3.5); ctx.stroke();
