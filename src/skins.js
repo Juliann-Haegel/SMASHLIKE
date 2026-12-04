@@ -31,10 +31,13 @@ function bigEye(ctx, x, y, r, ex, iris) {
   if (ex === 'dizzy') { pline(ctx, [[x - r, y + r], [x + r, y - r]], INK, 2.2); pline(ctx, [[x - r, y - r], [x + r, y + r]], INK, 2.2); return; }
   if (ex === 'hurt') { pline(ctx, [[x - r, y + r * 0.9], [x + r * 0.6, y], [x - r, y - r * 0.9]], INK, 2.4); return; }
   if (ex === 'ko' || ex === 'blink') { pline(ctx, [[x - r, y + r * 0.2], [x, y - r * 0.3], [x + r, y + r * 0.2]], INK, 2.2); return; }
-  ell(ctx, x, y, r * 0.82, r * (ex === 'atk' || ex === 'focus' ? 0.8 : 1), 0, '#ffffff');
+  if (ex === 'happy') { pline(ctx, [[x - r * 0.9, y - r * 0.35], [x, y + r * 0.6], [x + r * 0.9, y - r * 0.35]], INK, 2.6); return; }
+  if (ex === 'smug') { ell(ctx, x, y - r * 0.25, r * 0.86, r * 0.5, 0, '#ffffff'); dot(ctx, x + r * 0.3, y - r * 0.25, r * 0.42, iris || INK); dot(ctx, x + r * 0.32, y - r * 0.25, r * 0.22, INK); pline(ctx, [[x - r * 1.0, y + r * 0.3], [x + r * 1.0, y + r * 0.3]], INK, 2.6); pline(ctx, [[x - r * 0.9, y + r * 1.0], [x + r * 1.0, y + r * 1.25]], INK, 2); return; }
+  ell(ctx, x, y, r * 0.82, r * (ex === 'atk' || ex === 'focus' || ex === 'angry' ? 0.8 : ex === 'worried' ? 1.12 : 1), 0, '#ffffff');
+  if (ex === 'worried') { dot(ctx, x + r * 0.12, y - r * 0.1, r * 0.4, iris || INK); dot(ctx, x + r * 0.14, y - r * 0.1, r * 0.2, INK); dot(ctx, x + r * 0.3, y + r * 0.2, r * 0.16, '#ffffff'); pline(ctx, [[x - r * 1.0, y + r * 1.1], [x + r * 0.9, y + r * 1.6]], INK, 2.2); return; }
   dot(ctx, x + r * 0.2, y - r * 0.05, r * 0.6, iris || INK); dot(ctx, x + r * 0.22, y - r * 0.05, r * 0.3, INK);
   dot(ctx, x + r * 0.42, y + r * 0.34, r * 0.24, '#ffffff');
-  if (ex === 'atk' || ex === 'shout' || ex === 'focus') pline(ctx, [[x - r * 1.1, y + r * 1.5], [x + r * 1.0, y + r * 0.95]], INK, 2.6);
+  if (ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry') pline(ctx, [[x - r * 1.1, y + r * 1.5], [x + r * 1.0, y + r * 0.95]], INK, 2.6);
 }
 
 // ============ KAEL — le bretteur : cape, épaulière, baudrier, épée longue ============
@@ -83,7 +86,7 @@ SKIN.blade = {
     pline(ctx, [[hr * 0.62, hr * 1.22], [hr * 0.2, hr * 0.98], [hr * 0.02, hr * 1.42]], shade(L.hair, 0.32), 1.5); pline(ctx, [[-hr * 0.5, hr * 0.98], [-hr * 0.8, hr * 1.3]], shade(L.hair, 0.32), 1.5);
     pline(ctx, [[-hr * 0.8, hr * 0.6], [-hr * 1.3 + sx * 0.6, hr * 0.9 + sy * 0.6]], shade(L.hair, 0.32), 1.3);
     oline(ctx, [[hr * 0.96, hr * 0.44], [-hr * 0.98, hr * 0.3]], L.accent, 2.8);                                      // bandeau
-    drawFace(ctx, hr, P.face, { brow: shade(L.hair, -0.3), y: 0.02 });
+    drawFace(ctx, hr, P.face, { brow: shade(L.hair, -0.3), y: 0.02, r: 0.25 });
   },
   front(c) {
     const { ctx, L, sk, aF, P, fr } = c, hd = aF.e;
@@ -155,7 +158,9 @@ SKIN.brute = {
       if (ex === 'dizzy') { pline(ctx, [[x - 2.5, y + 2.5], [x + 2.5, y - 2.5]], col, 1.8); pline(ctx, [[x - 2.5, y - 2.5], [x + 2.5, y + 2.5]], col, 1.8); }
       else if (ex === 'hurt') pline(ctx, [[x - 2.6, y + 2.4], [x + 2, y], [x - 2.6, y - 2.4]], col, 1.8);
       else if (ex === 'ko' || ex === 'blink') pline(ctx, [[x - 2.8, y], [x + 2.8, y]], col, 1.8);
-      else { ell(ctx, x, y, hr * 0.14, hr * (ex === 'atk' || ex === 'shout' ? 0.13 : 0.2), 0, col, true); dot(ctx, x + 0.8, y + 1.2, hr * 0.05, '#ffffff'); }
+      else if (ex === 'happy') pline(ctx, [[x - 2.8, y - 1.5], [x, y + 2.2], [x + 2.8, y - 1.5]], col, 2);
+      else if (ex === 'worried') { ell(ctx, x, y, hr * 0.1, hr * 0.14, 0, col, true); pline(ctx, [[x - 3, y + hr * 0.22], [x + 3, y + hr * 0.36]], col, 1.6); }
+      else { ell(ctx, x, y, hr * 0.14, hr * (ex === 'atk' || ex === 'shout' || ex === 'angry' || ex === 'smug' ? 0.13 : 0.2), 0, col, true); dot(ctx, x + 0.8, y + 1.2, hr * 0.05, '#ffffff'); }
     }
     if (ex === 'atk' || ex === 'shout' || ex === 'focus') pline(ctx, [[hr * 0.02, hr * 0.3], [hr * 0.9, hr * 0.14]], '#17131f', 3.2);   // visière froncée
     for (const q of [0.25, 0.5, 0.75]) pline(ctx, [[hr * (0.1 + q * 0.7), -hr * 0.5], [hr * (0.1 + q * 0.7), -hr * 0.74]], shade(L.skin, -0.4), 1.5);   // évents
@@ -205,7 +210,7 @@ SKIN.scarf = {
     poly(ctx, [[hr * 1.02, -hr * 0.12], [-hr * 0.25, -hr * 0.08], [-hr * 0.35, -hr * 0.98], [hr * 0.62, -hr * 0.88]], L.dark);   // masque
     poly(ctx, [[hr * 0.3, hr * 0.82], [hr * 1.04, hr * 0.56], [hr * 1.08, hr * 0.3], [hr * 0.34, hr * 0.5]], STEEL);              // bandeau frontal
     pline(ctx, [[hr * 0.55, hr * 0.6], [hr * 0.85, hr * 0.5]], '#8fa0bd', 1.3);
-    drawFace(ctx, hr, P.face, { noMouth: true, y: 0.14, r: 0.2, brow: L.dark, browW: 2.4 });
+    drawFace(ctx, hr, P.face, { noMouth: true, y: 0.14, r: 0.26, brow: L.dark, browW: 2.4 });
   },
   front() {},
 };
@@ -565,6 +570,10 @@ SKIN.robot = {
       else if (ex === 'hurt') pline(ctx, [[x - 3, y + 3], [x + 2.4, y], [x - 3, y - 3]], col, 2);
       else if (ex === 'ko' || ex === 'blink') pline(ctx, [[x - 3.2, y], [x + 3.2, y]], col, 2);
       else if (ex === 'atk' || ex === 'shout' || ex === 'focus') poly(ctx, [[x - hr * 0.2, y + hr * 0.2], [x + hr * 0.2, y + hr * 0.02], [x + hr * 0.2, y - hr * 0.2], [x - hr * 0.2, y - hr * 0.2]], col, true);
+      else if (ex === 'happy') pline(ctx, [[x - 3.4, y - 2], [x, y + 3], [x + 3.4, y - 2]], col, 2.4);
+      else if (ex === 'smug') { pline(ctx, [[x - 3.4, y + 1.5], [x + 3.4, y + 1.5]], col, 2.4); ell(ctx, x, y - 1.5, hr * 0.15, hr * 0.1, 0, col, true); }
+      else if (ex === 'worried') { ell(ctx, x, y, hr * 0.1, hr * 0.12, 0, col, true); pline(ctx, [[x - 3.4, y + hr * 0.26], [x + 3.4, y + hr * 0.4]], col, 1.6); }
+      else if (ex === 'angry') poly(ctx, [[x - hr * 0.2, y + hr * 0.2], [x + hr * 0.2, y + hr * 0.02], [x + hr * 0.2, y - hr * 0.2], [x - hr * 0.2, y - hr * 0.2]], '#fca5a5', true);
       else ell(ctx, x, y, hr * 0.17, hr * 0.24, 0, col, true);
     }
     if (ex === 'shout' || ex === 'hurt') pline(ctx, [[hr * 0.12, -hr * 0.3], [hr * 0.26, -hr * 0.38], [hr * 0.4, -hr * 0.3], [hr * 0.54, -hr * 0.38]], col, 1.5);

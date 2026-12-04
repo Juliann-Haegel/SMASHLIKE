@@ -23,7 +23,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -502,11 +502,12 @@ function drawSetup() {
       drawPortrait(ctx, ch, i === 0 ? c.skin1 : (id === c.p1 && c.skin2 === c.skin1 ? (c.skin2 + 1) % 4 : c.skin2), x + cw / 2, y + cardH - 62, Math.min(cardH * 0.5, cw * 0.7) * ch.h / 100);
       ctx.restore();
       text(ch.name.toUpperCase(), x + cw - 10, y + 18, 13, '#ffffff', 'right', 900);
-      const words = ch.desc.split(' '), lines = ['']; ctx.font = font(8.5, 500);
+      const bioTurn = ch.perso && Math.floor(performance.now() / 5000) % 2 === 0;       // la fiche alterne : caractère / style de jeu
+      const words = (bioTurn ? ch.perso.bio : ch.desc).split(' '), lines = ['']; ctx.font = font(8.5, 500);
       for (const wd of words) { const cur = lines[lines.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > cw - 14 && cur) lines.push(wd); else lines[lines.length - 1] = nx; }
       const shown = lines.slice(0, 4);
       ctx.fillStyle = 'rgba(12,12,30,0.72)'; ctx.fillRect(x, y + cardH - 22 - shown.length * 10, cw, 22 + shown.length * 10);
-      text(ch.title, x + cw / 2, y + cardH - 13 - shown.length * 10, 11, '#ffd23f', 'center', 800);
+      text(ch.title + (ch.perso ? (bioTurn ? ' · caractère' : ' · style de jeu') : ''), x + cw / 2, y + cardH - 13 - shown.length * 10, 10.5, '#ffd23f', 'center', 800);
       shown.forEach((ln, k, arr) => text(ln, x + cw / 2, y + cardH - 9 - (arr.length - 1 - k) * 10, 8.5, 'rgba(255,255,255,0.78)', 'center', 500));
     });
     const sy = top + cardH + 14, sh = H - sy - V.inset.b - 34;
@@ -596,6 +597,7 @@ function drawResults() {
     drawPortrait(ctx, w.ch, w.alt, W * 0.24, H * 0.86, H * 0.56 * w.ch.h / 100);
     skewText(ctx, 'VICTOIRE', W * 0.64, V.inset.t + H * 0.13, H * 0.13, '#ffd23f', 'rgba(0,0,0,0.7)');
     skewText(ctx, (w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
+    if (w.ch.perso) { ctx.save(); ctx.font = font(H * 0.036, 700); const q = '« ' + w.ch.perso.win + ' »', qw = ctx.measureText(q).width + 24, qx = W * 0.24, qy = H * 0.2; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 3; rr(ctx, Math.max(8, qx - qw / 2), qy - H * 0.035, qw, H * 0.07, 12); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q, Math.max(8 + qw / 2, qx), qy); ctx.restore(); }
   } else skewText(ctx, 'ÉGALITÉ', W * 0.5, V.inset.t + H * 0.16, H * 0.14, '#ffffff', 'rgba(0,0,0,0.7)');
   const tx = W * 0.44, tw = Math.min(W * 0.5, 380), ty = V.inset.t + H * 0.38, rh = Math.min(30, H * 0.085);
   const cols = ['', 'KO', 'Chutes', 'Dégâts', '% final'];

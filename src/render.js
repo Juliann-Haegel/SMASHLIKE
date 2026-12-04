@@ -46,7 +46,42 @@ function updateCamera(g, snap) {
 
 // ------------------------------------------------ particules
 function addPart(p) { if (View.parts.length < 400) View.parts.push(p); }
+// ------------------------------------------------ répliques : chaque personnage parle selon son caractère
+const SAID = new WeakMap();
+function say(g, f, lines, delay, life) {
+  const p = f && f.ch.perso; if (!p || !lines) return;
+  const txt = Array.isArray(lines) ? lines[Math.floor(rnd(lines.length)) % lines.length] : lines;
+  View.says = (View.says || []).filter(s => s.g === g && s.id !== f.id);
+  View.says.push({ g, id: f.id, txt, at: g.frame + (delay || 0), end: g.frame + (delay || 0) + (life || 110) });
+}
+function speechTriggers(g) {
+  let st = SAID.get(g); if (!st) { st = { intro: false, win: false }; SAID.set(g, st); View.says = []; }
+  if (!st.intro && g.intro > 0) { st.intro = true; g.fighters.forEach((f, i) => say(g, f, f.ch.perso && f.ch.perso.intro, 12 + i * 55, 95)); }
+  if (!st.win && g.over && g.winner >= 0) { st.win = true; const w = g.fighters[g.winner]; say(g, w, w.ch.perso && w.ch.perso.win, 40, 200); }
+}
+function drawSpeech(ctx, g) {
+  const V = View, c = V.cam; if (!V.says) return;
+  V.says = V.says.filter(s => s.g === g && g.frame < s.end);
+  for (const s of V.says) {
+    const f = g.fighters[s.id]; if (g.frame < s.at || f.state === 'dead') continue;
+    const age = g.frame - s.at, left = s.end - g.frame, k = Math.min(1, age / 7) * Math.min(1, left / 8), pop = 1 + 0.25 * Math.max(0, 1 - age / 7);
+    const sx = (f.x - c.x) * c.z + V.W / 2, sy = (f.y - f.ch.h - 62 - (f.ch.look.kind === 'mage' ? 20 : 0) - c.y) * c.z + V.H / 2, px = 11.5;
+    ctx.save(); ctx.font = font(px, 800);
+    const tw = ctx.measureText(s.txt).width, bw = tw + 18, bh = px + 13, bx = clamp(sx, bw / 2 + 6 + V.inset.l, V.W - bw / 2 - 6 - V.inset.r), by = Math.max(V.inset.t + bh + 4, sy - 8);
+    ctx.globalAlpha = k; ctx.translate(bx, by); ctx.scale(pop, pop);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    const tx = clamp(sx - bx, -bw / 2 + 12, bw / 2 - 12);
+    ctx.beginPath(); ctx.moveTo(tx - 6, -1); ctx.lineTo(tx + (sx - bx - tx) * 0.2, 11); ctx.lineTo(tx + 6, -1); ctx.closePath(); ctx.stroke(); 
+    rr(ctx, -bw / 2, -bh, bw, bh, 9); ctx.stroke(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 6, -1.5); ctx.lineTo(tx + (sx - bx - tx) * 0.2, 11); ctx.lineTo(tx + 6, -1.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = SLOT_COLORS[f.id % 4]; rr(ctx, -bw / 2 + 3, -bh + 3, 4, bh - 6, 2); ctx.fill();
+    ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.txt, 2, -bh / 2 + 0.5);
+    ctx.restore();
+  }
+}
+
 function consumeEvents(g, snd) {
+  speechTriggers(g);
   for (const e of g.events) {
     switch (e.type) {
       case 'hit': {
@@ -58,12 +93,14 @@ function consumeEvents(g, snd) {
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#ffffff', size: 18 + k / 3 });
         addPart({ kind: 'star', x: e.x, y: e.y, life: 8, max: 8, col: '#ffffff', size: 22 + k / 2.2, rot: rnd(TAU) });
         hitElement(e, k);
+        if (k > 100 && rnd() < 0.4) { const vf = g.fighters.find(q => q.state === 'hitstun' && q.lastHitT === g.frame); if (vf && !g.over) say(g, vf, vf.ch.perso && vf.ch.perso.ouch, 10, 70); }
         if (k > 55) View.shake = Math.max(View.shake, Math.min(16, k / 11));
         snd && snd.play('hit', k);
         break;
       }
       case 'ko': {
         const f = g.fighters[e.a], col = colorsOf(f).main, cx = 0, cy = -150;
+        { const kl = f.koBy >= 0 ? g.fighters[f.koBy] : null; if (kl && kl.state !== 'dead' && !g.over && rnd() < 0.8) say(g, kl, kl.ch.perso && kl.ch.perso.ko, 26, 100); }
         const ang = Math.atan2(cy - e.y, cx - e.x);
         for (let i = 0; i < 46; i++) {
           const a = ang + rnd(-0.5, 0.5), sp = rnd(6, 34);
@@ -116,7 +153,7 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 3; i++) addPart({ kind: 'swirl', x: e.x, y: e.y, life: 16 + i * 3, max: 16 + i * 3, col: '#ffffff', size: 18 + i * 12, rot: rnd(TAU) });
         for (let i = 0; i < 4; i++) addPart({ kind: 'feather', x: e.x, y: e.y, vx: rnd(-2, 2) + (e.b || 1) * 4, vy: rnd(-3, 0.5), life: rnd(26, 40), max: 40, col: '#ffffff', size: rnd(6, 9), rot: rnd(TAU) });
         snd && snd.play('dash'); break;
-      case 'taunt': snd && snd.play('taunt'); break;
+      case 'taunt': snd && snd.play('taunt'); { const tf = g.fighters.find(q => q.state === 'taunt' && q.t < 3); if (tf) say(g, tf, tf.ch.perso && tf.ch.perso.taunt, 4, 70); } break;
       case 'warp':
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 16, max: 16, col: '#67e8f9', size: 60 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 70, rot: 0.4 });
         for (let i = 0; i < 8; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-26, 26), y: e.y + rnd(-40, 40), life: rnd(12, 24), max: 24, col: '#a5f3fc', size: rnd(5, 11) });
@@ -609,7 +646,7 @@ function drawWorld(ctx, g, opts) {
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   drawAmbient(ctx, g);
-  if (!opts || !opts.noTag) drawBubbles(ctx, g);
+  if (!opts || !opts.noTag) { drawBubbles(ctx, g); drawSpeech(ctx, g); }
 }
 
 // Ambiance au premier plan : feuilles, flocons, poussières ou étincelles selon le décor (positions déduites de l'image, sans état).

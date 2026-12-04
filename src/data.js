@@ -96,7 +96,7 @@ defChar('kael', {
   weight: 98, walk: 6.2, initDash: 10.4, run: 9.2, dashLen: 11, traction: 0.6,
   air: 5.3, airAdd: 0.38, airFric: 0.07, grav: 0.46, fall: 8.6, jump: 12.6, shorthop: 8.8, djump: 12.6,
   h: 92, w: 38, range: 96,
-  sk: { hip: [0, 38], sh: [2, 68], headR: 11, headD: 13, armU: 17, armL: 17, legU: 20, legL: 20, th: 8, blade: 60 },
+  sk: { hip: [0, 38], sh: [2, 68], headR: 13.5, headD: 14.5, armU: 17, armL: 17, legU: 20, legL: 20, th: 8, blade: 60 },
   look: { kind: 'blade', main: '#2f6fe4', dark: '#1b2f6b', accent: '#fbbf24', skin: '#f8d9b8', hair: '#253a8a',
     alt: { main: '#d7dbe4', dark: '#4b5563', accent: '#ef4444', hair: '#111827' } },
 }, Object.assign(common('wpn', 'wpn', 96, 16, 7, 7), {
@@ -186,7 +186,7 @@ defChar('vif', {
   weight: 74, walk: 6.4, initDash: 9.6, run: 10.1, dashLen: 10, traction: 0.65,
   air: 5.3, airAdd: 0.38, airFric: 0.08, grav: 0.66, fall: 9.3, jump: 15.0, shorthop: 10.3, djump: 15.4,
   h: 78, w: 32, range: 58, pow: 0.9, wallJump: true,
-  sk: { hip: [0, 32], sh: [2, 56], headR: 10, headD: 11, armU: 14, armL: 15, legU: 18, legL: 19, th: 7 },
+  sk: { hip: [0, 32], sh: [2, 56], headR: 12.5, headD: 12.5, armU: 14, armL: 15, legU: 18, legL: 19, th: 7 },
   look: { kind: 'scarf', main: '#0f9f77', dark: '#0b3b33', accent: '#f472b6', skin: '#fde9c4', hair: '#0b3b33',
     alt: { main: '#d97706', dark: '#451a03', accent: '#67e8f9', hair: '#451a03' } },
 }, Object.assign(common('foot', 'footB', 60, 18, 6, 9), {
@@ -522,6 +522,39 @@ defChar('tic', {
   // Passerelle : une plate-forme éphémère sous ses pieds (en l'air) ou au-dessus de lui (au sol).
   dspecial: move('dspecial', 30, [], { plat: { at: 10, w: 150, life: 260, up: 105 }, once: 'down', pose: 'slam' }),
 }));
+
+// ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
+// onKo / onHit : humeur après avoir mis un KO / après un gros coup reçu ; fear : pourcentage à partir duquel le personnage s'inquiète (0 = jamais).
+const PERSO = {
+  kael: { bio: 'Duelliste vantard et théâtral. Persuadé d\'être le héros de l\'histoire — et un peu mauvais perdant.',
+    intro: ['En garde ! Et tâche de durer.', 'Regarde bien, c\'est gratuit.'], ko: ['Touché.', 'Suivant !', 'Trop facile.'], ouch: ['Hé ! Ma cape !', 'Coup de chance.'], taunt: ['Admire le style.'],
+    win: 'Un duel honorable. Surtout pour moi.', onKo: 'smug', onHit: 'angry', fear: 150 },
+  tonk: { bio: 'Chevalier tout rond, doux et gourmand. Déteste se battre, s\'excuse à chaque coup… et tape très fort.',
+    intro: ['Pardon d\'avance.', 'On fait doucement, hein ?'], ko: ['Oh ! Désolé !', 'Ça va, là-bas ?', 'Pardon, pardon.'], ouch: ['Aïe aïe aïe.', 'Mon armure !'], taunt: ['J\'ai un petit creux.'],
+    win: 'C\'est fini ? On mange quoi ?', onKo: 'worried', onHit: 'worried', fear: 130 },
+  vif: { bio: 'Ninja pressée et insolente. Ne tient pas en place, finit tes phrases et déteste attendre.',
+    intro: ['Trop lent. Déjà.', 'On y va, on y va !'], ko: ['T\'as cligné ?', 'Raté.', 'Allez, plus vite !'], ouch: ['Même pas mal.', 'Pff.'], taunt: ['Je m\'ennuie.'],
+    win: 'C\'était l\'échauffement, non ?', onKo: 'smug', onHit: 'angry', fear: 0 },
+  nova: { bio: 'Astronome brillante et tête en l\'air. Hautaine, distraite, elle parle davantage aux étoiles qu\'aux gens.',
+    intro: ['Voyons… où en étais-je ?', 'Faisons vite, j\'ai une comète à 21 h.'], ko: ['Conforme à mes calculs.', 'Prévisible.', 'Notez bien.'], ouch: ['Quelle impolitesse !', 'Mon chapeau !'], taunt: ['Fascinant. Vraiment.'],
+    win: 'Les étoiles l\'avaient prédit. Moi aussi.', onKo: 'smug', onHit: 'angry', fear: 120 },
+  braise: { bio: 'Boxeuse au sang chaud. Fonce d\'abord, réfléchit après. Rancunière deux minutes, loyale pour la vie.',
+    intro: ['Ça va chauffer !', 'Viens, j\'te mords pas. Enfin si.'], ko: ['Et BOUM !', 'Cramé !', 'Qui d\'autre ?'], ouch: ['Tu vas le regretter !', 'Grrr !'], taunt: ['C\'est tout ce que t\'as ?'],
+    win: 'Encore ! J\'suis à peine chaude !', onKo: 'happy', onHit: 'angry', fear: 0, rage: 90 },
+  plume: { bio: 'Oiseau coquet et très fier. Soigne ses plumes entre deux coups et se vexe pour un rien.',
+    intro: ['Cot. Admire.', 'Ne froisse pas mes plumes.'], ko: ['Naturellement.', 'Pfff. Vulgaire.', 'Cot cot.'], ouch: ['Mes plumes !', 'Malotru !'], taunt: ['Je sais, je suis superbe.'],
+    win: 'Évidemment. Et sans une plume de travers.', onKo: 'smug', onHit: 'angry', fear: 100 },
+  brak: { bio: 'Singe farceur et rigolard. Tout est un jeu, surtout quand il gagne. Ferait n\'importe quoi pour une banane.',
+    intro: ['Hi hi ! On joue ?', 'Ouh ouh ! Chat !'], ko: ['Ouh ouh ah ah !', 'Hi hi hi !', 'Encore, encore !'], ouch: ['Ouille !', 'Hé, pas juste !'], taunt: ['Nananère !'],
+    win: 'Banane pour Bako ! Hi hi !', onKo: 'happy', onHit: 'worried', fear: 140 },
+  mio: { bio: 'Médium timide qui s\'excuse tout le temps. Voit des esprits partout, en a peur… mais ne lâche jamais.',
+    intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
+    win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
+  tic: { bio: 'Automate poli et très littéral. Obsédé par l\'heure, ne comprend pas les blagues et le dit.',
+    intro: ['Bip. Début du combat : à l\'heure.', 'Analyse : adversaire en retard.'], ko: ['Retard : éliminé.', 'Tic. Tac. Fini.', 'Erreur corrigée.'], ouch: ['Choc non prévu.', 'Bip ?!'], taunt: ['Ceci est une moquerie.'],
+    win: 'Durée du combat : acceptable.', onKo: 'smug', onHit: 'worried', fear: 0 },
+};
+for (const id of CHAR_IDS) CHARS[id].perso = PERSO[id];
 
 // ---------- TERRAINS (sans aléas, formats « compétitifs ») ----------
 // y = 0 : sol principal. y négatif = vers le haut.

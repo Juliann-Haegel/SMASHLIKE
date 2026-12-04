@@ -124,7 +124,7 @@ defChar('kael', {
   weight: 98, walk: 6.2, initDash: 10.4, run: 9.2, dashLen: 11, traction: 0.6,
   air: 5.3, airAdd: 0.38, airFric: 0.07, grav: 0.46, fall: 8.6, jump: 12.6, shorthop: 8.8, djump: 12.6,
   h: 92, w: 38, range: 96,
-  sk: { hip: [0, 38], sh: [2, 68], headR: 11, headD: 13, armU: 17, armL: 17, legU: 20, legL: 20, th: 8, blade: 60 },
+  sk: { hip: [0, 38], sh: [2, 68], headR: 13.5, headD: 14.5, armU: 17, armL: 17, legU: 20, legL: 20, th: 8, blade: 60 },
   look: { kind: 'blade', main: '#2f6fe4', dark: '#1b2f6b', accent: '#fbbf24', skin: '#f8d9b8', hair: '#253a8a',
     alt: { main: '#d7dbe4', dark: '#4b5563', accent: '#ef4444', hair: '#111827' } },
 }, Object.assign(common('wpn', 'wpn', 96, 16, 7, 7), {
@@ -214,7 +214,7 @@ defChar('vif', {
   weight: 74, walk: 6.4, initDash: 9.6, run: 10.1, dashLen: 10, traction: 0.65,
   air: 5.3, airAdd: 0.38, airFric: 0.08, grav: 0.66, fall: 9.3, jump: 15.0, shorthop: 10.3, djump: 15.4,
   h: 78, w: 32, range: 58, pow: 0.9, wallJump: true,
-  sk: { hip: [0, 32], sh: [2, 56], headR: 10, headD: 11, armU: 14, armL: 15, legU: 18, legL: 19, th: 7 },
+  sk: { hip: [0, 32], sh: [2, 56], headR: 12.5, headD: 12.5, armU: 14, armL: 15, legU: 18, legL: 19, th: 7 },
   look: { kind: 'scarf', main: '#0f9f77', dark: '#0b3b33', accent: '#f472b6', skin: '#fde9c4', hair: '#0b3b33',
     alt: { main: '#d97706', dark: '#451a03', accent: '#67e8f9', hair: '#451a03' } },
 }, Object.assign(common('foot', 'footB', 60, 18, 6, 9), {
@@ -550,6 +550,39 @@ defChar('tic', {
   // Passerelle : une plate-forme éphémère sous ses pieds (en l'air) ou au-dessus de lui (au sol).
   dspecial: move('dspecial', 30, [], { plat: { at: 10, w: 150, life: 260, up: 105 }, once: 'down', pose: 'slam' }),
 }));
+
+// ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
+// onKo / onHit : humeur après avoir mis un KO / après un gros coup reçu ; fear : pourcentage à partir duquel le personnage s'inquiète (0 = jamais).
+const PERSO = {
+  kael: { bio: 'Duelliste vantard et théâtral. Persuadé d\'être le héros de l\'histoire — et un peu mauvais perdant.',
+    intro: ['En garde ! Et tâche de durer.', 'Regarde bien, c\'est gratuit.'], ko: ['Touché.', 'Suivant !', 'Trop facile.'], ouch: ['Hé ! Ma cape !', 'Coup de chance.'], taunt: ['Admire le style.'],
+    win: 'Un duel honorable. Surtout pour moi.', onKo: 'smug', onHit: 'angry', fear: 150 },
+  tonk: { bio: 'Chevalier tout rond, doux et gourmand. Déteste se battre, s\'excuse à chaque coup… et tape très fort.',
+    intro: ['Pardon d\'avance.', 'On fait doucement, hein ?'], ko: ['Oh ! Désolé !', 'Ça va, là-bas ?', 'Pardon, pardon.'], ouch: ['Aïe aïe aïe.', 'Mon armure !'], taunt: ['J\'ai un petit creux.'],
+    win: 'C\'est fini ? On mange quoi ?', onKo: 'worried', onHit: 'worried', fear: 130 },
+  vif: { bio: 'Ninja pressée et insolente. Ne tient pas en place, finit tes phrases et déteste attendre.',
+    intro: ['Trop lent. Déjà.', 'On y va, on y va !'], ko: ['T\'as cligné ?', 'Raté.', 'Allez, plus vite !'], ouch: ['Même pas mal.', 'Pff.'], taunt: ['Je m\'ennuie.'],
+    win: 'C\'était l\'échauffement, non ?', onKo: 'smug', onHit: 'angry', fear: 0 },
+  nova: { bio: 'Astronome brillante et tête en l\'air. Hautaine, distraite, elle parle davantage aux étoiles qu\'aux gens.',
+    intro: ['Voyons… où en étais-je ?', 'Faisons vite, j\'ai une comète à 21 h.'], ko: ['Conforme à mes calculs.', 'Prévisible.', 'Notez bien.'], ouch: ['Quelle impolitesse !', 'Mon chapeau !'], taunt: ['Fascinant. Vraiment.'],
+    win: 'Les étoiles l\'avaient prédit. Moi aussi.', onKo: 'smug', onHit: 'angry', fear: 120 },
+  braise: { bio: 'Boxeuse au sang chaud. Fonce d\'abord, réfléchit après. Rancunière deux minutes, loyale pour la vie.',
+    intro: ['Ça va chauffer !', 'Viens, j\'te mords pas. Enfin si.'], ko: ['Et BOUM !', 'Cramé !', 'Qui d\'autre ?'], ouch: ['Tu vas le regretter !', 'Grrr !'], taunt: ['C\'est tout ce que t\'as ?'],
+    win: 'Encore ! J\'suis à peine chaude !', onKo: 'happy', onHit: 'angry', fear: 0, rage: 90 },
+  plume: { bio: 'Oiseau coquet et très fier. Soigne ses plumes entre deux coups et se vexe pour un rien.',
+    intro: ['Cot. Admire.', 'Ne froisse pas mes plumes.'], ko: ['Naturellement.', 'Pfff. Vulgaire.', 'Cot cot.'], ouch: ['Mes plumes !', 'Malotru !'], taunt: ['Je sais, je suis superbe.'],
+    win: 'Évidemment. Et sans une plume de travers.', onKo: 'smug', onHit: 'angry', fear: 100 },
+  brak: { bio: 'Singe farceur et rigolard. Tout est un jeu, surtout quand il gagne. Ferait n\'importe quoi pour une banane.',
+    intro: ['Hi hi ! On joue ?', 'Ouh ouh ! Chat !'], ko: ['Ouh ouh ah ah !', 'Hi hi hi !', 'Encore, encore !'], ouch: ['Ouille !', 'Hé, pas juste !'], taunt: ['Nananère !'],
+    win: 'Banane pour Bako ! Hi hi !', onKo: 'happy', onHit: 'worried', fear: 140 },
+  mio: { bio: 'Médium timide qui s\'excuse tout le temps. Voit des esprits partout, en a peur… mais ne lâche jamais.',
+    intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
+    win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
+  tic: { bio: 'Automate poli et très littéral. Obsédé par l\'heure, ne comprend pas les blagues et le dit.',
+    intro: ['Bip. Début du combat : à l\'heure.', 'Analyse : adversaire en retard.'], ko: ['Retard : éliminé.', 'Tic. Tac. Fini.', 'Erreur corrigée.'], ouch: ['Choc non prévu.', 'Bip ?!'], taunt: ['Ceci est une moquerie.'],
+    win: 'Durée du combat : acceptable.', onKo: 'smug', onHit: 'worried', fear: 0 },
+};
+for (const id of CHAR_IDS) CHARS[id].perso = PERSO[id];
 
 // ---------- TERRAINS (sans aléas, formats « compétitifs ») ----------
 // y = 0 : sol principal. y négatif = vers le haut.
@@ -1739,7 +1772,8 @@ class Game {
     const b = this.stage.blast;
     this.ev('ko', clamp(f.x, b.l, b.r), clamp(f.y, b.t, b.b), f.id);
     f.stocks--; f.falls++;
-    if (f.lastHit !== null && this.frame - f.lastHitT < 600) this.fighters[f.lastHit].kos++;
+    f.koBy = -1;
+    if (f.lastHit !== null && this.frame - f.lastHitT < 600) { const kl = this.fighters[f.lastHit]; kl.kos++; kl.koT = this.frame; f.koBy = kl.id; }
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
     f.pct = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
@@ -2093,7 +2127,42 @@ function updateCamera(g, snap) {
 
 // ------------------------------------------------ particules
 function addPart(p) { if (View.parts.length < 400) View.parts.push(p); }
+// ------------------------------------------------ répliques : chaque personnage parle selon son caractère
+const SAID = new WeakMap();
+function say(g, f, lines, delay, life) {
+  const p = f && f.ch.perso; if (!p || !lines) return;
+  const txt = Array.isArray(lines) ? lines[Math.floor(rnd(lines.length)) % lines.length] : lines;
+  View.says = (View.says || []).filter(s => s.g === g && s.id !== f.id);
+  View.says.push({ g, id: f.id, txt, at: g.frame + (delay || 0), end: g.frame + (delay || 0) + (life || 110) });
+}
+function speechTriggers(g) {
+  let st = SAID.get(g); if (!st) { st = { intro: false, win: false }; SAID.set(g, st); View.says = []; }
+  if (!st.intro && g.intro > 0) { st.intro = true; g.fighters.forEach((f, i) => say(g, f, f.ch.perso && f.ch.perso.intro, 12 + i * 55, 95)); }
+  if (!st.win && g.over && g.winner >= 0) { st.win = true; const w = g.fighters[g.winner]; say(g, w, w.ch.perso && w.ch.perso.win, 40, 200); }
+}
+function drawSpeech(ctx, g) {
+  const V = View, c = V.cam; if (!V.says) return;
+  V.says = V.says.filter(s => s.g === g && g.frame < s.end);
+  for (const s of V.says) {
+    const f = g.fighters[s.id]; if (g.frame < s.at || f.state === 'dead') continue;
+    const age = g.frame - s.at, left = s.end - g.frame, k = Math.min(1, age / 7) * Math.min(1, left / 8), pop = 1 + 0.25 * Math.max(0, 1 - age / 7);
+    const sx = (f.x - c.x) * c.z + V.W / 2, sy = (f.y - f.ch.h - 62 - (f.ch.look.kind === 'mage' ? 20 : 0) - c.y) * c.z + V.H / 2, px = 11.5;
+    ctx.save(); ctx.font = font(px, 800);
+    const tw = ctx.measureText(s.txt).width, bw = tw + 18, bh = px + 13, bx = clamp(sx, bw / 2 + 6 + V.inset.l, V.W - bw / 2 - 6 - V.inset.r), by = Math.max(V.inset.t + bh + 4, sy - 8);
+    ctx.globalAlpha = k; ctx.translate(bx, by); ctx.scale(pop, pop);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    const tx = clamp(sx - bx, -bw / 2 + 12, bw / 2 - 12);
+    ctx.beginPath(); ctx.moveTo(tx - 6, -1); ctx.lineTo(tx + (sx - bx - tx) * 0.2, 11); ctx.lineTo(tx + 6, -1); ctx.closePath(); ctx.stroke(); 
+    rr(ctx, -bw / 2, -bh, bw, bh, 9); ctx.stroke(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 6, -1.5); ctx.lineTo(tx + (sx - bx - tx) * 0.2, 11); ctx.lineTo(tx + 6, -1.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = SLOT_COLORS[f.id % 4]; rr(ctx, -bw / 2 + 3, -bh + 3, 4, bh - 6, 2); ctx.fill();
+    ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.txt, 2, -bh / 2 + 0.5);
+    ctx.restore();
+  }
+}
+
 function consumeEvents(g, snd) {
+  speechTriggers(g);
   for (const e of g.events) {
     switch (e.type) {
       case 'hit': {
@@ -2105,12 +2174,14 @@ function consumeEvents(g, snd) {
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#ffffff', size: 18 + k / 3 });
         addPart({ kind: 'star', x: e.x, y: e.y, life: 8, max: 8, col: '#ffffff', size: 22 + k / 2.2, rot: rnd(TAU) });
         hitElement(e, k);
+        if (k > 100 && rnd() < 0.4) { const vf = g.fighters.find(q => q.state === 'hitstun' && q.lastHitT === g.frame); if (vf && !g.over) say(g, vf, vf.ch.perso && vf.ch.perso.ouch, 10, 70); }
         if (k > 55) View.shake = Math.max(View.shake, Math.min(16, k / 11));
         snd && snd.play('hit', k);
         break;
       }
       case 'ko': {
         const f = g.fighters[e.a], col = colorsOf(f).main, cx = 0, cy = -150;
+        { const kl = f.koBy >= 0 ? g.fighters[f.koBy] : null; if (kl && kl.state !== 'dead' && !g.over && rnd() < 0.8) say(g, kl, kl.ch.perso && kl.ch.perso.ko, 26, 100); }
         const ang = Math.atan2(cy - e.y, cx - e.x);
         for (let i = 0; i < 46; i++) {
           const a = ang + rnd(-0.5, 0.5), sp = rnd(6, 34);
@@ -2163,7 +2234,7 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 3; i++) addPart({ kind: 'swirl', x: e.x, y: e.y, life: 16 + i * 3, max: 16 + i * 3, col: '#ffffff', size: 18 + i * 12, rot: rnd(TAU) });
         for (let i = 0; i < 4; i++) addPart({ kind: 'feather', x: e.x, y: e.y, vx: rnd(-2, 2) + (e.b || 1) * 4, vy: rnd(-3, 0.5), life: rnd(26, 40), max: 40, col: '#ffffff', size: rnd(6, 9), rot: rnd(TAU) });
         snd && snd.play('dash'); break;
-      case 'taunt': snd && snd.play('taunt'); break;
+      case 'taunt': snd && snd.play('taunt'); { const tf = g.fighters.find(q => q.state === 'taunt' && q.t < 3); if (tf) say(g, tf, tf.ch.perso && tf.ch.perso.taunt, 4, 70); } break;
       case 'warp':
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 16, max: 16, col: '#67e8f9', size: 60 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 70, rot: 0.4 });
         for (let i = 0; i < 8; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-26, 26), y: e.y + rnd(-40, 40), life: rnd(12, 24), max: 24, col: '#a5f3fc', size: rnd(5, 11) });
@@ -2656,7 +2727,7 @@ function drawWorld(ctx, g, opts) {
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   drawAmbient(ctx, g);
-  if (!opts || !opts.noTag) drawBubbles(ctx, g);
+  if (!opts || !opts.noTag) { drawBubbles(ctx, g); drawSpeech(ctx, g); }
 }
 
 // Ambiance au premier plan : feuilles, flocons, poussières ou étincelles selon le décor (positions déduites de l'image, sans état).
@@ -2847,6 +2918,7 @@ function rstate(f, fr, live) {
     const tx = -0.22 - vx * 0.17, ty = -1 - vy * 0.12;
     r.vdx = (r.vdx + (tx - r.dx) * 0.2) * 0.76; r.vdy = (r.vdy + (ty - r.dy) * 0.2) * 0.76;
     r.dx += r.vdx; r.dy += r.vdy; r.sp += (Math.hypot(vx, vy) - r.sp) * 0.3;
+    r.idle = f.state === 'ground' && f.gm === 'stand' && Math.abs(f.vx) < 0.4 ? (r.idle || 0) + 1 : 0;
   }
   return r;
 }
@@ -2884,6 +2956,23 @@ function computePose(f, fr) {
         P.hy = H + b * 1.2; P.lean = 0.12; P.twist = 0.2; P.fF = { x: w * 0.22, y: 0 }; P.fB = { x: -w * 0.2, y: 0 };
         P.hF = { x: -w * 0.1, y: P.hy + T * 0.02 }; P.hB = { x: -w * 0.3, y: P.hy + T * 0.1 };
         if (live) { P.head = Math.sin(fr * 0.045 + f.id) * 0.12; P.hx = Math.sin(fr * 0.09) * 0.8; }
+    }
+  };
+  // Tic d'attente : au bout de quelques secondes sans bouger, chacun s'occupe à sa façon.
+  U.fidget = () => {
+    const rs = RS.get(f), n = rs ? (rs.idle || 0) % 330 : 0;
+    if (n < 190 || n > 290) return;
+    const k = (n - 190) / 100, e = Math.min(1, Math.sin(k * Math.PI) * 1.7), wv = Math.sin(k * Math.PI * 6);
+    switch (kind) {
+      case 'blade': P.wA += easeIO(k) * TAU * 2; P.hF = lerp2(P.hF, { x: w * 0.6, y: P.hy + T * 0.75 }, e); P.lean -= 0.06 * e; P.face = 'smug'; break;                   // moulinet d'épée, l'air de rien
+      case 'brute': P.hF = lerp2(P.hF, { x: w * 0.5, y: P.hy + T * 1.75 }, e); P.hB = lerp2(P.hB, { x: -w * 0.55, y: P.hy + T * 1.7 }, e); P.lean -= 0.3 * e; P.sy = 1 + 0.04 * e; P.head = -0.25 * e; P.face = 'blink'; break;   // s'étire en bâillant
+      case 'scarf': P.oy = -Math.abs(wv) * 9 * e; P.hx += wv * 4 * e; P.hF = lerp2(P.hF, { x: w * 0.1, y: P.hy + T * 0.7 }, e); P.hB = lerp2(P.hB, { x: w * 0.3, y: P.hy + T * 0.5 }, e); P.face = 'angry'; break;            // sautille, bras croisés : elle s'impatiente
+      case 'mage': P.head = -0.5 * e; P.hF = lerp2(P.hF, { x: w * 0.3, y: P.hy + T * 1.02 }, e); P.oy = -5 * e; P.lean -= 0.08 * e; break;                                 // main au menton, le nez dans les étoiles
+      case 'ember': { const m = Math.max(0, wv); P.hF = lerp2(P.hF, { x: w * (0.34 + 0.12 * m), y: P.hy + T * 0.62 }, e); P.hB = lerp2(P.hB, { x: w * (0.6 - 0.14 * m), y: P.hy + T * 0.62 }, e); P.magic = m * e; P.face = 'angry'; break; }   // poing dans la paume
+      case 'bird': P.head = 0.85 * e; P.hB = lerp2(P.hB, { x: -w * 0.1, y: P.hy + T * (0.9 + 0.12 * wv) }, e); P.lean += 0.12 * e; P.face = 'blink'; break;                // se lisse les plumes
+      case 'ape': P.hF = lerp2(P.hF, { x: w * 0.12, y: P.hy + T * 1.72 + wv * 4 }, e); P.hB = lerp2(P.hB, { x: w * 0.1, y: P.hy + T * 0.35 - wv * 3 }, e); P.head = 0.12 * e; P.face = 'happy'; break;   // se gratte la tête et le ventre
+      case 'psy': P.hx += Math.sin(fr * 1.4) * 1.3 * e; P.hF = lerp2(P.hF, { x: w * 0.22, y: P.hy + T * 0.72 }, e); P.hB = lerp2(P.hB, { x: w * 0.12, y: P.hy + T * 0.6 }, e); P.head = -0.22 * e * Math.sign(wv); P.face = 'worried'; break;   // frissonne et jette des coups d'œil
+      case 'robot': P.head = easeIO(k) * TAU; P.hF = lerp2(P.hF, { x: w * 0.5, y: P.hy + T * (0.5 + 0.2 * wv) }, e); break;                                             // la tête fait un tour complet
     }
   };
   U.crouch = k => {
@@ -2946,7 +3035,7 @@ function computePose(f, fr) {
       } else if (f.gm === 'brake') {
         P.lean = -0.25; P.hy = H * 0.9; P.fF = { x: w * 0.7, y: 0 }; P.fB = { x: -w * 0.05, y: 0 }; P.head = -0.15;
         P.hF = { x: w * 0.6, y: H + T * 0.6 }; P.hB = { x: -w * 0.5, y: H + T * 0.5 };
-      } else U.stance(true);
+      } else { U.stance(true); U.fidget(); }
       break;
     case 'jumpsquat':
       U.crouch(0.85); P.hF = { x: -w * 0.3, y: P.hy + T * 0.25 }; P.hB = { x: -w * 0.62, y: P.hy + T * 0.35 }; P.sy = 0.94; P.sx = 1.05; P.wA = 150 * D2R; break;
@@ -3326,14 +3415,29 @@ function drawFace(ctx, hr, ex, o) {
     else if (!o.noMouth) pline(ctx, [[hr * 0.52, -hr * 0.5], [hr * 0.78, -hr * 0.47]], INK, 1.5);
     return;
   }
-  const fierce = ex === 'atk' || ex === 'shout' || ex === 'focus';
+  if (ex === 'happy') {
+    pline(ctx, [[x - er * 1.1, y - er * 0.3], [x, y + er * 0.8], [x + er * 1.1, y - er * 0.3]], INK, 2.2);
+    if (!o.noMouth) { ctx.fillStyle = '#5b1620'; ctx.beginPath(); ctx.ellipse(hr * 0.6, hr * 0.46, hr * 0.2, hr * 0.17, 0, 0, Math.PI); ctx.fill(); }
+    return;
+  }
+  const fierce = ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry';
+  if (ex === 'smug') {                         // œil mi-clos, sourcil haussé
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, -y + er * 0.35, er * 1.15, er * 0.7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = o.iris || INK; ctx.beginPath(); ctx.ellipse(x + er * 0.35, -y + er * 0.35, er * 0.6, er * 0.6, 0, 0, TAU); ctx.fill();
+    pline(ctx, [[x - er * 1.3, y + er * 0.3], [x + er * 1.3, y + er * 0.3]], INK, 2.2); if (!o.noBrow) pline(ctx, [[x - er * 1.2, y + er * 1.5], [x + er * 1.3, y + er * 2.0]], brow, o.browW || 2.2);
+    if (!o.noMouth) pline(ctx, [[hr * 0.44, -hr * 0.52], [hr * 0.66, -hr * 0.56], [hr * 0.86, -hr * 0.4]], INK, 2);
+    return;
+  }
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, -y, er * 1.15, er * (fierce ? 1.25 : 1.5), 0, 0, TAU); ctx.fill();
   ctx.fillStyle = o.iris || INK; ctx.beginPath(); ctx.ellipse(x + er * 0.3, -y, er * 0.72, er * (fierce ? 1.05 : 1.2), 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x + er * 0.05, -(y + er * 0.5), er * 0.3, 0, TAU); ctx.fill();
-  if (!o.noBrow) pline(ctx, fierce ? [[x - er * 1.4, y + er * 2.3], [x + er * 1.5, y + er * 1.25]] : [[x - er * 1.3, y + er * 2.0], [x + er * 1.3, y + er * 2.15]], brow, o.browW || 2.2);
+  if (!o.noBrow && ex === 'worried') pline(ctx, [[x - er * 1.3, y + er * 1.55], [x + er * 1.3, y + er * 2.5]], brow, o.browW || 2.2);
+  else if (!o.noBrow) pline(ctx, fierce ? [[x - er * 1.4, y + er * 2.3], [x + er * 1.5, y + er * 1.25]] : [[x - er * 1.3, y + er * 2.0], [x + er * 1.3, y + er * 2.15]], brow, o.browW || 2.2);
   if (o.noMouth) return;
   if (ex === 'shout') { ctx.fillStyle = '#5b1620'; ctx.beginPath(); ctx.ellipse(hr * 0.58, hr * 0.52, hr * 0.2, hr * 0.26, 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(hr * 0.44, hr * 0.3, hr * 0.26, hr * 0.09); }
   else if (ex === 'atk') pline(ctx, [[hr * 0.42, -hr * 0.5], [hr * 0.8, -hr * 0.46]], INK, 2.4);
+  else if (ex === 'angry') pline(ctx, [[hr * 0.42, -hr * 0.56], [hr * 0.6, -hr * 0.46], [hr * 0.82, -hr * 0.54]], INK, 2.2);
+  else if (ex === 'smug') pline(ctx, [[hr * 0.44, -hr * 0.52], [hr * 0.66, -hr * 0.56], [hr * 0.86, -hr * 0.4]], INK, 2);
+  else if (ex === 'worried') pline(ctx, [[hr * 0.42, -hr * 0.5], [hr * 0.52, -hr * 0.56], [hr * 0.62, -hr * 0.5], [hr * 0.72, -hr * 0.56], [hr * 0.82, -hr * 0.5]], INK, 1.6);
   else if (ex === 'focus') pline(ctx, [[hr * 0.5, -hr * 0.52], [hr * 0.78, -hr * 0.5]], INK, 1.8);
   else pline(ctx, [[hr * 0.48, -hr * 0.52], [hr * 0.62, -hr * 0.56], [hr * 0.8, -hr * 0.46]], INK, 1.6);
 }
@@ -3404,10 +3508,42 @@ function litEnd(ctx, lit, light) {
 
 const BUILD = { psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
+// Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
+function moodOf(g, f) {
+  const p = f.ch.perso; if (!p || !g) return null;
+  if (g.over) return g.winner === f.id ? 'happy' : g.winner >= 0 ? 'worried' : null;
+  if (f.koT && g.frame - f.koT < 170) return p.onKo;
+  if (f.lastHitT && g.frame - f.lastHitT < 80 && f.lastKb > 55) return p.onHit;
+  if (p.rage && f.pct >= p.rage) return 'angry';
+  if (p.fear && f.pct >= p.fear) return 'worried';
+  return null;
+}
+function drawEmote(ctx, kind, x, y, fr) {
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+  if (kind === 'worried') {                    // goutte de sueur
+    const b = (fr % 50) / 50; ctx.translate(0, b * 9); ctx.globalAlpha = 1 - b * b;
+    ctx.fillStyle = '#9fdcff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, 2, 0, 5); ctx.quadraticCurveTo(-7, 2, 0, -9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-1.5, 0, 1.6, 0, TAU); ctx.fill();
+  } else if (kind === 'angry') {               // veine de colère
+    const s = 1 + 0.18 * Math.sin(fr * 0.5); ctx.scale(s, s); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(2.5, 8); ctx.quadraticCurveTo(2.5, 2.5, 8, 2.5); ctx.stroke(); }
+  } else if (kind === 'smug' || kind === 'happy') {   // petites étoiles (fierté) ou note de musique (joie)
+    if (kind === 'happy') {
+      ctx.translate(Math.sin(fr * 0.15) * 3, -Math.abs(Math.sin(fr * 0.1)) * 5); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(-3, 4, 4, 3, -0.4, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(0.5, 3); ctx.lineTo(0.5, -9); ctx.lineTo(7, -6); ctx.stroke();
+    } else for (let j = 0; j < 2; j++) {
+      const s = (0.6 + 0.4 * Math.abs(Math.sin(fr * 0.12 + j * 1.6))) * (j ? 0.6 : 1), ox = j ? 11 : 0, oy = j ? -7 : 0;
+      ctx.fillStyle = '#ffe066'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = (i % 2 ? 2.4 : 7.5) * s; ctx.lineTo(ox + Math.cos(a) * r, oy + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawFighter(ctx, f, g, opts) {
   if (f.state === 'dead' || f.hidden) return;
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
-  const P = computePose(f, fr), rs = rstate(f, fr, !!g), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
+  const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
+  if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
   ctx.save(); ctx.translate(f.x, f.y);
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
@@ -3537,6 +3673,7 @@ function drawFighter(ctx, f, g, opts) {
     for (let i = 0; i < 3; i++) { const a = fr * 0.12 + i * TAU / 3; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * w * 0.7, f.y - h * 1.12 + Math.sin(a) * 6, 5, 0, TAU); ctx.fill(); }
   }
   if (S === 'respawn') { ctx.fillStyle = 'rgba(255,255,255,0.85)'; rr(ctx, f.x - 60, f.y, 120, 10, 5); ctx.fill(); }
+  if (mood && g && (S === 'ground' || S === 'air' || S === 'taunt' || S === 'shield')) drawEmote(ctx, mood, f.x - f.facing * w * 0.55, f.y - h - 6 - (kind === 'mage' ? 18 : 0), fr + f.id * 17);
   // --- étiquette du joueur
   if (!opts || !opts.noTag) {
     const col = SLOT_COLORS[f.id % 4], ty = f.y - h - 26 - (kind === 'mage' ? 22 : kind === 'blade' || kind === 'scarf' ? 0 : 10) + (f.lying ? h * 0.5 : 0);
@@ -3598,10 +3735,13 @@ function bigEye(ctx, x, y, r, ex, iris) {
   if (ex === 'dizzy') { pline(ctx, [[x - r, y + r], [x + r, y - r]], INK, 2.2); pline(ctx, [[x - r, y - r], [x + r, y + r]], INK, 2.2); return; }
   if (ex === 'hurt') { pline(ctx, [[x - r, y + r * 0.9], [x + r * 0.6, y], [x - r, y - r * 0.9]], INK, 2.4); return; }
   if (ex === 'ko' || ex === 'blink') { pline(ctx, [[x - r, y + r * 0.2], [x, y - r * 0.3], [x + r, y + r * 0.2]], INK, 2.2); return; }
-  ell(ctx, x, y, r * 0.82, r * (ex === 'atk' || ex === 'focus' ? 0.8 : 1), 0, '#ffffff');
+  if (ex === 'happy') { pline(ctx, [[x - r * 0.9, y - r * 0.35], [x, y + r * 0.6], [x + r * 0.9, y - r * 0.35]], INK, 2.6); return; }
+  if (ex === 'smug') { ell(ctx, x, y - r * 0.25, r * 0.86, r * 0.5, 0, '#ffffff'); dot(ctx, x + r * 0.3, y - r * 0.25, r * 0.42, iris || INK); dot(ctx, x + r * 0.32, y - r * 0.25, r * 0.22, INK); pline(ctx, [[x - r * 1.0, y + r * 0.3], [x + r * 1.0, y + r * 0.3]], INK, 2.6); pline(ctx, [[x - r * 0.9, y + r * 1.0], [x + r * 1.0, y + r * 1.25]], INK, 2); return; }
+  ell(ctx, x, y, r * 0.82, r * (ex === 'atk' || ex === 'focus' || ex === 'angry' ? 0.8 : ex === 'worried' ? 1.12 : 1), 0, '#ffffff');
+  if (ex === 'worried') { dot(ctx, x + r * 0.12, y - r * 0.1, r * 0.4, iris || INK); dot(ctx, x + r * 0.14, y - r * 0.1, r * 0.2, INK); dot(ctx, x + r * 0.3, y + r * 0.2, r * 0.16, '#ffffff'); pline(ctx, [[x - r * 1.0, y + r * 1.1], [x + r * 0.9, y + r * 1.6]], INK, 2.2); return; }
   dot(ctx, x + r * 0.2, y - r * 0.05, r * 0.6, iris || INK); dot(ctx, x + r * 0.22, y - r * 0.05, r * 0.3, INK);
   dot(ctx, x + r * 0.42, y + r * 0.34, r * 0.24, '#ffffff');
-  if (ex === 'atk' || ex === 'shout' || ex === 'focus') pline(ctx, [[x - r * 1.1, y + r * 1.5], [x + r * 1.0, y + r * 0.95]], INK, 2.6);
+  if (ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry') pline(ctx, [[x - r * 1.1, y + r * 1.5], [x + r * 1.0, y + r * 0.95]], INK, 2.6);
 }
 
 // ============ KAEL — le bretteur : cape, épaulière, baudrier, épée longue ============
@@ -3650,7 +3790,7 @@ SKIN.blade = {
     pline(ctx, [[hr * 0.62, hr * 1.22], [hr * 0.2, hr * 0.98], [hr * 0.02, hr * 1.42]], shade(L.hair, 0.32), 1.5); pline(ctx, [[-hr * 0.5, hr * 0.98], [-hr * 0.8, hr * 1.3]], shade(L.hair, 0.32), 1.5);
     pline(ctx, [[-hr * 0.8, hr * 0.6], [-hr * 1.3 + sx * 0.6, hr * 0.9 + sy * 0.6]], shade(L.hair, 0.32), 1.3);
     oline(ctx, [[hr * 0.96, hr * 0.44], [-hr * 0.98, hr * 0.3]], L.accent, 2.8);                                      // bandeau
-    drawFace(ctx, hr, P.face, { brow: shade(L.hair, -0.3), y: 0.02 });
+    drawFace(ctx, hr, P.face, { brow: shade(L.hair, -0.3), y: 0.02, r: 0.25 });
   },
   front(c) {
     const { ctx, L, sk, aF, P, fr } = c, hd = aF.e;
@@ -3722,7 +3862,9 @@ SKIN.brute = {
       if (ex === 'dizzy') { pline(ctx, [[x - 2.5, y + 2.5], [x + 2.5, y - 2.5]], col, 1.8); pline(ctx, [[x - 2.5, y - 2.5], [x + 2.5, y + 2.5]], col, 1.8); }
       else if (ex === 'hurt') pline(ctx, [[x - 2.6, y + 2.4], [x + 2, y], [x - 2.6, y - 2.4]], col, 1.8);
       else if (ex === 'ko' || ex === 'blink') pline(ctx, [[x - 2.8, y], [x + 2.8, y]], col, 1.8);
-      else { ell(ctx, x, y, hr * 0.14, hr * (ex === 'atk' || ex === 'shout' ? 0.13 : 0.2), 0, col, true); dot(ctx, x + 0.8, y + 1.2, hr * 0.05, '#ffffff'); }
+      else if (ex === 'happy') pline(ctx, [[x - 2.8, y - 1.5], [x, y + 2.2], [x + 2.8, y - 1.5]], col, 2);
+      else if (ex === 'worried') { ell(ctx, x, y, hr * 0.1, hr * 0.14, 0, col, true); pline(ctx, [[x - 3, y + hr * 0.22], [x + 3, y + hr * 0.36]], col, 1.6); }
+      else { ell(ctx, x, y, hr * 0.14, hr * (ex === 'atk' || ex === 'shout' || ex === 'angry' || ex === 'smug' ? 0.13 : 0.2), 0, col, true); dot(ctx, x + 0.8, y + 1.2, hr * 0.05, '#ffffff'); }
     }
     if (ex === 'atk' || ex === 'shout' || ex === 'focus') pline(ctx, [[hr * 0.02, hr * 0.3], [hr * 0.9, hr * 0.14]], '#17131f', 3.2);   // visière froncée
     for (const q of [0.25, 0.5, 0.75]) pline(ctx, [[hr * (0.1 + q * 0.7), -hr * 0.5], [hr * (0.1 + q * 0.7), -hr * 0.74]], shade(L.skin, -0.4), 1.5);   // évents
@@ -3772,7 +3914,7 @@ SKIN.scarf = {
     poly(ctx, [[hr * 1.02, -hr * 0.12], [-hr * 0.25, -hr * 0.08], [-hr * 0.35, -hr * 0.98], [hr * 0.62, -hr * 0.88]], L.dark);   // masque
     poly(ctx, [[hr * 0.3, hr * 0.82], [hr * 1.04, hr * 0.56], [hr * 1.08, hr * 0.3], [hr * 0.34, hr * 0.5]], STEEL);              // bandeau frontal
     pline(ctx, [[hr * 0.55, hr * 0.6], [hr * 0.85, hr * 0.5]], '#8fa0bd', 1.3);
-    drawFace(ctx, hr, P.face, { noMouth: true, y: 0.14, r: 0.2, brow: L.dark, browW: 2.4 });
+    drawFace(ctx, hr, P.face, { noMouth: true, y: 0.14, r: 0.26, brow: L.dark, browW: 2.4 });
   },
   front() {},
 };
@@ -4132,6 +4274,10 @@ SKIN.robot = {
       else if (ex === 'hurt') pline(ctx, [[x - 3, y + 3], [x + 2.4, y], [x - 3, y - 3]], col, 2);
       else if (ex === 'ko' || ex === 'blink') pline(ctx, [[x - 3.2, y], [x + 3.2, y]], col, 2);
       else if (ex === 'atk' || ex === 'shout' || ex === 'focus') poly(ctx, [[x - hr * 0.2, y + hr * 0.2], [x + hr * 0.2, y + hr * 0.02], [x + hr * 0.2, y - hr * 0.2], [x - hr * 0.2, y - hr * 0.2]], col, true);
+      else if (ex === 'happy') pline(ctx, [[x - 3.4, y - 2], [x, y + 3], [x + 3.4, y - 2]], col, 2.4);
+      else if (ex === 'smug') { pline(ctx, [[x - 3.4, y + 1.5], [x + 3.4, y + 1.5]], col, 2.4); ell(ctx, x, y - 1.5, hr * 0.15, hr * 0.1, 0, col, true); }
+      else if (ex === 'worried') { ell(ctx, x, y, hr * 0.1, hr * 0.12, 0, col, true); pline(ctx, [[x - 3.4, y + hr * 0.26], [x + 3.4, y + hr * 0.4]], col, 1.6); }
+      else if (ex === 'angry') poly(ctx, [[x - hr * 0.2, y + hr * 0.2], [x + hr * 0.2, y + hr * 0.02], [x + hr * 0.2, y - hr * 0.2], [x - hr * 0.2, y - hr * 0.2]], '#fca5a5', true);
       else ell(ctx, x, y, hr * 0.17, hr * 0.24, 0, col, true);
     }
     if (ex === 'shout' || ex === 'hurt') pline(ctx, [[hr * 0.12, -hr * 0.3], [hr * 0.26, -hr * 0.38], [hr * 0.4, -hr * 0.3], [hr * 0.54, -hr * 0.38]], col, 1.5);
@@ -4165,7 +4311,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -4644,11 +4790,12 @@ function drawSetup() {
       drawPortrait(ctx, ch, i === 0 ? c.skin1 : (id === c.p1 && c.skin2 === c.skin1 ? (c.skin2 + 1) % 4 : c.skin2), x + cw / 2, y + cardH - 62, Math.min(cardH * 0.5, cw * 0.7) * ch.h / 100);
       ctx.restore();
       text(ch.name.toUpperCase(), x + cw - 10, y + 18, 13, '#ffffff', 'right', 900);
-      const words = ch.desc.split(' '), lines = ['']; ctx.font = font(8.5, 500);
+      const bioTurn = ch.perso && Math.floor(performance.now() / 5000) % 2 === 0;       // la fiche alterne : caractère / style de jeu
+      const words = (bioTurn ? ch.perso.bio : ch.desc).split(' '), lines = ['']; ctx.font = font(8.5, 500);
       for (const wd of words) { const cur = lines[lines.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > cw - 14 && cur) lines.push(wd); else lines[lines.length - 1] = nx; }
       const shown = lines.slice(0, 4);
       ctx.fillStyle = 'rgba(12,12,30,0.72)'; ctx.fillRect(x, y + cardH - 22 - shown.length * 10, cw, 22 + shown.length * 10);
-      text(ch.title, x + cw / 2, y + cardH - 13 - shown.length * 10, 11, '#ffd23f', 'center', 800);
+      text(ch.title + (ch.perso ? (bioTurn ? ' · caractère' : ' · style de jeu') : ''), x + cw / 2, y + cardH - 13 - shown.length * 10, 10.5, '#ffd23f', 'center', 800);
       shown.forEach((ln, k, arr) => text(ln, x + cw / 2, y + cardH - 9 - (arr.length - 1 - k) * 10, 8.5, 'rgba(255,255,255,0.78)', 'center', 500));
     });
     const sy = top + cardH + 14, sh = H - sy - V.inset.b - 34;
@@ -4738,6 +4885,7 @@ function drawResults() {
     drawPortrait(ctx, w.ch, w.alt, W * 0.24, H * 0.86, H * 0.56 * w.ch.h / 100);
     skewText(ctx, 'VICTOIRE', W * 0.64, V.inset.t + H * 0.13, H * 0.13, '#ffd23f', 'rgba(0,0,0,0.7)');
     skewText(ctx, (w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
+    if (w.ch.perso) { ctx.save(); ctx.font = font(H * 0.036, 700); const q = '« ' + w.ch.perso.win + ' »', qw = ctx.measureText(q).width + 24, qx = W * 0.24, qy = H * 0.2; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 3; rr(ctx, Math.max(8, qx - qw / 2), qy - H * 0.035, qw, H * 0.07, 12); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q, Math.max(8 + qw / 2, qx), qy); ctx.restore(); }
   } else skewText(ctx, 'ÉGALITÉ', W * 0.5, V.inset.t + H * 0.16, H * 0.14, '#ffffff', 'rgba(0,0,0,0.7)');
   const tx = W * 0.44, tw = Math.min(W * 0.5, 380), ty = V.inset.t + H * 0.38, rh = Math.min(30, H * 0.085);
   const cols = ['', 'KO', 'Chutes', 'Dégâts', '% final'];

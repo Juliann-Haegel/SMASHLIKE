@@ -47,6 +47,7 @@ function rstate(f, fr, live) {
     const tx = -0.22 - vx * 0.17, ty = -1 - vy * 0.12;
     r.vdx = (r.vdx + (tx - r.dx) * 0.2) * 0.76; r.vdy = (r.vdy + (ty - r.dy) * 0.2) * 0.76;
     r.dx += r.vdx; r.dy += r.vdy; r.sp += (Math.hypot(vx, vy) - r.sp) * 0.3;
+    r.idle = f.state === 'ground' && f.gm === 'stand' && Math.abs(f.vx) < 0.4 ? (r.idle || 0) + 1 : 0;
   }
   return r;
 }
@@ -84,6 +85,23 @@ function computePose(f, fr) {
         P.hy = H + b * 1.2; P.lean = 0.12; P.twist = 0.2; P.fF = { x: w * 0.22, y: 0 }; P.fB = { x: -w * 0.2, y: 0 };
         P.hF = { x: -w * 0.1, y: P.hy + T * 0.02 }; P.hB = { x: -w * 0.3, y: P.hy + T * 0.1 };
         if (live) { P.head = Math.sin(fr * 0.045 + f.id) * 0.12; P.hx = Math.sin(fr * 0.09) * 0.8; }
+    }
+  };
+  // Tic d'attente : au bout de quelques secondes sans bouger, chacun s'occupe à sa façon.
+  U.fidget = () => {
+    const rs = RS.get(f), n = rs ? (rs.idle || 0) % 330 : 0;
+    if (n < 190 || n > 290) return;
+    const k = (n - 190) / 100, e = Math.min(1, Math.sin(k * Math.PI) * 1.7), wv = Math.sin(k * Math.PI * 6);
+    switch (kind) {
+      case 'blade': P.wA += easeIO(k) * TAU * 2; P.hF = lerp2(P.hF, { x: w * 0.6, y: P.hy + T * 0.75 }, e); P.lean -= 0.06 * e; P.face = 'smug'; break;                   // moulinet d'épée, l'air de rien
+      case 'brute': P.hF = lerp2(P.hF, { x: w * 0.5, y: P.hy + T * 1.75 }, e); P.hB = lerp2(P.hB, { x: -w * 0.55, y: P.hy + T * 1.7 }, e); P.lean -= 0.3 * e; P.sy = 1 + 0.04 * e; P.head = -0.25 * e; P.face = 'blink'; break;   // s'étire en bâillant
+      case 'scarf': P.oy = -Math.abs(wv) * 9 * e; P.hx += wv * 4 * e; P.hF = lerp2(P.hF, { x: w * 0.1, y: P.hy + T * 0.7 }, e); P.hB = lerp2(P.hB, { x: w * 0.3, y: P.hy + T * 0.5 }, e); P.face = 'angry'; break;            // sautille, bras croisés : elle s'impatiente
+      case 'mage': P.head = -0.5 * e; P.hF = lerp2(P.hF, { x: w * 0.3, y: P.hy + T * 1.02 }, e); P.oy = -5 * e; P.lean -= 0.08 * e; break;                                 // main au menton, le nez dans les étoiles
+      case 'ember': { const m = Math.max(0, wv); P.hF = lerp2(P.hF, { x: w * (0.34 + 0.12 * m), y: P.hy + T * 0.62 }, e); P.hB = lerp2(P.hB, { x: w * (0.6 - 0.14 * m), y: P.hy + T * 0.62 }, e); P.magic = m * e; P.face = 'angry'; break; }   // poing dans la paume
+      case 'bird': P.head = 0.85 * e; P.hB = lerp2(P.hB, { x: -w * 0.1, y: P.hy + T * (0.9 + 0.12 * wv) }, e); P.lean += 0.12 * e; P.face = 'blink'; break;                // se lisse les plumes
+      case 'ape': P.hF = lerp2(P.hF, { x: w * 0.12, y: P.hy + T * 1.72 + wv * 4 }, e); P.hB = lerp2(P.hB, { x: w * 0.1, y: P.hy + T * 0.35 - wv * 3 }, e); P.head = 0.12 * e; P.face = 'happy'; break;   // se gratte la tête et le ventre
+      case 'psy': P.hx += Math.sin(fr * 1.4) * 1.3 * e; P.hF = lerp2(P.hF, { x: w * 0.22, y: P.hy + T * 0.72 }, e); P.hB = lerp2(P.hB, { x: w * 0.12, y: P.hy + T * 0.6 }, e); P.head = -0.22 * e * Math.sign(wv); P.face = 'worried'; break;   // frissonne et jette des coups d'œil
+      case 'robot': P.head = easeIO(k) * TAU; P.hF = lerp2(P.hF, { x: w * 0.5, y: P.hy + T * (0.5 + 0.2 * wv) }, e); break;                                             // la tête fait un tour complet
     }
   };
   U.crouch = k => {
@@ -146,7 +164,7 @@ function computePose(f, fr) {
       } else if (f.gm === 'brake') {
         P.lean = -0.25; P.hy = H * 0.9; P.fF = { x: w * 0.7, y: 0 }; P.fB = { x: -w * 0.05, y: 0 }; P.head = -0.15;
         P.hF = { x: w * 0.6, y: H + T * 0.6 }; P.hB = { x: -w * 0.5, y: H + T * 0.5 };
-      } else U.stance(true);
+      } else { U.stance(true); U.fidget(); }
       break;
     case 'jumpsquat':
       U.crouch(0.85); P.hF = { x: -w * 0.3, y: P.hy + T * 0.25 }; P.hB = { x: -w * 0.62, y: P.hy + T * 0.35 }; P.sy = 0.94; P.sx = 1.05; P.wA = 150 * D2R; break;
@@ -526,14 +544,29 @@ function drawFace(ctx, hr, ex, o) {
     else if (!o.noMouth) pline(ctx, [[hr * 0.52, -hr * 0.5], [hr * 0.78, -hr * 0.47]], INK, 1.5);
     return;
   }
-  const fierce = ex === 'atk' || ex === 'shout' || ex === 'focus';
+  if (ex === 'happy') {
+    pline(ctx, [[x - er * 1.1, y - er * 0.3], [x, y + er * 0.8], [x + er * 1.1, y - er * 0.3]], INK, 2.2);
+    if (!o.noMouth) { ctx.fillStyle = '#5b1620'; ctx.beginPath(); ctx.ellipse(hr * 0.6, hr * 0.46, hr * 0.2, hr * 0.17, 0, 0, Math.PI); ctx.fill(); }
+    return;
+  }
+  const fierce = ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry';
+  if (ex === 'smug') {                         // œil mi-clos, sourcil haussé
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, -y + er * 0.35, er * 1.15, er * 0.7, 0, 0, TAU); ctx.fill(); ctx.fillStyle = o.iris || INK; ctx.beginPath(); ctx.ellipse(x + er * 0.35, -y + er * 0.35, er * 0.6, er * 0.6, 0, 0, TAU); ctx.fill();
+    pline(ctx, [[x - er * 1.3, y + er * 0.3], [x + er * 1.3, y + er * 0.3]], INK, 2.2); if (!o.noBrow) pline(ctx, [[x - er * 1.2, y + er * 1.5], [x + er * 1.3, y + er * 2.0]], brow, o.browW || 2.2);
+    if (!o.noMouth) pline(ctx, [[hr * 0.44, -hr * 0.52], [hr * 0.66, -hr * 0.56], [hr * 0.86, -hr * 0.4]], INK, 2);
+    return;
+  }
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, -y, er * 1.15, er * (fierce ? 1.25 : 1.5), 0, 0, TAU); ctx.fill();
   ctx.fillStyle = o.iris || INK; ctx.beginPath(); ctx.ellipse(x + er * 0.3, -y, er * 0.72, er * (fierce ? 1.05 : 1.2), 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x + er * 0.05, -(y + er * 0.5), er * 0.3, 0, TAU); ctx.fill();
-  if (!o.noBrow) pline(ctx, fierce ? [[x - er * 1.4, y + er * 2.3], [x + er * 1.5, y + er * 1.25]] : [[x - er * 1.3, y + er * 2.0], [x + er * 1.3, y + er * 2.15]], brow, o.browW || 2.2);
+  if (!o.noBrow && ex === 'worried') pline(ctx, [[x - er * 1.3, y + er * 1.55], [x + er * 1.3, y + er * 2.5]], brow, o.browW || 2.2);
+  else if (!o.noBrow) pline(ctx, fierce ? [[x - er * 1.4, y + er * 2.3], [x + er * 1.5, y + er * 1.25]] : [[x - er * 1.3, y + er * 2.0], [x + er * 1.3, y + er * 2.15]], brow, o.browW || 2.2);
   if (o.noMouth) return;
   if (ex === 'shout') { ctx.fillStyle = '#5b1620'; ctx.beginPath(); ctx.ellipse(hr * 0.58, hr * 0.52, hr * 0.2, hr * 0.26, 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(hr * 0.44, hr * 0.3, hr * 0.26, hr * 0.09); }
   else if (ex === 'atk') pline(ctx, [[hr * 0.42, -hr * 0.5], [hr * 0.8, -hr * 0.46]], INK, 2.4);
+  else if (ex === 'angry') pline(ctx, [[hr * 0.42, -hr * 0.56], [hr * 0.6, -hr * 0.46], [hr * 0.82, -hr * 0.54]], INK, 2.2);
+  else if (ex === 'smug') pline(ctx, [[hr * 0.44, -hr * 0.52], [hr * 0.66, -hr * 0.56], [hr * 0.86, -hr * 0.4]], INK, 2);
+  else if (ex === 'worried') pline(ctx, [[hr * 0.42, -hr * 0.5], [hr * 0.52, -hr * 0.56], [hr * 0.62, -hr * 0.5], [hr * 0.72, -hr * 0.56], [hr * 0.82, -hr * 0.5]], INK, 1.6);
   else if (ex === 'focus') pline(ctx, [[hr * 0.5, -hr * 0.52], [hr * 0.78, -hr * 0.5]], INK, 1.8);
   else pline(ctx, [[hr * 0.48, -hr * 0.52], [hr * 0.62, -hr * 0.56], [hr * 0.8, -hr * 0.46]], INK, 1.6);
 }
@@ -604,10 +637,42 @@ function litEnd(ctx, lit, light) {
 
 const BUILD = { psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
+// Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
+function moodOf(g, f) {
+  const p = f.ch.perso; if (!p || !g) return null;
+  if (g.over) return g.winner === f.id ? 'happy' : g.winner >= 0 ? 'worried' : null;
+  if (f.koT && g.frame - f.koT < 170) return p.onKo;
+  if (f.lastHitT && g.frame - f.lastHitT < 80 && f.lastKb > 55) return p.onHit;
+  if (p.rage && f.pct >= p.rage) return 'angry';
+  if (p.fear && f.pct >= p.fear) return 'worried';
+  return null;
+}
+function drawEmote(ctx, kind, x, y, fr) {
+  ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+  if (kind === 'worried') {                    // goutte de sueur
+    const b = (fr % 50) / 50; ctx.translate(0, b * 9); ctx.globalAlpha = 1 - b * b;
+    ctx.fillStyle = '#9fdcff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, 2, 0, 5); ctx.quadraticCurveTo(-7, 2, 0, -9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-1.5, 0, 1.6, 0, TAU); ctx.fill();
+  } else if (kind === 'angry') {               // veine de colère
+    const s = 1 + 0.18 * Math.sin(fr * 0.5); ctx.scale(s, s); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(2.5, 8); ctx.quadraticCurveTo(2.5, 2.5, 8, 2.5); ctx.stroke(); }
+  } else if (kind === 'smug' || kind === 'happy') {   // petites étoiles (fierté) ou note de musique (joie)
+    if (kind === 'happy') {
+      ctx.translate(Math.sin(fr * 0.15) * 3, -Math.abs(Math.sin(fr * 0.1)) * 5); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(-3, 4, 4, 3, -0.4, 0, TAU); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(0.5, 3); ctx.lineTo(0.5, -9); ctx.lineTo(7, -6); ctx.stroke();
+    } else for (let j = 0; j < 2; j++) {
+      const s = (0.6 + 0.4 * Math.abs(Math.sin(fr * 0.12 + j * 1.6))) * (j ? 0.6 : 1), ox = j ? 11 : 0, oy = j ? -7 : 0;
+      ctx.fillStyle = '#ffe066'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = (i % 2 ? 2.4 : 7.5) * s; ctx.lineTo(ox + Math.cos(a) * r, oy + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawFighter(ctx, f, g, opts) {
   if (f.state === 'dead' || f.hidden) return;
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
-  const P = computePose(f, fr), rs = rstate(f, fr, !!g), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
+  const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
+  if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
   ctx.save(); ctx.translate(f.x, f.y);
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
@@ -737,6 +802,7 @@ function drawFighter(ctx, f, g, opts) {
     for (let i = 0; i < 3; i++) { const a = fr * 0.12 + i * TAU / 3; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * w * 0.7, f.y - h * 1.12 + Math.sin(a) * 6, 5, 0, TAU); ctx.fill(); }
   }
   if (S === 'respawn') { ctx.fillStyle = 'rgba(255,255,255,0.85)'; rr(ctx, f.x - 60, f.y, 120, 10, 5); ctx.fill(); }
+  if (mood && g && (S === 'ground' || S === 'air' || S === 'taunt' || S === 'shield')) drawEmote(ctx, mood, f.x - f.facing * w * 0.55, f.y - h - 6 - (kind === 'mage' ? 18 : 0), fr + f.id * 17);
   // --- étiquette du joueur
   if (!opts || !opts.noTag) {
     const col = SLOT_COLORS[f.id % 4], ty = f.y - h - 26 - (kind === 'mage' ? 22 : kind === 'blade' || kind === 'scarf' ? 0 : 10) + (f.lying ? h * 0.5 : 0);

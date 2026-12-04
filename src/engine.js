@@ -1159,7 +1159,8 @@ class Game {
     const b = this.stage.blast;
     this.ev('ko', clamp(f.x, b.l, b.r), clamp(f.y, b.t, b.b), f.id);
     f.stocks--; f.falls++;
-    if (f.lastHit !== null && this.frame - f.lastHitT < 600) this.fighters[f.lastHit].kos++;
+    f.koBy = -1;
+    if (f.lastHit !== null && this.frame - f.lastHitT < 600) { const kl = this.fighters[f.lastHit]; kl.kos++; kl.koT = this.frame; f.koBy = kl.id; }
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
     f.pct = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
