@@ -339,12 +339,13 @@ function g3rigPose(c, m, o) {
     let p = [pole[0] - n[0] * pn, pole[1] - n[1] * pn, pole[2] - n[2] * pn]; const pl = vlen(p); p = pl > 1e-3 ? vmul(p, 1 / pl) : [0, -1, 0];
     return [a[0] + n[0] * x + p[0] * h, a[1] + n[1] * x + p[1] * h, a[2] + n[2] * x + p[2] * h];
   };
-  const blen = (a, b) => s * vlen(vsub(B(b), B(a)));
+  const blen = (a, b) => s * vlen(vsub(B(b), B(a))); let handR = null;
   for (const [side, A, G, flat0, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
     const dr = side === 'Left' ? 1 : -1, zh = side === 'Left' ? P.zB : P.zF, zf = side === 'Left' ? P.zfB : P.zfF;
     // bras : épaule fixée au tronc, poing là où le jeu le place, coude calculé dans l'espace
     const pS = ap(MT, B(side + 'Arm')); let fist = [A.e.x, A.e.y, zOf(side + 'Hand', o.armZ)];
     if (zh !== undefined) fist[2] = lerp(fist[2], zh, zK);
+    if (side === 'Right') handR = fist;
     if (K > 0) { const R = (sk.armU + sk.armL) * 1.05; fist = mix(fist, [pS[0] + dr * cy * R, pS[1] - R * 0.08, pS[2] - dr * sy * R], K); }
     const tf = vsub(fist, pS), df = vlen(tf) || 1, fl = Math.min(o.fist * s, df * 0.5), wr = [fist[0] - tf[0] / df * fl, fist[1] - tf[1] / df * fl, fist[2] - tf[2] / df * fl];
     const el = ik(pS, wr, blen(side + 'Arm', side + 'ForeArm'), blen(side + 'ForeArm', side + 'Hand'), m3v(RY, [dr * 0.75, -0.7, -0.6]));
@@ -360,6 +361,22 @@ function g3rigPose(c, m, o) {
     const flat = flat0 && K < 0.5;
     set[side + 'Foot'] = mk(flat ? null : Rl, null, 1, vmul(B(side + 'Foot'), 1), an);
     if (flat) { const M = set[side + 'Foot'], k = o.foot; M.L = M.L.map((x, i) => (i % 3 === 1 ? x * k : x)); const p = m3v(M.L, B(side + 'Foot')); M.t = [an[0] - p[0], an[1] - p[1], an[2] - p[2]]; }
+  }
+  // arme tenue en main : elle pointe là où le jeu place la lame, étirée à sa longueur de jeu
+  if (o.weapon && handR && m.id[o.weapon.bone] !== undefined) {
+    let dx, dy, bl = sk.blade;
+    if (P.wTip) { dx = P.wTip.x - handR[0]; dy = P.wTip.y - handR[1]; const dd = Math.hypot(dx, dy) || 1; dx /= dd; dy /= dd; bl = clamp(dd, bl * 0.8, bl * 1.3); } else { dx = Math.cos(P.wA); dy = Math.sin(P.wA); }
+    set[o.weapon.bone] = mk(g3arc([0, -1, 0], [dx, dy, 0]), [0, -1, 0], bl / (s * o.weapon.len), B(o.weapon.bone), handR);
+  }
+  // cape : chaîne d'os qui pend du dos et suit l'élan du personnage
+  if (o.cape && m.id[o.cape[0]] !== undefined) {
+    let from = ap(MT, B(o.cape[0])), Rp = null; const n = o.cape.length, Dv = c.D || { x: -0.22, y: -1 };
+    for (let i = 0; i < n; i++) {
+      const name = o.cape[i], nxt = o.cape[i + 1];
+      if (!nxt) { set[name] = mk(Rp, null, 1, B(name), from); break; }
+      const bd = vsub(B(nxt), B(name)), len = s * vlen(bd), d0 = vnorm(m3v(MT.L, bd)), dT = vnorm([-0.25 + Dv.x * 0.9, -0.95 + (Dv.y + 1) * 0.9, d0[2] * 0.6]), d = vnorm(mix(d0, dT, 0.3 + 0.7 * (i + 1) / n));
+      const to = [from[0] + d[0] * len, from[1] + d[1] * len, from[2] + d[2] * len]; Rp = bone(name, nxt, from, to); from = to;
+    }
   }
   // bloc d'épaule arraché (lancer de rocher) : il suit la main, disparaît au lancer puis repousse
   if (P.rock && m.id['Shoulder.R'] !== undefined) {
@@ -405,4 +422,11 @@ function g3drawModel(flash, R, cy) {
 SKIN3D.brute = function (c) {
   const m = g3model('brute'); if (!m) return false;
   g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 8, look: [0.85, 1.55, 0.95] });
+};
+
+// ---------- KAEL : épéiste (modèle importé ; tant qu'il charge, le modèle construit dans le code le remplace) ----------
+const g3bladeCode = SKIN3D.blade;
+SKIN3D.blade = function (c) {
+  const m = g3model('blade'); if (!m) return g3bladeCode(c);
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: 1.05, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 2, look: [1.05, 1.5, 1], weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
 };
