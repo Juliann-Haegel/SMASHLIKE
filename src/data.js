@@ -153,7 +153,7 @@ defChar('tonk', {
   // Boulet : il se met en boule et roule sur l'adversaire.
   dash: move('dash', 46, [hp(6, 15, zone(0, 44, 46), 12, 78, 70, 55), hp(16, 26, zone(0, 44, 42), 8, 70, 50, 45)], { vel: { s: 1, e: 26, vx: 7.6 }, pose: 'ball' }),
   // Coup de tonnerre : il écarte les bras et claque des mains, l'onde de choc porte un peu plus loin.
-  fsmash: move('fsmash', 58, [hp(18, 21, zone(66, 74, 38), 21, 48, 30, 96), hp(19, 23, zone(110, 74, 26), 14, 48, 30, 80)], { charge: 8, armor: [15, 21], pose: 'clap' }),
+  fsmash: move('fsmash', 58, [hp(18, 21, zone(60, 74, 36), 21, 48, 30, 96), hp(19, 22, zone(90, 74, 20), 13, 48, 30, 78)], { charge: 8, armor: [15, 21], pose: 'clap' }),
   usmash: move('usmash', 52, [hp(14, 19, arc('hand', 25, 150, 90, 32), 18, 88, 30, 94)], { charge: 7 }),
   dsmash: move('dsmash', 58, [
     hp(18, 21, zone(74, 14, 40), 17, 30, 40, 84, { dir: 'away' }),

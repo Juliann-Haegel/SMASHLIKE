@@ -72,7 +72,6 @@ function computePose(f, fr) {
       case 'brute':
         P.hy = H * 0.93 + b * 1.6; P.lean = 0.2; P.twist = 0.35; P.fF = { x: w * 0.42, y: 0 }; P.fB = { x: -w * 0.4, y: 0 };
         P.hF = { x: w * 0.6, y: P.hy + T * 0.24 + b * 1.6 }; P.hB = { x: -w * 0.02, y: P.hy + T * 0.16 + b * 1.6 }; P.head = -0.05;
-        if (f.ch.look.kind === 'brute') { P.lean = 0.13; P.hF = { x: w * 0.62, y: P.hy + T * 0.02 + b * 2 }; P.hB = { x: -w * 0.2, y: P.hy - T * 0.04 + b * 2 }; P.zF = w * 0.5; P.zB = -w * 0.5; P.zK = 1; }
         break;
       case 'scarf':
         P.hy = H * 0.84 + hp * 3.5; P.lean = 0.24; P.twist = 0.5; P.fF = { x: w * 0.52, y: 0 }; P.fB = { x: -w * 0.5, y: 0 };
@@ -266,7 +265,105 @@ function computePose(f, fr) {
     default: U.stance(true);
   }
   if (P.face === 'idle' && ((fr + f.id * 53) % 190) < 7) P.face = 'blink';
+  if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr);
   return P;
+}
+
+// ---------- GOLEM (Tonk) : orientation libre dans l'espace, postures écrites dans le repère du corps ----------
+// th = angle du buste vu de dessus : 0 = face à la caméra, π/2 = plein profil, au-delà il montre son dos.
+function golemPose(P, f, U, fr) {
+  const ch = f.ch, sk = ch.sk, w = ch.w, H = sk.hip[1], T = sk.sh[1] - H, S = f.state, t = f.t, m = f.move, air = !f.grounded, d = P.drive || 0;
+  const rs = RS.get(f), br = Math.sin(fr * 0.07 + f.id * 2);
+  let th = 1.1, place = null, key = S;
+  // repère du corps → écran : xm vers sa gauche (bras « B »), zm vers l'avant de son torse
+  const put = (c, s, k, xm, y, zm) => { P[k] = { x: P.hx + c * xm + s * zm, y }; P[k === 'hF' ? 'zF' : k === 'hB' ? 'zB' : k === 'fF' ? 'zfF' : 'zfB'] = -s * xm + c * zm; };
+  const feet = (a, hw, g) => { const c = Math.cos(a), s = Math.sin(a); P.fF = { x: -c * hw + s * g, y: 0 }; P.zfF = s * hw + c * g; P.fB = { x: c * hw - s * g, y: 0 }; P.zfB = -s * hw - c * g; };
+  const depth = k => { P.zfF = w * k; P.zfB = -w * k; };
+  const hands = (c, s, lat, y, fwd, dy) => { put(c, s, 'hF', -lat, y + (dy || 0), fwd); put(c, s, 'hB', lat, y - (dy || 0), fwd); };
+  switch (S) {
+    case 'ground':
+      if (f.crouch) { th = 0.9; place = (c, s) => { feet(0.7, w * 0.52, w * 0.08); hands(c, s, w * 0.55, P.hy + T * 0.2, w * 0.4); }; }
+      else if (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run') {
+        const run = f.gm !== 'walk', a = clamp((P.fF.x - P.fB.x) / (2 * (sk.legU + sk.legL) * (run ? 0.66 : 0.42)), -1, 1);
+        th = (run ? 1.32 : 1.12) - (run ? 0.34 : 0.24) * a; key = 'move';
+        place = (c, s) => { depth(0.3); put(c, s, 'hF', -w * 0.6, H + T * (run ? 0.35 : 0.12) + a * 4, -a * w * (run ? 0.7 : 0.45)); put(c, s, 'hB', w * 0.6, H + T * (run ? 0.35 : 0.12) - a * 4, a * w * (run ? 0.7 : 0.45)); };
+      } else if (f.gm === 'turn') { th = 0.25; place = () => depth(0.3); }
+      else if (f.gm === 'brake') { th = 0.6; place = (c, s) => { depth(0.3); hands(c, s, w * 0.75, H + T * 0.5, w * 0.35); }; }
+      else {
+        const n = rs ? (rs.idle || 0) % 330 : 0, fk = n > 190 && n < 290 ? Math.sin((n - 190) / 100 * Math.PI) : 0;   // tic d'attente : il regarde autour de lui
+        th = 0.8 + 0.05 * br - 0.75 * fk * Math.sin((n - 190) / 100 * TAU);
+        place = (c, s) => { feet(0.7, w * 0.5, w * 0.08); P.lean = 0.1; P.head = 0; hands(c, s, w * 0.66, P.hy + T * 0.02 + br * 2, w * 0.22, 2); };
+      }
+      break;
+    case 'jumpsquat': th = 0.9; place = (c, s) => { feet(0.7, w * 0.52, w * 0.08); hands(c, s, w * 0.6, P.hy + T * 0.1, -w * 0.45); }; break;
+    case 'lag': th = 0.8; place = (c, s) => { feet(0.7, w * 0.54, w * 0.08); hands(c, s, w * 0.85, P.hy + T * 0.25, w * 0.2); }; break;
+    case 'air':
+      if (f.tumble) { th = 0.4; place = (c, s) => { depth(0.35); hands(c, s, w * 0.85, H + T * 0.9, -w * 0.2, 6); }; }
+      else if (f.fxJ > 0) { const k = 1 - f.fxJ / 14; th = 1.1 + easeIO(k) * TAU; key = 'spin'; P.snap = true; P.rot = 0; place = (c, s) => { depth(0.3); hands(c, s, w * 0.5, H + T * 0.75, w * 0.35); }; }   // double saut : un tour sur lui-même
+      else { const up = clamp(-(f.vy || 0) / 9, -1, 1); th = up > 0 ? 1.1 : 0.72; key = up > 0 ? 'rise' : 'fall'; place = (c, s) => { depth(0.32); hands(c, s, w * (0.7 + 0.15 * Math.max(0, -up)), H + T * (0.75 + 0.45 * up), w * 0.2, 4); }; }
+      break;
+    case 'helpless': th = 0.35; place = (c, s) => { depth(0.3); hands(c, s, w * 0.75, H + T * 1.4 + Math.sin(t * 0.5) * 5, w * 0.1, Math.cos(t * 0.5) * 5); }; break;
+    case 'hitstun':
+      th = air ? 0.3 : 0.5;
+      place = (c, s) => { if (air) depth(0.4); else feet(0.6, w * 0.5, w * 0.05); put(c, s, 'hF', -w * 0.9, H + T * 0.95, -w * 0.25); put(c, s, 'hB', w * 0.85, H + T * 1.2, -w * 0.3); };
+      break;
+    case 'shield': case 'shieldstun': case 'shielddrop':               // avant-bras croisés devant le torse
+      th = 0.62; key = 'shield';
+      place = (c, s) => { feet(0.7, w * 0.54, w * 0.08); put(c, s, 'hF', w * 0.16, P.hy + T * 0.88, w * 0.5); put(c, s, 'hB', -w * 0.14, P.hy + T * 0.62, w * 0.46); };
+      break;
+    case 'spotdodge': th = 0.8 + easeIO(clamp(t / 24, 0, 1)) * TAU; P.snap = true; P.sx = 1; P.lean = -0.12; place = (c, s) => { feet(0.7, w * 0.4, w * 0.05); hands(c, s, w * 0.4, P.hy + T * 0.6, w * 0.3); }; break;
+    case 'stun': th = 0.35 + Math.sin(t * 0.13) * 0.45; place = (c, s) => { feet(0.5, w * 0.45, 0); hands(c, s, w * 0.62, H + T * 0.05, w * 0.1, Math.sin(t * 0.13) * 5); }; break;
+    case 'taunt': {                                                     // face à nous : il gonfle les bras puis se frappe le torse
+      const k = clamp(t / 12, 0, 1), beat = t > 26 ? Math.sin(t * 0.9) : 0; th = 0.8 - 0.8 * easeOut(k);
+      place = (c, s) => { feet(0.2, w * 0.5, 0); P.lean = -0.04; P.hy = H * 0.97; if (t <= 26) hands(c, s, w * 0.85, P.hy + T * (0.3 + 1.0 * easeOut(k)), w * 0.1); else { put(c, s, 'hF', -w * (0.12 + 0.3 * Math.max(0, beat)), P.hy + T * 0.72, w * (0.5 + 0.25 * Math.max(0, beat))); put(c, s, 'hB', w * (0.12 + 0.3 * Math.max(0, -beat)), P.hy + T * 0.72, w * (0.5 + 0.25 * Math.max(0, -beat))); } };
+      break;
+    }
+    case 'buried': th = 0.3; break;
+    case 'roll': case 'techroll': case 'getuproll': case 'airdodge': th = 1.3; break;
+    case 'attack': if (m) {
+      key = 'atk' + m.name;
+      const s0 = m.parts.length ? m.parts[0].s : (m.proj ? m.proj.at : 8), e1 = m.parts.length ? m.parts[m.parts.length - 1].e : s0 + 6, mt = f.mt, u = clamp(mt / Math.max(1, s0), 0, 1), wind = easeIO(u);
+      const back = mt > e1 ? easeIO((mt - e1) / Math.max(1, m.total - e1)) : 0;
+      if (P.gth !== undefined) { th = P.gth; place = () => { if (!air && !P.spinK) depth(0.3); }; }
+      else if (m.pose === 'slam') {                                   // face à nous, les deux poings s'abattent de chaque côté
+        const k = mt < s0 ? 0 : easeOut(clamp((mt - s0 + 3) / 4, 0, 1)), X = Math.abs(m.parts[0].sw.x) - 4, live = 1 - back;
+        th = 0.8 - 0.68 * Math.min(1, wind * 1.6) * live;
+        place = (c, s) => { feet(0.3, w * 0.56, w * 0.05); const lat = lerp(w * 0.4, X, k) * live + w * 0.62 * back, y = lerp(P.hy + T * (0.3 + 1.5 * wind), 8, k) * live + (P.hy + T * 0.05) * back; hands(c, s, lat, y, w * 0.25); P.st.hF = P.st.hB = k > 0.5 && live > 0.5; };
+      } else if (m.pose === 'plunge') { th = 0.8 - 0.6 * wind; place = (c, s) => { P.fF = { x: -c * 7, y: -4 }; P.fB = { x: c * 7, y: 0 }; depth(0.1); hands(c, s, w * 0.62, H + T * 1.55, w * 0.05); }; }
+      else if (m.pose === 'tackle') {                                 // il fonce bras grands ouverts et les referme sur sa prise
+        const cl = mt < s0 ? 0 : easeOut(clamp((mt - s0) / 6, 0, 1)); th = 1.42;
+        place = (c, s) => { depth(0.3); hands(c, s, lerp(w * 0.8, w * 0.16, cl) * (1 - back) + w * 0.6 * back, P.hy + T * 0.6, w * (0.35 + 0.45 * wind) * (1 - back) + w * 0.2 * back); };
+      } else if (m.pose === 'ball') th = 1.3;
+      else {                                                          // coups portés par un membre : le buste tourne avec la frappe
+        const mp = m.parts.find(q => q.sw.limb !== 'fx'), L = mp ? mp.sw.limb : 'hand';
+        const SW = { ftilt: [0.3, 2.05], usmash: [0.25, 2.3], fair: [0.35, 2.0], uair: [0.45, 1.95], bair: [1.2, 2.6] }[m.name] || { hand: [0.55, 1.85], handB: [1.85, 0.45], foot: [0.9, 1.45], footB: [1.3, 2.3] }[L] || [0.8, 1.3];
+        th = d < 0 ? lerp(0.8, SW[0], Math.min(1, -d)) : lerp(0.8, SW[1], Math.min(1, d));
+        place = (c, s) => {
+          if (L === 'hand' || L === 'handB') {
+            if (!air && m.pose !== 'crouch') feet(0.75, w * (0.5 + 0.08 * Math.abs(d)), w * 0.1); else depth(0.3);
+            const o = L === 'hand' ? 'hB' : 'hF', sg = L === 'hand' ? 1 : -1;                    // l'autre bras fait contrepoids
+            if (!m.parts.some(q => q.sw.limb === (L === 'hand' ? 'handB' : 'hand'))) put(c, s, o, sg * w * 0.6, P.hy + T * (0.5 - 0.15 * d), w * (0.25 - 0.45 * Math.max(0, d)));
+          } else { depth(0.3); hands(c, s, w * 0.7, P.hy + T * 0.6, w * 0.25, 5 * d); }
+        };
+      }
+    } break;
+    case 'ledge': case 'ledgeup': case 'ledgeroll': th = 1.5; break;
+    case 'down': case 'downbound': case 'getup': case 'tech': th = 1.2; break;
+    default: th = 1.1;
+  }
+  // transitions : l'écart d'orientation avec la posture précédente se résorbe en quelques images ; un demi-tour passe face à la caméra
+  if (rs) {
+    if (rs.gFr !== fr) {
+      const prev = rs.gOut === undefined ? th : (rs.gFace !== undefined && rs.gFace !== f.facing ? -rs.gOut : rs.gOut);
+      if (rs.gFr === undefined || fr - rs.gFr > 3 || fr < rs.gFr) rs.gOff = 0;
+      else if (key !== rs.gKey || rs.gFace !== f.facing) { let o = (prev - th) % TAU; if (o > Math.PI) o -= TAU; if (o < -Math.PI) o += TAU; rs.gOff = o; }
+      else rs.gOff *= P.snap ? 0.45 : 0.7;
+      rs.gFr = fr; rs.gKey = key; rs.gFace = f.facing; rs.gOut = th + rs.gOff;
+    }
+    th = rs.gOut;
+  }
+  P.gth = th; P.zK = 1;
+  if (place) place(Math.cos(th), Math.sin(th));
 }
 
 function attackPose(P, f, U) {
@@ -300,7 +397,7 @@ function attackPose(P, f, U) {
       if (flipSpin) P.rot = span * TAU;
       else if (golem && View.g3d) {          // le golem pivote vraiment sur lui-même, bras tendus
         const turns = Math.max(1, Math.round((e1 - s0) / 9));
-        P.yaw = t < s0 ? -0.8 * easeOut(u) : t <= e1 ? lerp(-0.8, TAU * turns, span) : 0;
+        P.gth = 0.8 + (t < s0 ? -0.8 * easeOut(u) : t <= e1 ? lerp(-0.8, TAU * turns, span) : 0);
         P.spinK = t < s0 ? easeIn(u) : t <= e1 ? 1 : 1 - easeIO((t - e1) / Math.max(1, m.total - e1));
         P.lean = 0.04; P.twist = 0;
       } else { const c = Math.cos(span * TAU * Math.max(1, Math.round((e1 - s0) / 9))); P.sx = (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)); P.twist = 0; }
@@ -312,7 +409,7 @@ function attackPose(P, f, U) {
       const wk = easeOut(Math.min(1, u / 0.55)), k = t < s0 ? easeIn(clamp((u - 0.55) / 0.45, 0, 1)) : 1, back = t > e1 ? easeIO((t - e1) / Math.max(1, m.total - e1)) : 0;
       const r0 = P.hF, r1 = P.hB, sp = w * 1.0 * wk * (1 - k), y = lerp(lerp(r0.y, P.hy + T * 0.1, wk), 138, k), x = lerp(sk.sh[0] + 4, 6, k);
       P.hy += -H * 0.1 * wk * (1 - k) + 4 * k * (1 - back); P.sy = 1 + 0.05 * k * (1 - back); P.lean = 0.08 - 0.1 * k * (1 - back);
-      P.yaw = -0.75 * wk * (1 - k); const th = 1.05 + P.yaw, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      P.gth = 0.8 - 0.65 * wk * (1 - k) * (1 - back); const th = P.gth, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
       P.hF = lerp2({ x: x + 3 - lx, y }, r0, back); P.hB = lerp2({ x: x - 3 + lx, y }, r1, back);
       P.zF = lz + 4; P.zB = -lz - 4; P.zK = t < s0 ? wk : 1 - back; P.st.hF = P.st.hB = k > 0.5 && !back;
       if (t >= s0 && t < s0 + 8) P.fx = { type: 'clap', x: 6, y: 140, k: (t - s0) / 8, r: 40 };
@@ -324,11 +421,11 @@ function attackPose(P, f, U) {
       const r0 = P.hF, r1 = P.hB, open = wk * (1 - k), live = 1 - back, tr = charging ? Math.sin(U.fr * 1.9) * 1.5 : 0;
       P.lean = 0.2 - 0.34 * open + 0.3 * k * live; P.hx += w * (-0.14 * open + 0.3 * k * live); P.hy *= 1 - 0.07 * k * live;
       if (!air) { P.fF = { x: w * (0.45 + 0.32 * k * live), y: 0 }; P.fB = { x: -w * 0.46, y: 0 }; }
-      const x = lerp(lerp(r0.x, P.hx + w * 0.1, wk), 66, k), y = lerp(lerp(r0.y, P.hy + T * 0.82, wk), 74, k) + tr, sp = w * 1.2 * open;
-      P.yaw = -0.85 * open; const th = 1.05 + P.yaw, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      const x = lerp(lerp(r0.x, P.hx + w * 0.1, wk), 60, k), y = lerp(lerp(r0.y, P.hy + T * 0.82, wk), 74, k) + tr, sp = w * 1.2 * open;
+      P.gth = 0.8 - 0.7 * open + 0.75 * k * live; const th = P.gth, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
       P.hF = lerp2({ x: x + 2 - lx, y }, r0, back); P.hB = lerp2({ x: x - 2 + lx, y }, r1, back);
       P.zF = lz + 5; P.zB = -lz - 5; P.zK = t < s0 ? wk : live; P.st.hF = P.st.hB = k > 0.5 && !back;
-      if (t >= s0 && t < s0 + 10) P.fx = { type: 'clap', x: 68, y: 74, k: (t - s0) / 10, r: 46, wave: 1 };
+      if (t >= s0 && t < s0 + 9) P.fx = { type: 'clap', x: 62, y: 74, k: (t - s0) / 9, r: 38, wave: 1 };
       break;
     }
     case 'tear': {                           // il s'arrache un bloc de l'épaule, le hisse à deux mains et le lance
@@ -336,6 +433,7 @@ function attackPose(P, f, U) {
       const s1 = m.charge || 22, sx0 = P.hx + Math.sin(P.lean) * T + sk.sh[0] + w * 0.04, sy0 = P.hy + Math.cos(P.lean) * T - 1, top = { x: -12, y: sk.sh[1] + arm * 0.86 }, rel = { x: m.proj.x, y: m.proj.y };
       const a = easeOut(clamp(t / 8, 0, 1)), b = clamp((t - 8) / 5, 0, 1), c = easeIO(clamp((t - 13) / Math.max(1, s1 - 13), 0, 1)), thr = easeIn(clamp((t - s1) / Math.max(1, s0 - s1), 0, 1));
       const r0 = P.hF, r1 = P.hB, brace = { x: w * 0.5, y: P.hy + T * 0.15 };
+      P.gth = t < s0 ? 0.8 - 0.3 * a * (1 - c) + 0.2 * c + 0.95 * thr : lerp(1.95, 0.8, easeIO(clamp((t - s0) / Math.max(1, m.total - s0 - 4), 0, 1)));
       if (t < 8) { P.hB = lerp2(r1, { x: sx0, y: sy0 }, a); P.hF = lerp2(r0, brace, a); P.zB = w * 0.28; P.zK = a; P.lean += 0.06 * a; }
       else if (t < s0) {
         const tr = charging ? Math.sin(U.fr * 1.9) * 1.4 : 0;
@@ -466,7 +564,7 @@ function attackPose(P, f, U) {
     const s = (L === 'handB' ? -1 : 1) * (cx < -0.3 ? -1 : 1);
     P.hx += w * (0.2 * dp + 0.12 * dn) * cx * g;
     P.lean += (0.3 * dp + 0.2 * dn) * cx;
-    P.twist = clamp(0.3 + s * 0.75 * d, -0.7, 1); if (golem) P.yaw = 0.38 * d * s;
+    P.twist = clamp(0.3 + s * 0.75 * d, -0.7, 1);
     P.head = -0.1 * dn + 0.25 * Math.max(0, cy) * dp;
     if (cy > 0.6) { P.sy *= 1 + 0.07 * dp; if (!air) P.hy += 3 * dp; P.lean -= 0.14 * dp; }
     if (cy < -0.6 && air) P.lean += 0.25 * dp;
@@ -734,7 +832,7 @@ function drawPoseFx(ctx, fx, L) {
     ctx.fillStyle = L.accent; ctx.beginPath();
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, rr = (i & 1 ? 0.3 : 1) * fx.r * (0.5 + 0.5 * easeOut(k)) * (1 - 0.5 * k); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
     ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, fx.r * 0.3 * (1 - k), 0, TAU); ctx.fill();
-    if (fx.wave) { ctx.lineWidth = 6 * (1 - k) + 1; ctx.strokeStyle = '#fff'; for (let i = 0; i < 2; i++) { const d = fx.r * (0.6 + 1.3 * easeOut(k)) - i * 14; ctx.beginPath(); ctx.arc(d - fx.r * 0.9, 0, fx.r * 0.9, -0.75, 0.75); ctx.stroke(); } }
+    if (fx.wave) { ctx.lineWidth = 6 * (1 - k) + 1; ctx.strokeStyle = '#fff'; for (let i = 0; i < 2; i++) { const d = fx.r * (0.7 + 0.75 * easeOut(k)) - i * 11; ctx.beginPath(); ctx.arc(d - fx.r * 0.9, 0, fx.r * 0.9, -0.6, 0.6); ctx.stroke(); } }
   } else if (fx.type === 'chips' && k > 0) {
     ctx.globalAlpha = 1 - k * k; ctx.fillStyle = '#e8c46a'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.4;
     for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.75, v = 26 + (i * 37 % 17), x = Math.cos(a) * v * k, y = Math.sin(a) * v * k + 46 * k * k, sz = 2.5 + (i * 13 % 4); ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.lineTo(x, y - sz); ctx.lineTo(x + sz, y + sz * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -850,6 +948,7 @@ function drawFighter(ctx, f, g, opts) {
   }
 
   // --- traînées de frappe, armure, contre
+  if (P.fx) drawPoseFx(ctx, P.fx, L);
   if (P.trails.length) drawTrails(ctx, f, P, L);
   const m = f.move;
   if (S === 'attack' && m) {
@@ -863,7 +962,6 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.facing, 1); drawTrails(ctx, f, P, L, true); ctx.restore(); }   // zones : hors de la rotation du corps, là où elles frappent vraiment
 
   // --- flash blanc à l'impact
-  if (P.fx) drawPoseFx(ctx, P.fx, L);
   if (f.flash > 0 && !use3) {
     ctx.save(); ctx.globalAlpha = f.flash / 8 * 0.5; ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(f.x, f.y - h * 0.5, w * 0.75, h * 0.55, 0, 0, TAU); ctx.fill(); ctx.restore();
