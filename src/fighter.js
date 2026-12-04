@@ -290,7 +290,12 @@ function kaelPose(P, f, U, fr) {
   switch (S) {
     case 'ground':
       if (f.crouch) th = 1.0;
-      else if (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run') { const run = f.gm !== 'walk', a = clamp((P.fF.x - P.fB.x) / (2 * (sk.legU + sk.legL) * (run ? 0.66 : 0.42)), -1, 1); th = (run ? 1.3 : 1.12) - (run ? 0.22 : 0.16) * a; key = 'move'; }
+      else if (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run') {      // longues foulées : cadence plus lente, pied qui monte haut derrière
+        const run = f.gm !== 'walk', leg = sk.legU + sk.legL, ph = f.x * (run ? 0.046 : 0.06) * f.facing, sn = Math.sin(ph), cs = Math.cos(ph), st = leg * (run ? 0.82 : 0.56), lf = leg * (run ? 0.46 : 0.24);
+        P.fF = { x: sn * st, y: Math.max(0, cs) * lf }; P.fB = { x: -sn * st, y: Math.max(0, -cs) * lf }; P.hy = H - (run ? 6 : 3) + Math.abs(cs) * (run ? 5 : 3);
+        if (run) { P.hB = { x: sn * w * 0.7, y: H + (sk.sh[1] - H) * 0.45 }; P.hF = { x: -w * 0.35 - sn * 3, y: H + (sk.sh[1] - H) * 0.3 }; } else P.hB = { x: sn * w * 0.4 - w * 0.05, y: H + (sk.sh[1] - H) * 0.3 };
+        th = (run ? 1.3 : 1.12) - (run ? 0.26 : 0.16) * sn; key = 'move';
+      }
       else if (f.gm === 'turn') th = 0.3;
       else if (f.gm === 'brake') th = 0.7;
       else th = 0.95 + 0.04 * Math.sin(fr * 0.05 + f.id);
@@ -298,7 +303,7 @@ function kaelPose(P, f, U, fr) {
     case 'jumpsquat': case 'lag': th = 1.0; break;
     case 'air':
       if (f.tumble) th = 0.45;
-      else if (f.fxJ > 0) { th = 1.1 + easeIO(1 - f.fxJ / 14) * TAU; key = 'spin'; P.snap = true; }      // double saut : pirouette
+      else if (f.fxJ > 0) { U.ball(); P.rot = easeIO(1 - f.fxJ / (ch.fxJ || 14)) * TAU; P.wA = 150 * D2R; th = 1.3; key = 'flip'; }      // double saut : salto avant, corps groupé
       else { const up = (f.vy || 0) < 0; th = up ? 1.15 : 0.85; key = up ? 'rise' : 'fall'; }
       break;
     case 'helpless': th = 0.5; break;

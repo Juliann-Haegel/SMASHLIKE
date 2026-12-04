@@ -108,7 +108,7 @@ function defChar(id, o, moves) {
 // ---------- KAEL : bretteur — allonge, coups en arc, contre ----------
 defChar('kael', {
   name: 'Kael', title: 'Le bretteur', desc: 'La pointe de sa lame frappe plus fort. Estoc à charger, volte en trois coups (spécial côté ×3), contre, croissant aérien qui éjecte selon l\'endroit touché.',
-  trait: 'Pointe de lame', tipper: 1.25,
+  trait: 'Pointe de lame', tipper: 1.25, fxJ: 20,
   weight: 98, walk: 6.2, initDash: 10.4, run: 9.2, dashLen: 11, traction: 0.6,
   air: 5.3, airAdd: 0.38, airFric: 0.07, grav: 0.46, fall: 8.6, jump: 12.6, shorthop: 8.8, djump: 12.6,
   h: 92, w: 38, range: 96,
@@ -184,7 +184,7 @@ defChar('tonk', {
   // Rocher : il arrache un bloc et le lance ; spécial maintenu = lancer plus long.
   nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'tear' }),
   // Étau : saisie en fonçant, imparable (bouclier, en l'air), suivie d'un plaquage.
-  sspecial: move('sspecial', 56, [hp(12, 36, zone(38, 52, 32), 0, 0, 0, 0, { grab: true, cmd: { dmg: 12, ang: 58, bkb: 78, kbg: 52, dir: 'face' } })],
+  sspecial: move('sspecial', 68, [hp(14, 36, zone(32, 54, 22), 0, 0, 0, 0, { grab: true, cmd: { dmg: 12, ang: 58, bkb: 78, kbg: 52, dir: 'face' } })],
     { vel: { s: 12, e: 36, vx: 8.4 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),
   uspecial: move('uspecial', 54, [hp(8, 27, zone(0, 62, 54), 11, 75, 70, 60)], { vel: { s: 8, e: 27, vy: -8.6 }, helpless: true, ledgeFrom: 22, once: 'up', pose: 'spin' }),
   dspecial: move('dspecial', 56, [
