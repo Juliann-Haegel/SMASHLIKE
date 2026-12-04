@@ -1,0 +1,1195 @@
+'use strict';
+// ============================================================
+//  ÉCLATS — moteur de simulation (60 images/s, sans dépendance au DOM)
+// ============================================================
+const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16 };
+// Usure : chaque coup déjà placé parmi les 9 derniers perd de sa force ; un coup « frais » gagne 5 %.
+const STALE = [0.09, 0.0855, 0.0764, 0.0679, 0.0595, 0.0504, 0.0426, 0.0335, 0.025];
+const BTN = ['attack', 'special', 'jump', 'shield', 'grab', 'taunt'];
+function blankRaw() {
+  return { lx: 0, ly: 0, rx: 0, ry: 0, attack: 0, special: 0, jump: 0, shield: 0, grab: 0, taunt: 0 };
+}
+
+// Entrées d'un joueur. Chaque bouton est un masque de bits (un bit par touche physique) :
+// appuyer sur une 2e touche de saut pendant que la 1re est tenue compte comme un nouvel appui.
+class Ctl {
+  constructor() {
+    this.lx = 0; this.ly = 0; this.d = {}; this.buf = {}; this.m = {}; this.pend = {};
+    for (const b of BTN) { this.d[b] = false; this.buf[b] = 0; this.m[b] = 0; this.pend[b] = false; }
+    this.hx = [0, 0, 0]; this.hy = [0, 0, 0];
+    this.fx = 0; this.fxT = 0; this.fy = 0; this.fyT = 0;
+    this.cs = null; this.csT = 0; this.cHeld = false;
+    this.techT = 0; this.techLock = 0; this.mash = 0;
+  }
+  update(r) {
+    if (this.techT > 0) this.techT--;
+    if (this.techLock > 0) this.techLock--;
+    this.mash = 0;
+    for (const b of BTN) {
+      const v = r[b], n = v === true ? 1 : (v | 0);
+      if (n & ~this.m[b]) {
+        this.mash++;
+        this.buf[b] = K.BUF; this.pend[b] = true;
+        if (b === 'shield' && this.techLock <= 0) { this.techT = 11; this.techLock = 40; }
+      } else if (this.buf[b] > 1 || (this.buf[b] === 1 && !(n && this.pend[b]))) this.buf[b]--;   // bouton maintenu : l'appui reste en mémoire
+      if (!n) this.pend[b] = false;
+      this.m[b] = n; this.d[b] = n !== 0;
+    }
+    const px = this.lx, py = this.ly;
+    this.lx = r.lx; this.ly = r.ly;
+    // coup sec : le stick atteint le bord alors qu'il était au centre (ou de l'autre côté) 3 images plus tôt
+    const sx = sgn(r.lx), sy = sgn(r.ly);
+    if (Math.abs(r.lx) >= 0.8 && px * sx < 0.8 && Math.min(this.hx[0] * sx, this.hx[1] * sx, this.hx[2] * sx) < 0.4) { this.fx = sx; this.fxT = K.BUF; }
+    else if (this.fxT > 0) this.fxT--;
+    if (this.fxT === K.BUF || this.fyT === K.BUF) this.mash++;
+    if (Math.abs(r.ly) >= 0.8 && py * sy < 0.8 && Math.min(this.hy[0] * sy, this.hy[1] * sy, this.hy[2] * sy) < 0.4) { this.fy = sy; this.fyT = K.BUF; }
+    else if (this.fyT > 0) this.fyT--;
+    this.hx.push(r.lx); this.hx.shift(); this.hy.push(r.ly); this.hy.shift();
+    if (this.csT > 0) this.csT--;
+    const cm = Math.hypot(r.rx, r.ry);
+    if (cm > 0.6) {
+      const d = Math.abs(r.rx) > Math.abs(r.ry) ? (r.rx > 0 ? 'r' : 'l') : (r.ry < 0 ? 'u' : 'd');
+      if (!this.cHeld) { this.cs = d; this.csT = K.BUF; }
+      this.cHeld = true;
+    } else if (cm < 0.4) this.cHeld = false;
+  }
+  use(b) { if (this.buf[b] > 0) { this.buf[b] = 0; this.pend[b] = false; return true; } return false; }
+  useC() { if (this.csT > 0) { this.csT = 0; return this.cs; } return null; }
+  any() { return BTN.some(b => this.d[b]) || Math.abs(this.lx) > 0.5 || Math.abs(this.ly) > 0.5; }
+}
+
+function stickDir(c) {
+  const ax = Math.abs(c.lx), ay = Math.abs(c.ly);
+  if (ay > 0.45 && ay >= ax) return c.ly < 0 ? 'u' : 'd';
+  if (ax > 0.4) return 'x';
+  return 'n';
+}
+
+class Fighter {
+  constructor(id, ch, p, stocks) {
+    this.id = id; this.ch = ch; this.kind = p.kind; this.level = p.level || 0; this.alt = +p.alt || 0;
+    this.ctl = new Ctl();
+    this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.lvx = 0; this.lvy = 0;
+    this.facing = 1; this.grounded = true; this.plat = null;
+    this.pct = 0; this.stocks = stocks; this.state = 'ground'; this.t = 0;
+    this.gm = 'stand'; this.gmT = 0;
+    this.move = null; this.mt = 0; this.hitIds = {}; this.charge = 0; this.chargeBy = 'a'; this.dmgMul = 1;
+    this.moveAir = false; this.moveSeq = 0;
+    this.jumps = ch.airJumps; this.ff = false; this.hitlag = 0; this.frozen = false; this.stun = 0; this.lag = 0;
+    this.sh = false; this.bufAir = null; this.shortHopped = false; this.tumble = false; this.lying = false;
+    this.shield = K.SHIELD_MAX; this.invuln = 0; this.intang = false; this.hidden = false; this.armor = false; this.crouch = false;
+    this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeNeutral = false;
+    this.dropT = 0; this.used = {}; this.airdodged = false; this.adDir = false;
+    this.grabbed = null; this.grabbedBy = null; this.holdMax = 0; this.pummelCd = 0; this.throwDir = 'f';
+    this.rollDir = 1; this.rollFwd = true; this.aimX = 0; this.aimY = -1; this.counterDmg = 0;
+    this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
+    this.kos = 0; this.falls = 0; this.dealt = 0;
+    this.stale = []; this.staleSeq = -1; this.wallT = 0; this.wallAway = 0; this.wallJumps = 0; this.footCd = 0; this.fxJ = 0;
+    this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
+  }
+}
+
+class Game {
+  constructor(o) {
+    this.stage = STAGES[o.stage];
+    this.frame = 0; this.projs = []; this.events = [];
+    this.timeLimit = o.time > 0 ? o.time * 3600 : 0; this.timeLeft = this.timeLimit;
+    this.intro = 150; this.over = false; this.overT = 0; this.winner = -1; this.tapJump = !!o.tapJump;
+    const m = this.stage.main;
+    this.main = { x1: m.x1, x2: m.x2, y: 0, soft: false, vx: 0, depth: m.depth, lip: m.lip, ins: m.ins };
+    this.sudden = false; this.banner = 0;
+    this.plats = this.stage.plats.map(p => ({ x1: p.x1, x2: p.x2, y: p.y, soft: true, vx: 0, base: p, w: p.x2 - p.x1 }));
+    this.surfaces = [this.main, ...this.plats];
+    this.fighters = o.players.map((p, i) => {
+      const f = new Fighter(i, CHARS[p.char], p, o.stocks);
+      f.x = this.stage.spawn[i % 4]; f.y = 0; f.plat = this.main; f.facing = f.x <= 0 ? 1 : -1;
+      return f;
+    });
+  }
+  // Dessous du terrain : une coque en biseau, fine au rebord (lip) et profonde au centre (depth).
+  under(x) {
+    const m = this.main, e = Math.min(x - m.x1, m.x2 - x);
+    return m.lip + (m.depth - m.lip) * clamp(e / m.ins, 0, 1);
+  }
+  ev(type, x, y, a, b) { this.events.push({ type, x, y, a, b, el: type === 'hit' || type === 'shield' ? this.el : undefined }); }
+
+  // ------------------------------------------------ boucle principale
+  step(raws) {
+    this.frame++;
+    for (const p of this.plats) {
+      if (p.base.moveRange) {
+        const cx = (p.base.x1 + p.base.x2) / 2 + Math.sin(this.frame * p.base.moveSpeed) * p.base.moveRange;
+        const nx1 = cx - p.w / 2; p.vx = nx1 - p.x1; p.x1 = nx1; p.x2 = nx1 + p.w;
+      }
+    }
+    if (this.intro > 0) { this.intro--; return; }
+    if (this.over) { this.overT++; return; }
+    for (const p of this.plats) if (p.fresh > 0) p.fresh--;
+    for (const p of this.plats) if (p.temp && --p.temp <= 0) {                  // passerelle éphémère : elle disparaît
+      for (const f of this.fighters) if (f.plat === p) { this.unground(f); if (f.state === 'ground' || f.state === 'shield') this.setState(f, 'air'); }
+      p.gone = true; this.ev('land', (p.x1 + p.x2) / 2, p.y);
+    }
+    if (this.plats.some(p => p.gone)) { this.plats = this.plats.filter(p => !p.gone); this.surfaces = [this.main, ...this.plats]; }
+    for (const f of this.fighters) { if (f.mark && --f.mark.t <= 0) f.mark = null; if (f.noBurst > 0) f.noBurst--; }
+    for (const f of this.fighters) f.ctl.update(raws[f.id] || blankRaw());
+    for (const f of this.fighters) this.stepFighter(f);
+    for (const f of this.fighters) this.moveFighter(f);
+    // Éjections fortes : la trajectoire est la même mais parcourue deux fois plus vite tant que la vitesse est élevée.
+    for (const f of this.fighters) {
+      if (f.state === 'hitstun' && !f.frozen && !f.grounded && f.t < f.stun && Math.hypot(f.lvx, f.lvy) > K.FAST) {
+        f.t++; f.vy = Math.min(f.ch.fall, f.vy + f.ch.grav); this.moveFighter(f);
+      }
+    }
+    for (const f of this.fighters) if (f.state === 'held' && f.grabbedBy) this.placeHeld(f);
+    this.stepProjs();
+    this.resolveHits();
+    this.checkBlast();
+    if (this.timeLimit && !this.over) {
+      this.timeLeft--;
+      if (this.timeLeft <= 0) this.finish(true);
+    }
+  }
+
+  setState(f, s) {
+    f.state = s; f.t = 0;
+    if (s !== 'attack') f.move = null;
+    f.lying = s === 'down' || s === 'downbound';
+    if (s === 'ground') {
+      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false;
+      f.gm = 'stand'; f.gmT = 0; f.tumble = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
+    }
+  }
+  unground(f) { f.grounded = false; f.plat = null; }
+
+  startMove(f, name, by) {
+    const m = f.ch.moves[name];
+    f.state = 'attack'; f.t = 0; f.move = m; f.mt = 0; f.hitIds = {}; f.charge = 0; f.lying = false;
+    f.chargeBy = by || 'a'; f.dmgMul = 1; f.moveAir = !f.grounded; f.moveSeq++; f.tumble = false; f.steerP = null;
+  }
+  startSpecial(f) {
+    const c = f.ctl, d = stickDir(c);
+    let name = d === 'u' ? 'uspecial' : d === 'd' ? 'dspecial' : d === 'x' ? 'sspecial' : 'nspecial';
+    let m = f.ch.moves[name];
+    if (m.detonate) {                      // l'orbe déjà lancé explose à la seconde pression
+      const p = this.projs.find(q => q.owner === f.id && q.kind === m.proj.kind && q.life > 0);
+      if (p) {
+        if (p.t < 8) return false;
+        Object.assign(p, m.detonate, { vx: 0, vy: 0, hit: {}, t: 0 });
+        this.ev('blast', p.x, p.y, p.r);
+        this.startMove(f, 'detonate');
+        return true;
+      }
+    }
+    if (m.mark) {                          // repère temporel : posé à la première pression, rejoint à la seconde
+      if (f.mark) { this.startMove(f, m.rewind, 's'); return true; }
+      f.mark = { x: f.x, y: f.y, t: m.mark, max: m.mark };
+    }
+    if (m.wind) {
+      if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
+      if (f.store >= m.wind.max) { this.punch(f, m.wind.punch); return true; }
+    }
+    if (m.maxVersion && f.heat >= 100) { name = m.maxVersion; m = f.ch.moves[name]; f.heat = 0; }
+    else if (m.minHeat && f.heat < m.minHeat) { name = m.lowVersion; m = f.ch.moves[name]; }
+    else if (!f.grounded && m.airVersion) { name = m.airVersion; m = f.ch.moves[name]; }
+    if (m.once && !f.grounded && f.used[m.once]) return false;
+    if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
+    if (m.once) f.used[m.once] = true;
+    this.startMove(f, name, 's');
+    return true;
+  }
+  punch(f, name) {
+    const m = f.ch.moves[name];
+    this.startMove(f, name, 's');
+    f.dmgMul = 1 + m.storeMul * f.store / m.storeMax; f.storeUsed = f.store; f.store = 0;
+  }
+  startJump(f) { f.sh = false; f.bufAir = null; this.setState(f, 'jumpsquat'); }
+  airAttack(f, cs) {
+    const c = f.ctl; let name;
+    if (cs) name = cs === 'u' ? 'uair' : cs === 'd' ? 'dair' : ((cs === 'r' ? 1 : -1) === f.facing ? 'fair' : 'bair');
+    else {
+      const d = stickDir(c);
+      name = d === 'u' ? 'uair' : d === 'd' ? 'dair' : d === 'x' ? (sgn(c.lx) === f.facing ? 'fair' : 'bair') : 'nair';
+    }
+    this.startMove(f, name);
+    if (f.shortHopped) f.dmgMul *= K.SH_MULT;
+  }
+  endMove(f) {
+    const m = f.move;
+    if (f.grounded) this.setState(f, 'ground');
+    else this.setState(f, m && m.helpless ? 'helpless' : 'air');
+  }
+
+  // ------------------------------------------------ logique d'un combattant
+  stepFighter(f) {
+    const c = f.ctl, ch = f.ch;
+    if (f.flash > 0) f.flash--;
+    if (f.state === 'dead') { f.t++; if (f.t >= 70 && f.stocks > 0) this.respawn(f); return; }
+    if (f.hitlag > 0) {
+      // pendant l'arrêt sur image, chaque coup sec du stick décale un peu la victime
+      if (f.state === 'hitstun' && f.sdi < 3 && (c.fxT === K.BUF || c.fyT === K.BUF)) {
+        f.sdi++;
+        if (c.fxT === K.BUF) f.x += c.fx * 6;
+        if (c.fyT === K.BUF && !f.grounded) f.y += c.fy * 6;
+      }
+      f.hitlag--; f.frozen = true; return;
+    }
+    f.frozen = false;
+    f.t++;
+    if (f.invuln > 0) f.invuln--;
+    if (f.ledgeCd > 0) f.ledgeCd--;
+    if (f.dropT > 0) f.dropT--;
+    if (f.wallT > 0) f.wallT--;
+    if (f.footCd > 0) f.footCd--;
+    if (f.fxJ > 0) f.fxJ--;
+    if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
+    f.intang = false; f.hidden = false; f.armor = false; f.crouch = false; f.glide = false;
+    if (f.slideT > 0) f.slideT--;
+    const tr = ch.traction;
+
+    switch (f.state) {
+      case 'ground': this.stepGround(f); break;
+      case 'jumpsquat': {
+        f.vx = approach(f.vx, 0, tr * 0.15);
+        if (c.ly < -0.5 && c.use('special')) { this.startSpecial(f); break; }
+        const cs = c.useC();
+        if (cs === 'u') { this.startMove(f, 'usmash', 'c'); break; }
+        if (cs) f.bufAir = cs;
+        if (c.buf.attack > 0) {
+          c.buf.attack = 0;
+          if (c.fyT > 0 && c.fy < 0) { c.fyT = 0; this.startMove(f, 'usmash'); break; }
+          f.bufAir = f.bufAir || 'a'; f.sh = true;      // saut + attaque = petit saut + attaque aérienne
+        }
+        if (c.buf.jump > 0) { c.buf.jump = 0; f.sh = true; } // deux touches de saut = petit saut
+        if (f.t >= ch.squat) {
+          const full = !f.sh && (c.d.jump || (this.tapJump && c.ly < -0.6));
+          f.vy = -(full ? ch.jump : ch.shorthop);
+          f.vx = clamp(f.vx, -ch.air * 1.25, ch.air * 1.25);
+          this.unground(f); this.setState(f, 'air'); f.jumps = ch.airJumps; f.shortHopped = !full;
+          this.ev('jump', f.x, f.y);
+          if (f.bufAir) { const b = f.bufAir; f.bufAir = null; this.airAttack(f, b === 'a' ? null : b); }
+        }
+        break;
+      }
+      case 'air': this.airPhysics(f, 1); this.airActions(f); break;
+      case 'helpless': this.airPhysics(f, 0.8); break;
+      case 'attack': this.stepAttack(f); break;
+      case 'lag': f.vx = approach(f.vx, 0, tr); if (f.t >= f.lag) this.setState(f, 'ground'); break;
+      case 'stun': f.vx = approach(f.vx, 0, tr); if (f.t >= f.stun) this.setState(f, 'ground'); break;
+      case 'taunt': f.vx = approach(f.vx, 0, tr); if (f.t >= 58) this.setState(f, 'ground'); break;
+      case 'buried':
+        f.vx = 0; if (c.mash) f.stun -= 5 * c.mash;
+        if (f.t >= f.stun) { this.unground(f); f.y -= 1; f.vy = -7; this.setState(f, 'air'); f.jumps = ch.airJumps; this.ev('jump', f.x, f.y); }
+        break;
+      case 'rebound': f.vx = approach(f.vx, 0, tr * 0.6); if (f.t >= f.lag) this.setState(f, 'ground'); break;
+      case 'shield': {
+        f.vx = approach(f.vx, 0, tr);
+        f.shield -= 0.15;
+        if (f.shield <= 0) { this.shieldBreak(f); break; }
+        if (c.use('jump')) { this.startJump(f); break; }
+        if (c.use('attack') || c.use('grab')) { this.startMove(f, 'grab'); break; }
+        if (c.fxT > 0) { f.rollDir = c.fx; f.rollFwd = c.fx === f.facing; c.fxT = 0; this.setState(f, 'roll'); break; }
+        if (c.fyT > 0 && c.fy > 0) { c.fyT = 0; this.setState(f, 'spotdodge'); break; }
+        if (!c.d.shield && f.t >= 3) this.setState(f, 'shielddrop');
+        break;
+      }
+      case 'shielddrop': f.vx = approach(f.vx, 0, tr); if (f.t >= 11) this.setState(f, 'ground'); break;
+      case 'shieldstun':
+        f.vx = approach(f.vx, 0, tr * 0.5);
+        if (f.t >= f.stun) this.setState(f, c.d.shield ? 'shield' : 'shielddrop');
+        break;
+      case 'roll': {
+        const fw = f.rollFwd, i0 = fw ? 4 : 5, i1 = fw ? 15 : 16, tot = fw ? 30 : 35;
+        if (f.t >= i0 && f.t <= i1) f.intang = true;
+        f.vx = f.t >= 3 && f.t <= 20 ? f.rollDir * 8.2 : approach(f.vx, 0, 2);
+        if (f.t >= tot) { if (fw) f.facing = -f.facing; f.vx = 0; this.setState(f, 'ground'); }
+        break;
+      }
+      case 'spotdodge':
+        f.vx = approach(f.vx, 0, tr);
+        if (f.t >= 3 && f.t <= 17) f.intang = true;
+        if (f.t >= 26) this.setState(f, 'ground');
+        break;
+      case 'airdodge':
+        if (f.adDir) {
+          if (f.t <= 12) { f.vx *= 0.9; f.vy *= 0.9; } else this.airPhysics(f, 0.5);
+          if (f.t >= 3 && f.t <= 21) f.intang = true;
+          if (f.t >= 62) this.setState(f, 'air');
+        } else {
+          this.airPhysics(f, 0.8);
+          if (f.t >= 3 && f.t <= 29) f.intang = true;
+          if (f.t >= 44) this.setState(f, 'air');
+        }
+        break;
+      case 'hitstun':
+        if (!f.grounded) { f.vy += ch.grav; if (f.vy > ch.fall) f.vy = ch.fall; }
+        if (f.t >= f.stun) this.setState(f, f.grounded ? 'ground' : 'air');
+        break;
+      // --- au sol après une éjection
+      case 'tech': f.vx = 0; if (f.t <= 20) f.intang = true; if (f.t >= 26) this.setState(f, 'ground'); break;
+      case 'techroll':
+        if (f.t <= 20) f.intang = true;
+        f.vx = f.t >= 3 && f.t <= 24 ? f.rollDir * 7.5 : approach(f.vx, 0, 2);
+        if (f.t >= 40) { f.vx = 0; this.setState(f, 'ground'); }
+        break;
+      case 'downbound': f.vx = approach(f.vx, 0, tr * 0.6); if (f.t >= 24) this.setState(f, 'down'); break;
+      case 'down':
+        f.vx = approach(f.vx, 0, tr);
+        if (c.use('attack')) { this.startMove(f, 'getupAtk'); }
+        else if (Math.abs(c.lx) > 0.6) { f.rollDir = sgn(c.lx); this.setState(f, 'getuproll'); }
+        else if (c.ly < -0.5 || c.use('jump') || c.use('shield') || f.t > 80) this.setState(f, 'getup');
+        break;
+      case 'getup': f.vx = 0; if (f.t <= 22) f.intang = true; if (f.t >= 30) this.setState(f, 'ground'); break;
+      case 'getuproll':
+        if (f.t <= 22) f.intang = true;
+        f.vx = f.t >= 4 && f.t <= 24 ? f.rollDir * 7 : approach(f.vx, 0, 2);
+        if (f.t >= 35) { f.vx = 0; this.setState(f, 'ground'); }
+        break;
+      // --- rebord
+      case 'ledge': {
+        f.vx = f.vy = 0;
+        const s = f.ledgeSide;
+        if (Math.abs(c.lx) < 0.4 && Math.abs(c.ly) < 0.4) f.ledgeNeutral = true;
+        if (f.t >= 8) {
+          const ex = s < 0 ? this.main.x1 : this.main.x2;
+          if (c.use('jump')) {
+            f.vy = -ch.jump * 0.97; f.vx = -s * 2.5; f.ledgeCd = 25; f.invuln = Math.max(f.invuln, 6);
+            this.setState(f, 'air'); f.jumps = ch.airJumps; this.ev('jump', f.x, f.y);
+          } else if (c.use('attack')) {
+            f.x = ex - s * 34; f.y = 0; f.grounded = true; f.plat = this.main; f.facing = -s;
+            this.startMove(f, 'ledgeAtk');
+          } else if (c.use('shield')) this.setState(f, 'ledgeroll');
+          else if (f.ledgeNeutral && (c.lx * -s > 0.6 || c.ly < -0.6)) this.setState(f, 'ledgeup');
+          else if ((f.ledgeNeutral && (c.lx * s > 0.6 || c.ly > 0.6)) || f.t > 360) {
+            f.ledgeCd = 30; f.x += s * 6; f.vy = 1; this.setState(f, 'air'); f.jumps = ch.airJumps;
+          }
+        }
+        break;
+      }
+      case 'ledgeup': case 'ledgeroll': {
+        f.intang = true;
+        const roll = f.state === 'ledgeroll';
+        if (f.t >= (roll ? 36 : 32)) {
+          const s = f.ledgeSide, ex = s < 0 ? this.main.x1 : this.main.x2;
+          f.x = ex - s * (roll ? 150 : 38); f.y = 0; f.grounded = true; f.plat = this.main; f.facing = -s;
+          this.setState(f, 'ground');
+        }
+        break;
+      }
+      // --- saisie
+      case 'holding': {
+        const v = f.grabbed;
+        f.vx = approach(f.vx, 0, tr);
+        if (!v || v.state !== 'held') { f.grabbed = null; f.reel = null; this.setState(f, 'ground'); break; }
+        if (f.reel) break;                      // le treuil ramène encore la cible
+        if (f.carry) {                          // portage : on se déplace avec la cible sur l'épaule
+          if (v.ctl.mash) f.holdMax -= 4 * v.ctl.mash;
+          if (Math.abs(c.lx) > 0.3) f.facing = sgn(c.lx);
+          f.vx = approach(f.vx, c.lx * ch.walk * 0.8, f.grounded ? 0.7 : 0.3);
+          if (f.grounded) { if (c.use('jump')) { f.vy = -ch.jump * 0.82; this.unground(f); f.y -= 1; this.ev('jump', f.x, f.y); } }
+          else { f.vy = Math.min(ch.fall, f.vy + ch.grav); }
+          if (c.use('attack') || c.use('grab') || c.use('special')) {
+            f.cmd = ch.cargo[c.ly < -0.5 ? 'u' : c.ly > 0.5 ? 'd' : 'f']; f.throwDir = 'cmd'; f.carry = false; this.setState(f, 'throw'); break;
+          }
+          if (f.t >= f.holdMax) { f.grabbed = null; v.grabbedBy = null; f.carry = false; v.lvx = f.facing * 5; v.stun = 12; v.tumble = false; this.setState(v, 'hitstun'); if (!f.grounded) { v.grounded = false; v.plat = null; } f.lag = 22; this.setState(f, f.grounded ? 'lag' : 'air'); }
+          break;
+        }
+        if (f.pummelCd > 0) f.pummelCd--;
+        if (v.ctl.mash) f.holdMax -= 4 * v.ctl.mash;       // la victime s'agite pour se libérer plus vite
+        if (f.t > 6) {
+          let d = null;
+          if (Math.abs(c.lx) > 0.6) d = sgn(c.lx) === f.facing ? 'f' : 'b';
+          else if (c.ly < -0.6) d = 'u'; else if (c.ly > 0.6) d = 'd';
+          if (d === 'f' && ch.cargo) { f.carry = true; f.holdMax += 50; c.buf.attack = 0; this.ev('grab', f.x, f.y - ch.h); break; }
+          if (d) { f.throwDir = d; this.setState(f, 'throw'); break; }
+          if (c.use('attack') && f.pummelCd <= 0) {
+            const dm = 1.3 * ch.pow * K.DMG1V1;
+            v.pct += dm; f.dealt += dm; f.pummelCd = 16; v.flash = 4; f.hitlag = 4; v.hitlag = 4;
+            this.ev('hit', v.x, v.y - v.ch.h * 0.5, 12, f.facing);
+          }
+        }
+        if (f.t >= f.holdMax) {
+          f.grabbed = null; v.grabbedBy = null;
+          v.lvx = f.facing * 5; v.stun = 12; v.tumble = false; this.setState(v, 'hitstun');
+          f.lag = 22; this.setState(f, 'lag');
+        }
+        break;
+      }
+      case 'held': break;
+      case 'throw': {
+        const v = f.grabbed;
+        if (!f.grounded) { if (f.t < 12) { f.vx *= 0.8; f.vy = 0; } else this.airPhysics(f, 0.6); }
+        if (f.t === 12 && v) {
+          const th = f.throwDir === 'cmd' ? f.cmd : ch.throws[f.throwDir];
+          f.grabbed = null; v.grabbedBy = null;
+          const dirx = th.dir === 'back' ? -f.facing : f.facing;
+          this.el = 'blunt';
+          const key = 'throw' + f.throwDir, mul = this.staleMul(f, key);
+          this.staleAdd(f, key, this.frame);
+          this.launch(f, v, { dmg: th.dmg * mul, ang: th.ang, bkb: th.bkb, kbg: th.kbg }, dirx, v.x, v.y - v.ch.h * 0.5, false, true);
+        }
+        if (f.t >= 32) this.setState(f, f.grounded ? 'ground' : 'air');
+        break;
+      }
+      case 'respawn': {
+        f.x = this.stage.spawn[f.id % 4] * 0.4; f.y = lerp(-600, -360, Math.min(1, f.t / 40));
+        f.vx = f.vy = 0; f.invuln = 110;
+        if ((f.t > 45 && c.any()) || f.t > 200) { this.setState(f, 'air'); f.jumps = ch.airJumps; }
+        break;
+      }
+    }
+  }
+
+  // Déplacement au sol : marche, élan initial (dash), course, demi-tour, freinage.
+  startDash(f, d) {
+    f.facing = d; f.gm = 'dash'; f.gmT = 0; f.vx = d * f.ch.initDash;
+    this.ev('dash', f.x, f.y, d);
+  }
+  stepGround(f) {
+    const c = f.ctl, ch = f.ch, ax = Math.abs(c.lx), dir = sgn(c.lx), tr = ch.traction;
+    f.gmT++;
+    if (f.plat && f.plat.soft && c.fyT > 0 && c.fy > 0) {
+      c.fyT = 0; f.dropT = 14; this.unground(f); f.y += 1; f.vy = 2; this.setState(f, 'air'); f.jumps = ch.airJumps; return;
+    }
+    switch (f.gm) {
+      case 'stand': case 'walk':
+        if (c.fxT > 0 && ax > 0.75) { c.fxT = 0; this.startDash(f, c.fx); break; }
+        if (c.ly > 0.6 && ax < 0.5) { f.crouch = true; f.gm = 'stand'; f.vx = approach(f.vx, 0, tr); }
+        else if (ax > 0.2) { f.facing = dir; f.gm = 'walk'; f.vx = approach(f.vx, c.lx * ch.walk, sgn(f.vx) === dir ? ch.walk * 0.14 : tr + ch.walk * 0.14); }
+        else { f.gm = 'stand'; f.vx = approach(f.vx, 0, tr); }
+        break;
+      case 'dash':
+        f.vx = f.facing * ch.initDash;
+        if (c.fxT > 0 && c.fx === -f.facing) { c.fxT = 0; this.startDash(f, -f.facing); break; }
+        if (f.gmT >= ch.dashLen) {
+          if (ax > 0.6 && dir === f.facing) { f.gm = 'run'; f.gmT = 0; }
+          else { f.gm = 'brake'; f.gmT = 0; }
+        }
+        break;
+      case 'run':
+        if (ax > 0.6 && dir === f.facing) f.vx = approach(f.vx, f.facing * ch.run, ch.run * 0.1);
+        else if (ax > 0.6 && dir === -f.facing) { f.gm = 'turn'; f.gmT = 0; f.facing = -f.facing; }   // se retourne tout de suite : saut + aérienne arrière
+        else { f.gm = 'brake'; f.gmT = 0; }
+        break;
+      case 'turn':
+        f.vx = approach(f.vx, 0, tr * 1.8);
+        if (f.gmT >= 9) {
+          f.gmT = 0;
+          if (ax > 0.6 && dir === f.facing) { f.gm = 'run'; f.vx = f.facing * ch.run * 0.7; } else f.gm = 'stand';
+        }
+        break;
+      case 'brake':
+        f.vx = approach(f.vx, 0, tr * 1.4);
+        if (c.fxT > 0 && ax > 0.75) { c.fxT = 0; this.startDash(f, c.fx); break; }
+        if (f.gmT >= 8 || Math.abs(f.vx) < 0.6) f.gm = 'stand';
+        break;
+    }
+    this.groundActions(f);
+  }
+
+  groundActions(f) {
+    const c = f.ctl, moving = f.gm === 'dash' || f.gm === 'run';
+    if (c.use('grab')) { this.startMove(f, moving ? 'dashGrab' : 'grab'); return true; }
+    if (c.d.shield) {
+      if (c.use('attack')) { this.startMove(f, moving ? 'dashGrab' : 'grab'); return true; }
+      c.buf.shield = 0; this.setState(f, 'shield'); return true;
+    }
+    if (c.use('jump') || (this.tapJump && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true))) { this.startJump(f); return true; }
+    const cs = c.useC();
+    if (cs) {
+      if (cs === 'l' || cs === 'r') { f.facing = cs === 'r' ? 1 : -1; this.startMove(f, 'fsmash', 'c'); }
+      else this.startMove(f, cs === 'u' ? 'usmash' : 'dsmash', 'c');
+      return true;
+    }
+    if (c.use('special')) return this.startSpecial(f);
+    if (c.use('taunt')) { f.vx *= 0.3; this.setState(f, 'taunt'); this.ev('taunt', f.x, f.y - f.ch.h); return true; }
+    if (c.use('attack')) {
+      const d = stickDir(c);
+      if (c.fyT > 0 && c.fy < 0 && c.ly < -0.5) { c.fyT = 0; this.startMove(f, 'usmash'); }
+      else if (c.fyT > 0 && c.fy > 0 && c.ly > 0.5) { c.fyT = 0; this.startMove(f, 'dsmash'); }
+      else if (f.gm === 'dash' && f.gmT <= 4 && Math.abs(c.lx) > 0.5) { f.vx *= 0.3; this.startMove(f, 'fsmash'); }
+      else if (c.fxT > 0 && Math.abs(c.lx) > 0.5) { f.facing = c.fx; c.fxT = 0; this.startMove(f, 'fsmash'); }
+      else if (d === 'u') this.startMove(f, 'utilt');
+      else if (d === 'd') this.startMove(f, 'dtilt');
+      else if (moving) this.startMove(f, 'dash');
+      else if (d === 'x') { f.facing = sgn(c.lx); this.startMove(f, 'ftilt'); }
+      else this.startMove(f, 'jab');
+      return true;
+    }
+    return false;
+  }
+
+  airPhysics(f, ctrl) {
+    const c = f.ctl, ch = f.ch, ax = Math.abs(c.lx);
+    // vol plané : saut maintenu pendant la chute
+    if (ch.glide && f.state === 'air' && c.d.jump && f.vy > 0.4 && f.glideT < 170) { f.glide = true; f.glideT++; f.ff = false; }   // bas maintenu : descente plus franche, mais toujours en planant
+    const cap = f.glide ? ch.air * 1.25 : ch.air;
+    if (ax > 0.2) {
+      const acc = (ch.airBase + ch.airAdd * ax) * ctrl;
+      if (Math.abs(f.vx) <= cap || sgn(f.vx) !== sgn(c.lx)) f.vx = approach(f.vx, c.lx * cap, acc);
+      else f.vx = approach(f.vx, sgn(f.vx) * cap, ch.airFric);
+    } else f.vx = approach(f.vx, 0, ch.airFric);
+    if (!f.ff && !f.glide && f.vy > -1 && c.fyT > 0 && c.fy > 0) { f.ff = true; c.fyT = 0; this.ev('ff', f.x, f.y - f.ch.h * 0.5); }
+    f.vy += ch.grav;
+    const mf = f.ff ? ch.fall * 1.6 : ch.fall;
+    if (f.vy > mf || (f.ff && f.vy > 0)) f.vy = mf;
+    if (f.glide) { const gl = ch.glide * (1 + 1.5 * clamp(c.ly, 0, 1)); if (f.vy > gl) f.vy = Math.max(gl, f.vy - 0.9); }
+  }
+
+  airActions(f) {
+    const c = f.ctl, ch = f.ch;
+    if (f.tumble && c.fxT > 0) { f.tumble = false; c.fxT = 0; }
+    if (!f.airdodged && c.use('shield')) {
+      f.airdodged = true; f.tumble = false;
+      const mag = Math.hypot(c.lx, c.ly);
+      if (mag > 0.4) { f.adDir = true; f.vx = c.lx / mag * 13.5; f.vy = c.ly / mag * 13.5; } else f.adDir = false;
+      f.ff = false; this.setState(f, 'airdodge'); return true;
+    }
+    if (c.buf.jump > 0 && f.footCd <= 0) {              // saut sur la tête d'un adversaire
+      const v = this.footTarget(f);
+      if (v) {
+        c.use('jump'); f.footCd = 24; f.vy = -ch.jump * 0.95; f.ff = false; f.tumble = false; f.shortHopped = false; f.fxJ = 14;
+        if (v.grounded) { if (v.state === 'ground' || v.state === 'lag' || v.state === 'shielddrop' || v.state === 'jumpsquat') { v.lag = 18; v.vx = 0; this.setState(v, 'lag'); } }
+        else if (v.state !== 'hitstun') { v.vx *= 0.3; v.vy = 5; v.lvx = v.lvy = 0; v.stun = 30; v.ff = false; this.setState(v, 'hitstun'); v.tumble = true; }
+        this.ev('foot', v.x, v.y - v.ch.h); this.ev('jump', f.x, f.y, 1);
+        return true;
+      }
+    }
+    if (ch.wallJump && f.wallT > 0 && f.wallJumps < 3 && c.fxT > 0 && c.fx === f.wallAway) {   // saut mural : coup sec à l'opposé du mur
+      c.fxT = 0; f.wallT = 0; f.vy = -ch.jump * 0.88 * Math.pow(0.85, f.wallJumps); f.vx = f.wallAway * ch.air * 1.15; f.facing = f.wallAway;
+      f.wallJumps++; f.ff = false; f.tumble = false; f.fxJ = 14; this.ev('jump', f.x, f.y, 1); return true;
+    }
+    const cs = c.useC();
+    if (cs) { this.airAttack(f, cs); return true; }
+    if (c.use('special')) { if (this.startSpecial(f)) return true; }
+    if (c.use('attack')) { this.airAttack(f, null); return true; }
+    if (f.jumps > 0 && (c.use('jump') || (this.tapJump && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true)))) {
+      f.vy = -ch.djump * Math.pow(ch.djumpDecay || 1, ch.airJumps - f.jumps); f.jumps--; f.ff = false; f.shortHopped = false; f.tumble = false;
+      if (Math.abs(c.lx) > 0.3) f.vx = c.lx * ch.air * 0.9; else f.vx *= 0.7;
+      f.fxJ = 14;
+      this.ev('jump', f.x, f.y, 1);
+    }
+    return false;
+  }
+
+  footTarget(f) {
+    for (const o of this.fighters) {
+      const s = o.state;
+      if (o === f || s === 'dead' || s === 'respawn' || s === 'held' || s === 'holding' || s === 'ledge' || s === 'ledgeup' || s === 'ledgeroll' || o.intang || o.invuln > 0) continue;
+      const top = o.y - (o.lying ? o.ch.h * 0.32 : o.crouch ? o.ch.h * 0.65 : o.ch.h);
+      if (Math.abs(f.x - o.x) < (f.ch.w + o.ch.w) * 0.45 && f.y > top - 30 && f.y < top + 24) return o;
+    }
+    return null;
+  }
+  // Projeté contre un mur ou un plafond : réception (bouclier juste avant) ou rebond.
+  wallHit(f, nx, ny) {
+    if (f.state !== 'hitstun') return;
+    const sp = Math.hypot(f.lvx, f.lvy), c = f.ctl;
+    if (sp < 4) return;
+    if (c.techT > 0) {
+      c.techT = 0; f.lvx = f.lvy = 0; f.vx = f.vy = 0; f.tumble = false; this.setState(f, 'air'); f.invuln = Math.max(f.invuln, 18);
+      if (c.ly < -0.5 || c.d.jump) { f.vy = -f.ch.jump * 0.85; f.vx = nx * f.ch.air; f.fxJ = 14; }
+      this.ev('tech', f.x, f.y - f.ch.h * 0.5);
+    } else {
+      if (nx) f.lvx = -f.lvx * 0.75; if (ny) f.lvy = -f.lvy * 0.75;
+      f.hitlag = Math.max(f.hitlag, 3); this.ev('bounce', f.x, f.y - f.ch.h * 0.5);
+    }
+  }
+
+  stepAttack(f) {
+    const c = f.ctl, ch = f.ch, m = f.move;
+    if (m.wind) {                             // moulinet : la charge se garde en réserve
+      f.store++; f.mt = f.mt >= m.total - 1 ? 1 : f.mt + 1;
+      if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else this.airPhysics(f, 0.7);
+      if (f.store >= m.wind.max) { f.store = m.wind.max; this.ev('charged', f.x, f.y - ch.h * 0.6); this.endMove(f); return; }
+      if (f.t > 8 && c.use('special')) { this.punch(f, m.wind.punch); return; }
+      if (f.t > 4 && c.d.shield) { this.endMove(f); return; }
+      return;
+    }
+    const cmax = m.chargeMax || 60;
+    if (m.charge && f.mt === m.charge && f.charge < cmax && (f.chargeBy === 'c' ? c.cHeld : f.chargeBy === 's' ? c.d.special : c.d.attack)) {
+      f.charge++; f.dmgMul = 1 + (m.chargeMul || 0.4) * f.charge / cmax;
+      if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else this.airPhysics(f, 0.6);
+      if (m.armor && m.armor[0] <= m.charge) f.armor = f.charge > 8 && !!m.chargeArmor;
+      return;
+    }
+    if (m.steer && f.steerP) {                // projectile guidé au stick : le lanceur reste concentré
+      const s = m.steer, p = f.steerP;
+      if (p.life <= 0) { f.steerP = null; }
+      else {
+        const mag = Math.hypot(c.lx, c.ly);
+        if (mag > 0.4) { const cur = Math.atan2(p.vy, p.vx); let d = Math.atan2(c.ly, c.lx) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const a = cur + clamp(d, -s.turn, s.turn); p.vx = Math.cos(a) * s.speed; p.vy = Math.sin(a) * s.speed; }
+        if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else { f.vx = approach(f.vx, 0, 0.3); f.vy = Math.min(1.1, f.vy + ch.grav); }
+        f.steerT++; f.t++;
+        if (s.hold && ((!c.d.special && f.steerT > 10) || f.steerT >= s.max)) {
+          Object.assign(p, s.burst, { vx: 0, vy: 0, hit: {}, t: 0, pierce: true, steer: false }); this.ev('blast', p.x, p.y, p.r); f.steerP = null; return;
+        }
+        if (!s.hold && f.steerT >= s.max) { p.life = 0; f.steerP = null; return; }
+        if (s.rocket && f.steerT > 16 && Math.hypot(p.x - f.x, p.y - (f.y - ch.h * 0.5)) < p.r + ch.w * 0.5 + 8) {
+          const ix = f.x - p.x, iy = f.y - ch.h * 0.5 - p.y, sp = Math.hypot(ix, iy) || 1; p.life = 0; this.ev('blast', f.x, f.y - ch.h * 0.5, 50);
+          this.startMove(f, s.rocket, 's'); f.aimX = ix / sp; f.aimY = iy / sp;      // propulsée à l'opposé du point d'impact if (Math.abs(f.aimX) > 0.3) f.facing = sgn(f.aimX); return;
+        }
+        return;
+      }
+    }
+    f.mt++;
+    const t = f.mt;
+    if (f.grounded) f.vx = approach(f.vx, 0, ch.traction * 0.9);
+    else this.airPhysics(f, 1);
+    if (m.steer && t === m.steer.at) { const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0; }
+    if (m.warp && t === m.warp && f.mark) {     // retour au repère temporel
+      this.ev('warp', f.x, f.y - ch.h * 0.5); f.x = f.mark.x; f.y = f.mark.y - 1; f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.mark = null; f.ff = false;
+      this.ev('warp', f.x, f.y - ch.h * 0.5);
+    }
+    if (m.plat && t === m.plat.at) {           // passerelle éphémère sous ses pieds (ou au-dessus d'elle, au sol)
+      for (const q of this.plats) if (q.owner === f.id) q.temp = 1;
+      const y = f.grounded ? f.y - m.plat.up : f.y + 3, q = { x1: f.x - m.plat.w / 2, x2: f.x + m.plat.w / 2, y, soft: true, vx: 0, base: {}, w: m.plat.w, temp: m.plat.life, max: m.plat.life, owner: f.id, fresh: 16 };
+      this.plats.push(q); this.surfaces.push(q); if (!f.grounded) { f.vy = 2; f.ff = false; } this.ev('plat', f.x, y);
+    }
+    if (m.vel) for (const q of (Array.isArray(m.vel) ? m.vel : [m.vel])) {
+      if (t < q.s || t > q.e) continue;
+      if (q.vx !== undefined) f.vx = q.vx * f.facing;
+      if (q.drift) f.vx = c.lx * q.drift;
+      if (q.fallCap !== undefined && f.vy > q.fallCap) f.vy = q.fallCap;
+      if (q.vy !== undefined && !(f.grounded && q.vy >= 0)) {
+        f.vy = q.vy;
+        if (f.grounded) { this.unground(f); f.moveAir = true; f.y -= 1; }
+      }
+    }
+    if (m.aim) {
+      const a = m.aim;
+      if (t === a.at && !a.preset) {
+        let ax = c.lx, ay = c.ly; const mag = Math.hypot(ax, ay);
+        if (mag < 0.4) { ax = 0; ay = -1; } else { ax /= mag; ay /= mag; }
+        f.aimX = ax; f.aimY = ay; if (Math.abs(ax) > 0.3) f.facing = sgn(ax);
+      }
+      if (t >= a.at && t < a.at + a.dur) {
+        f.vx = f.aimX * a.speed; f.vy = f.aimY * a.speed;
+        if (f.grounded) { if (f.aimY < -0.1) { this.unground(f); f.moveAir = true; f.y -= 1; } else f.vy = 0; }
+      }
+      if (t === a.at + a.dur) { f.vx *= 0.3; f.vy *= 0.3; }
+    }
+    if (m.intang && t >= m.intang[0] && t <= m.intang[1]) f.intang = true;
+    if (m.hidden && t >= m.hidden[0] && t <= m.hidden[1]) f.hidden = true;
+    if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
+    if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
+    if (m.proj && t === m.proj.at) this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * f.charge / (m.chargeMax || 60) : 1);
+    if (m.drain && t >= m.drain.s && t <= m.drain.e) f.heat = Math.max(0, f.heat - m.drain.per);
+    if (m.gain && t >= m.gain.s && t <= m.gain.e) f.heat = Math.min(100, f.heat + m.gain.per);
+    if (m.pull && t >= m.pull.s && t <= m.pull.e) {
+      const q = m.pull, wx = f.x + q.x * f.facing, wy = f.y - q.y;
+      for (const v of this.fighters) {
+        if (v === f || !this.hittable(v)) continue;
+        const vs = v.state;
+        if (vs === 'ledge' || vs === 'ledgeup' || vs === 'ledgeroll' || vs === 'held' || vs === 'holding') continue;
+        const dx = wx - v.x, dy = wy - (v.y - v.ch.h * 0.5), d = Math.hypot(dx, dy);
+        if (d > q.r || d < 6) continue;
+        const k = q.f * (0.45 + 0.55 * (1 - d / q.r));
+        v.pullX += dx / d * k; v.pullY += dy / d * k * 0.7;
+      }
+    }
+    if (m.next && m.nextBtn && t >= m.nextFrom && t <= (m.nextTo || m.total) && c.use(m.nextBtn)) { if (Math.abs(c.lx) > 0.4) f.facing = sgn(c.lx); this.startMove(f, m.next, 's'); return; }
+    if (m.next && !m.nextBtn && t >= m.nextFrom && (c.use('attack') || (c.d.attack && t >= m.nextFrom + 2))) { this.startMove(f, m.next); return; }   // attaque maintenue : la série de jabs s'enchaîne
+    if (t >= m.total) this.endMove(f);
+  }
+
+  // ------------------------------------------------ déplacement et collisions
+  moveFighter(f) {
+    if (f.frozen) return;
+    const s = f.state, m = this.main;
+    if (s === 'dead' || s === 'held' || s === 'respawn') return;
+    if (s === 'ledge' || s === 'ledgeup' || s === 'ledgeroll') {
+      const ex = f.ledgeSide < 0 ? m.x1 : m.x2;
+      f.x = ex + f.ledgeSide * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
+      return;
+    }
+    const lsp = Math.hypot(f.lvx, f.lvy);
+    if (lsp > 0) {
+      const ns = Math.max(0, lsp - (f.grounded ? K.DECAY * 2.2 : K.DECAY));
+      f.lvx *= ns / lsp; f.lvy *= ns / lsp;
+    }
+    const px = f.x, py = f.y;
+    let nx = px + f.vx + f.lvx + f.pullX, ny = py + f.vy + f.lvy + (f.grounded ? 0 : f.pullY);
+    f.pullX = 0; f.pullY = 0;
+    if (f.grounded) {
+      const p = f.plat;
+      nx += p.vx; ny = p.y; f.vy = 0; f.lvy = 0;
+      if (nx < p.x1 || nx > p.x2) {
+        if (s === 'ground' || s === 'hitstun' || (s === 'holding' && f.carry)) {
+          this.unground(f);
+          if (s === 'ground') { this.setState(f, 'air'); f.jumps = f.ch.airJumps; }
+        } else { nx = clamp(nx, p.x1, p.x2); f.vx = 0; f.lvx = 0; }
+      }
+      f.x = nx; f.y = ny;
+      return;
+    }
+    let landed = null;
+    if (ny - py >= 0) {
+      for (const sf of this.surfaces) {
+        const mg = sf.soft ? 0 : 8;
+        if (py <= sf.y + 0.01 && ny >= sf.y && nx >= sf.x1 - mg && nx <= sf.x2 + mg) {
+          if (sf.soft && !(sf.fresh > 0 && sf.owner === f.id) && (f.dropT > 0 || (f.ctl.ly > 0.65 && s !== 'hitstun'))) continue;
+          if (!landed || sf.y < landed.y) landed = sf;
+        }
+      }
+    }
+    if (landed) {
+      f.x = clamp(nx, landed.x1, landed.x2);
+      this.onLand(f, landed);
+      return;
+    }
+    const hw = 8, hh = f.ch.h * 0.9;
+    if (nx > m.x1 - hw && nx < m.x2 + hw && ny > 0 && ny - hh < this.under(nx)) {
+      if (px <= m.x1 - hw + 0.01) { nx = m.x1 - hw; f.vx = Math.min(f.vx, 0); if (f.lvx > 0) { if (s === 'hitstun') this.wallHit(f, -1, 0); else f.lvx = 0; } f.wallT = 8; f.wallAway = -1; }
+      else if (px >= m.x2 + hw - 0.01) { nx = m.x2 + hw; f.vx = Math.max(f.vx, 0); if (f.lvx < 0) { if (s === 'hitstun') this.wallHit(f, 1, 0); else f.lvx = 0; } f.wallT = 8; f.wallAway = 1; }
+      else if (s === 'hitstun' && f.lvy < 0) { ny = this.under(nx) + hh; f.vy = Math.max(f.vy, 0); this.wallHit(f, 0, 1); }
+      else {
+        // Sous la coque : on glisse le long du biseau vers le rebord le plus proche au lieu de buter.
+        const side = nx < (m.x1 + m.x2) / 2 ? -1 : 1, ex = side < 0 ? m.x1 : m.x2;
+        const head = ny - hh, n0 = (head - m.lip) / (m.depth - m.lip) * m.ins, need = n0 < 30 ? -hw : n0;   // près du rebord : on ressort franchement
+        const tx = ex - side * need, rise = Math.max(0, -(f.vy + f.lvy));
+        const stepX = Math.min(Math.abs(tx - nx), 6 + rise * 0.9);
+        nx += side * stepX;
+        const u = this.under(nx);
+        if (nx > m.x1 - hw && nx < m.x2 + hw && ny - hh < u) {
+          ny = u + hh;
+          if (f.vy < 0) f.vy *= 0.94; if (f.lvy < 0) f.lvy = 0;
+        }
+        if (sgn(f.vx) !== side) f.vx = approach(f.vx, side * 3, 1.2);
+        f.wallT = 8; f.wallAway = side; f.slideT = 6;
+      }
+    }
+    f.x = nx; f.y = ny;
+    this.tryLedge(f);
+  }
+
+  onLand(f, surf) {
+    const lvy0 = f.lvy, lsp = Math.hypot(f.lvx, f.lvy), s = f.state, tumble = f.tumble, hard = f.ff;
+    f.grounded = true; f.plat = surf; f.y = surf.y; f.vy = 0; f.lvy = 0; f.ff = false;
+    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
+    this.ev('land', f.x, f.y);
+    if (s === 'hitstun' || (s === 'air' && tumble)) {
+      f.tumble = false;
+      if (!tumble) { f.lag = 4; this.setState(f, 'lag'); return; }
+      const c = f.ctl;
+      if (c.techT > 0) {            // réception : bouclier pressé juste avant de toucher le sol
+        c.techT = 0; f.lvx = 0; f.vx = 0;
+        if (Math.abs(c.lx) > 0.5) { f.rollDir = sgn(c.lx); this.setState(f, 'techroll'); } else this.setState(f, 'tech');
+        this.ev('tech', f.x, f.y);
+      } else if (s === 'hitstun' && lsp > 10 && lvy0 > 4) {
+        f.tumble = true; f.lvy = -lvy0 * 0.75; this.unground(f); f.y -= 1; this.ev('bounce', f.x, f.y);
+      } else { f.lvx *= 0.4; this.setState(f, 'downbound'); this.ev('bounce', f.x, f.y); }
+      return;
+    }
+    if (s === 'air') { f.lag = hard ? 4 : 2; this.setState(f, 'lag'); }
+    else if (s === 'helpless') { f.lag = 14; this.setState(f, 'lag'); }
+    else if (s === 'airdodge') { f.lag = f.adDir ? 16 : 10; this.setState(f, 'lag'); }
+    else if (s === 'attack') {
+      const m = f.move;
+      if (f.moveAir) {
+        if (m.landMove) this.startMove(f, m.landMove);
+        else if (m.air) {
+          const auto = m.ac && (f.mt <= m.ac[0] || f.mt >= m.ac[1]);
+          f.lag = auto ? 2 : (m.landLag || 4); this.setState(f, 'lag');
+        } else if (m.helpless) { f.lag = 16; this.setState(f, 'lag'); }
+        else f.moveAir = false;
+      }
+    }
+  }
+
+  tryLedge(f) {
+    if (f.ledgeCd > 0) return;
+    const s = f.state, special = s === 'attack' && f.move && f.move.ledgeFrom && f.mt >= f.move.ledgeFrom;
+    if (!(s === 'air' || s === 'helpless' || special)) return;
+    if (f.vy + f.lvy < 0 && !special && f.y < 12) return;       // en montant, on agrippe dès que la tête arrive au rebord
+    if (f.ctl.ly > 0.65) return;
+    const m = this.main;
+    for (const side of [-1, 1]) {
+      const ex = side < 0 ? m.x1 : m.x2, d = (f.x - ex) * side;
+      if (d < -10 || d > 54 || f.y < -6 || f.y > f.ch.h + 30) continue;
+      if (this.fighters.some(o => o !== f && (o.state === 'ledgeup' || o.state === 'ledgeroll') && o.ledgeSide === side)) continue;
+      for (const o of this.fighters) {            // rebord déjà occupé : l'occupant est délogé
+        if (o === f || o.state !== 'ledge' || o.ledgeSide !== side) continue;
+        o.ledgeCd = 40; o.invuln = 0; this.setState(o, 'air'); o.x = ex + side * (o.ch.w * 0.3 + 14); o.vx = side * 2.5; o.vy = -4.5; o.jumps = o.ch.airJumps;
+      }
+      this.setState(f, 'ledge');
+      f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
+      f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
+      if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, 44); f.ledgeUsed = true; }
+      f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
+      this.ev('ledge', ex, 0);
+      return;
+    }
+  }
+
+  placeHeld(v) {
+    const a = v.grabbedBy;
+    let ox = a.facing * (a.ch.w * 0.5 + v.ch.w * 0.5 + 8), oy = 0;
+    if (a.state === 'holding' && a.carry) { ox = -a.facing * a.ch.w * 0.1; oy = -a.ch.h * 0.78; }
+    if (a.reel && a.state === 'holding') {     // grappin : la cible est treuillée jusqu'à Tic
+      const r = a.reel, k = Math.min(1, a.t / r.n), e = k * k * (3 - 2 * k);
+      v.x = lerp(r.x, a.x + ox, e); v.y = lerp(r.y, a.y, e) - Math.sin(k * Math.PI) * 14; v.grounded = false; v.plat = null;
+      if (k >= 1) { a.reel = null; this.ev('grab', v.x, v.y - v.ch.h / 2); } else return;
+    }
+    if (a.state === 'throw') {
+      const k = Math.min(1, a.t / 12);
+      if (a.throwDir === 'b') ox = lerp(ox, -ox, k);
+      else if (a.throwDir === 'u') oy = -a.ch.h * 0.7 * k;
+      else if (a.throwDir === 'cmd') { oy = -a.ch.h * 0.85 * Math.sin(k * Math.PI * 0.75); ox *= 1 - 0.5 * k; }
+    }
+    v.x = a.x + ox; v.y = a.y + oy; v.facing = -a.facing; v.vx = v.vy = v.lvx = v.lvy = 0;
+    v.grounded = a.grounded; v.plat = a.plat;
+  }
+
+  // ------------------------------------------------ coups
+  hittable(v) {
+    const s = v.state;
+    return !(s === 'dead' || s === 'respawn' || v.intang || v.invuln > 0);
+  }
+  overlap(hx, hy, r, v) {
+    let hw = v.ch.w / 2, h = v.crouch ? v.ch.h * 0.65 : v.ch.h;
+    if (v.lying) { hw = v.ch.h * 0.45; h = v.ch.h * 0.32; }
+    const cx = clamp(hx, v.x - hw, v.x + hw), cy = clamp(hy, v.y - h, v.y);
+    return (hx - cx) * (hx - cx) + (hy - cy) * (hy - cy) <= r * r;
+  }
+  resolveHits() {
+    const evs = [], cs = [];
+    for (const a of this.fighters) {
+      if (a.state !== 'attack' || !a.move) continue;
+      const t = a.mt;
+      for (const p of a.move.parts) {
+        if (p.fxOnly || t < p.s || t > p.e || (p.heat && a.heat <= 0)) continue;
+        cs.length = 0;
+        partCircles(a.ch, p, t, cs);
+        if (p.e > p.s && t > p.s && p.sw.limb !== 'fx') partCircles(a.ch, p, t - 0.5, cs);
+        for (const v of this.fighters) {
+          if (v === a || !this.hittable(v) || (p.groundOnly && !v.grounded)) continue;
+          const key = v.id + ':' + p.g;
+          if (a.hitIds[key]) continue;
+          let hit = null, tip = true;
+          for (const c of cs) {
+            const hx = a.x + c.x * a.facing, hy = a.y - c.y;
+            if (this.overlap(hx, hy, c.r, v)) { if (!hit) hit = [hx, hy]; if (!c.tip) tip = false; }
+          }
+          if (hit) {
+            a.hitIds[key] = 1;
+            let mul = a.dmgMul; tip = tip && !!a.ch.tipper && !p.grab;
+            if (a.ch.tipper && p.sw.limb === 'wpn') mul *= tip ? a.ch.tipper : 0.94;   // pointe de la lame : plus fort ; près de la garde : plus faible
+            if (a.ch.heat) mul *= 1 + 0.08 * a.heat / 100;
+            evs.push({ a, v, p, mul, tip, x: clamp(hit[0], v.x - v.ch.w / 2, v.x + v.ch.w / 2), y: clamp(hit[1], v.y - v.ch.h, v.y), mv: a.move });
+          }
+        }
+      }
+    }
+    // Deux coups au sol qui se rencontrent sans toucher personne : ils s'annulent (ou le plus fort passe).
+    const fs = this.fighters;
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+      const a = fs[i], b = fs[j];
+      if (!a.grounded || !b.grounded || a.state !== 'attack' || b.state !== 'attack' || a.move.air || b.move.air || a.move.noClank || b.move.noClank || a.armor || b.armor) continue;
+      if (evs.some(e => (e.a === a && e.v === b) || (e.a === b && e.v === a))) continue;
+      const ca = this.activeCircles(a), cb = this.activeCircles(b); let hit = null;
+      for (const p of ca) { for (const q of cb) if (Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r) { hit = [p, q]; break; } if (hit) break; }
+      if (!hit) continue;
+      const da = hit[0].dmg, db = hit[1].dmg, mx = (hit[0].x + hit[1].x) / 2, my = (hit[0].y + hit[1].y) / 2;
+      if (da <= db + 9) this.rebound(a, da); else a.hitlag = 5;
+      if (db <= da + 9) this.rebound(b, db); else b.hitlag = 5;
+      this.ev('clank', mx, my, Math.max(da, db));
+    }
+    for (const e of evs) if (e.a.state === 'attack' && e.a.move === e.mv) {
+      const st = e.v.state;
+      this.applyHit(e.a, e.v, e.p, e.mul, e.x, e.y, null, e.mv);
+      if (e.tip && e.v.state === 'hitstun' && st !== 'shield') this.ev('tip', e.x, e.y, 0, e.a.facing);
+    }
+  }
+  activeCircles(a) {
+    const out = [];
+    if (a.state !== 'attack' || !a.move) return out;
+    for (const p of a.move.parts) {
+      if (p.fxOnly || p.grab || a.mt < p.s || a.mt > p.e || (p.heat && a.heat <= 0)) continue;
+      const cs = []; partCircles(a.ch, p, a.mt, cs);
+      for (const c of cs) out.push({ x: a.x + c.x * a.facing, y: a.y - c.y, r: c.r, dmg: p.dmg * a.dmgMul });
+    }
+    return out;
+  }
+  rebound(f, dmg) {
+    f.lag = clamp(Math.round(9 + dmg), 12, 28); f.vx = -f.facing * 2.5; f.hitlag = 6; this.setState(f, 'rebound');
+  }
+
+  applyHit(a, v, h, mul, hx, hy, proj, mv) {
+    let dmg = h.dmg * mul;
+    if (mv && mv.name === 'counterAtk') dmg = Math.max(dmg, a.counterDmg || 0);
+    const kd = a.ch.look.kind, sw = h.sw;
+    this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (kd === 'ember' ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' ? 'slash' : 'blunt';
+    const sKey = proj ? 'proj:' + proj.kind : mv ? mv.name : null;
+    if (sKey && !h.grab) dmg *= this.staleMul(a, sKey);
+    const dirx = proj ? (sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
+      : h.dir === 'back' ? -a.facing : h.dir === 'away' ? (sgn(v.x - a.x) || a.facing) : h.dir === 'in' ? (sgn(a.x - v.x) || -a.facing) : a.facing;
+    if (v.state === 'held' && v.grabbedBy !== a) return;
+    if (proj && proj.wind) {               // bourrasque : pousse sans blesser
+      const vs = v.state;
+      if (vs === 'ledge' || vs === 'ledgeup' || vs === 'ledgeroll' || v.armor) return;
+      v.lvx += dirx * proj.wind * (v.grounded ? 1.5 : 1); if (!v.grounded) v.vy = Math.min(v.vy, 1) - 1.5;
+      this.ev('wind', hx, hy, 0, dirx);
+      return;
+    }
+    const hl = Math.min(30, Math.floor((dmg * 0.65 + 6) * (h.hl || 1)));
+    // contre
+    if (!h.grab && v.state === 'attack' && v.move && v.move.counter && v.mt >= v.move.counter[0] && v.mt <= v.move.counter[1]) {
+      v.counterDmg = dmg * 1.3; v.facing = sgn(a.x - v.x) || v.facing;
+      this.startMove(v, 'counterAtk'); v.invuln = 12; v.hitlag = 10; if (!proj) a.hitlag = 14;
+      this.ev('counter', v.x, v.y - v.ch.h / 2);
+      return;
+    }
+    // parade : bouclier relâché dans les 5 images précédant l'impact
+    if (!h.grab && v.state === 'shielddrop' && v.t <= 5) {
+      this.setState(v, 'ground'); v.hitlag = 3; v.invuln = 8; if (!proj) a.hitlag = hl + 14;
+      this.ev('parry', v.x, v.y - v.ch.h / 2);
+      return;
+    }
+    // bouclier
+    if (!h.grab && (v.state === 'shield' || v.state === 'shieldstun')) {
+      v.shield -= dmg * 1.19 + (h.sd && mv ? h.sd * a.charge / (mv.chargeMax || 60) : 0);
+      if (v.shield <= 0) { this.shieldBreak(v); return; }
+      const shl = Math.max(3, Math.floor(hl * 0.67));
+      v.stun = Math.floor(dmg * 0.8 + 3); this.setState(v, 'shieldstun');
+      v.vx = dirx * (1.2 + dmg * 0.2); v.hitlag = shl;
+      if (!proj) { a.hitlag = shl; if (a.grounded) a.vx -= dirx * 1.4; }
+      this.ev('shield', hx, hy);
+      return;
+    }
+    if (h.grab) {
+      if (proj || a.state !== 'attack' || a.move !== mv || (!v.grounded && !h.cmd && !h.reel)) return;
+      const s = v.state;
+      if (s === 'ledge' || s === 'ledgeup' || s === 'ledgeroll' || s === 'holding' || s === 'held' || s === 'throw' || s === 'buried' || v.lying) return;
+      a.grabbed = v; a.holdMax = 55 + Math.floor(v.pct * 0.35); a.pummelCd = 0; a.vx = 0; a.carry = false;
+      if (h.cmd) { a.cmd = h.cmd; a.throwDir = 'cmd'; a.vy = 0; this.setState(a, 'throw'); }
+      else this.setState(a, 'holding');
+      a.reel = h.reel ? { t: 0, n: h.reel, x: v.x, y: v.y } : null; if (h.reel) { a.holdMax += h.reel; if (h.dmg) { const dl = h.dmg * K.DMG1V1; v.pct += dl; a.dealt += dl; v.flash = 8; } }
+      v.grabbedBy = a; this.setState(v, 'held'); v.vx = v.vy = v.lvx = v.lvy = 0;
+      this.placeHeld(v);
+      this.ev('grab', v.x, v.y - v.ch.h / 2);
+      return;
+    }
+    if (h.bury && v.grounded && !v.armor && v.state !== 'buried') {       // coup de boule : la cible au sol est plantée dans le terrain
+      const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8;
+      if (v.grabbed) { const q = v.grabbed; q.grabbedBy = null; v.grabbed = null; this.setState(q, q.grounded ? 'ground' : 'air'); }
+      v.stun = Math.min(170, 50 + Math.floor(v.pct * 0.55)); this.setState(v, 'buried'); v.vx = v.lvx = v.lvy = 0;
+      v.hitlag = hl; a.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame;
+      if (sKey) this.staleAdd(a, sKey, a.moveSeq);
+      this.ev('hit', hx, hy, 60, dirx); this.ev('bury', v.x, v.y);
+      return;
+    }
+    if (sKey) this.staleAdd(a, sKey, proj ? this.frame : a.moveSeq);
+    let ang = h.ang, ldir = dirx;
+    if (h.radial && !proj) {                      // coup circulaire : on est éjecté dans le prolongement de la lame, selon l'endroit touché
+      const rx = v.x - a.x, ry = (a.y - a.ch.h * 0.5) - (v.y - v.ch.h * 0.5);
+      ldir = sgn(rx) || a.facing; ang = Math.atan2(ry, Math.abs(rx)) * 180 / Math.PI; if (ang < 0) ang += 360;
+    }
+    this.launch(a, v, { dmg, ang, bkb: h.bkb, kbg: h.kbg, hl: h.hl, link: proj ? null : h.link }, ldir, hx, hy, !!proj, false);
+    if (!proj && mv && mv.bounceOnHit && a.state === 'attack' && a.move === mv) {
+      a.vy = mv.bounceOnHit; a.vx *= 0.3; this.setState(a, 'air');
+    }
+  }
+
+  staleMul(a, key) {
+    let r = 0;
+    for (let i = 0; i < a.stale.length; i++) if (a.stale[i] === key) r += STALE[i];
+    return r > 0 ? 1 - r : 1.05;
+  }
+  staleAdd(a, key, seq) {
+    if (a.staleSeq === key + seq) return;          // un coup à plusieurs frappes ne compte qu'une fois
+    a.staleSeq = key + seq; a.stale.unshift(key); if (a.stale.length > 9) a.stale.length = 9;
+  }
+  // La cible sortira-t-elle de l'écran si elle ne fait rien ? (pour le zoom du coup fatal)
+  predictKO(v) {
+    const b = this.stage.blast, m = this.main, g = v.ch.grav, mf = v.ch.fall;
+    let x = v.x, y = v.y, lx = v.lvx, ly = v.lvy, vy = 0;
+    for (let i = 0; i < v.stun + 20; i++) {
+      const sp = Math.hypot(lx, ly); if (sp > 0) { const ns = Math.max(0, sp - K.DECAY); lx *= ns / sp; ly *= ns / sp; }
+      if (i >= 1) vy = Math.min(mf, vy + g);
+      const py = y; x += lx; y += ly + vy;
+      if (py <= 0 && y > 0 && x > m.x1 && x < m.x2) return false;
+      if (x < b.l || x > b.r || y > b.b || (y < b.t && i < v.stun)) return true;
+    }
+    return false;
+  }
+
+  launch(a, v, d, dirx, hx, hy, isProj, isThrow) {
+    const dealt = d.dmg * K.DMG1V1;
+    v.pct += dealt; v.flash = 8; a.dealt += dealt;
+    if (a.ch.heat) a.heat = Math.min(100, a.heat + dealt * a.ch.heat);
+    if (v.ch.heat) v.heat = Math.min(100, v.heat + dealt * v.ch.heat * 0.5);
+    let kb = ((v.pct / 10 + v.pct * d.dmg / 20) * 200 / (v.ch.weight + 100) * 1.4 + 18) * d.kbg / 100 + d.bkb;
+    kb *= 1 + 0.1 * clamp((a.pct - 35) / 115, 0, 1);        // rage : plus l'attaquant est abîmé, plus il éjecte fort
+    if (v.crouch && !isThrow) kb *= 0.85;                    // accroupi : encaisse mieux
+    const hl = isThrow ? 0 : Math.min(30, Math.floor((d.dmg * 0.65 + 6) * (d.hl || 1)));
+    if (v.armor && !isThrow) {
+      v.hitlag = Math.floor(hl / 2); if (!isProj) a.hitlag = hl;
+      this.ev('hit', hx, hy, kb * 0.3, dirx);
+      return;
+    }
+    if (v.grabbed) { const g = v.grabbed; g.grabbedBy = null; v.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
+    let deg = d.ang;
+    if (deg === 361) deg = v.grounded ? (kb < 60 ? 0 : kb < 88 ? lerp(0, 40, (kb - 60) / 28) : 40) : 45;
+    const ang = deg * D2R;
+    let lx = Math.cos(ang) * dirx, ly = -Math.sin(ang), k = kb;
+    if (v.grounded && ly > 0.2) { ly = -ly; k *= 0.8; }
+    // influence directionnelle : le stick dévie légèrement la trajectoire
+    const c = v.ctl, pxp = -ly, pyp = lx;
+    const di = clamp(c.lx * pxp + c.ly * pyp, -1, 1) * 0.17, cs = Math.cos(di), sn = Math.sin(di);
+    const nlx = lx * cs + pxp * sn, nly = ly * cs + pyp * sn;
+    lx = nlx; ly = nly;
+    let sp = k * K.LAUNCH;
+    if (Math.abs(lx) > 0.42) sp *= c.ly < 0 ? 1 - 0.095 * c.ly : 1 - 0.08 * c.ly;   // stick haut/bas : éjection un peu plus longue/courte
+    if (v.state === 'ledge' || v.state === 'ledgeup' || v.state === 'ledgeroll') v.ledgeCd = 30;
+    v.lvx = lx * sp; v.lvy = ly * sp; v.vx = 0; v.vy = 0;
+    v.stun = Math.max(5, Math.floor(k * K.HITSTUN));
+    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0;
+    this.setState(v, 'hitstun');
+    v.tumble = k >= K.TUMBLE;
+    if (v.grounded) {
+      if (ly > -0.25 && k < 70) { v.lvy = 0; v.tumble = false; }
+      else { this.unground(v); v.y -= 1; }
+    }
+    if (d.link) {                              // coup qui accroche : la cible est ramenée dans l'attaque et suit l'attaquant jusqu'au coup suivant
+      const tx = a.x + d.link[0] * a.facing, ty = a.y - d.link[1];
+      v.lvx = a.vx + clamp((tx - v.x) * 0.22, -7, 7); v.lvy = a.vy + clamp((ty - (v.y - v.ch.h * 0.5)) * 0.22, -7, 7);
+      v.stun = d.link[2]; v.tumble = false;
+      if (v.grounded) { if (v.lvy < -1) { this.unground(v); v.y -= 1; } else v.lvy = 0; }
+    }
+    v.hitlag = hl; if (!isProj && !isThrow) a.hitlag = hl;
+    v.lastHit = a.id; v.lastHitT = this.frame; v.lastKb = k;
+    this.ev('hit', hx, hy, k, dirx);
+    if (k >= 135 && this.predictKO(v)) {                    // coup fatal : arrêt sur image prolongé
+      const last = v.stocks <= 1, extra = last ? 34 : 16;
+      v.hitlag += extra; if (!isProj && !isThrow) a.hitlag += extra;
+      this.ev('finisher', hx, hy, last ? 1 : 0, dirx);
+    }
+  }
+
+  shieldBreak(v) {
+    v.shield = K.SHIELD_MAX * 0.6; v.stun = 190; this.setState(v, 'stun');
+    this.ev('break', v.x, v.y - v.ch.h / 2);
+  }
+
+  // ------------------------------------------------ projectiles
+  spawnProj(f, p, mul) {
+    const pr = {
+      owner: f.id, x: f.x + p.x * f.facing, y: f.y - p.y * (f.ch.h / 92), vx: p.vx * f.facing * (mul || 1), vy: p.vy || 0,
+      r: p.r, life: p.life, dmg: p.dmg, ang: p.ang, bkb: p.bkb, kbg: p.kbg, kind: p.kind, t: 0, g: 0, dir: 'face',
+      grav: p.grav || 0, stick: !!p.stick, arm: p.arm || 0, wind: p.wind || 0, pierce: !!p.pierce, stuck: null, hit: p.pierce ? {} : null, boom: p.boom || 0, v0: p.vx * f.facing, back: false,
+    };
+    pr.burst = p.burst || null; pr.rehit = p.rehit || 0;
+    if (p.uniq) for (const q of this.projs) if (q.owner === f.id && q.kind === p.kind) q.life = 0;
+    this.projs.push(pr);
+    this.ev('shoot', f.x, f.y - f.ch.h / 2);
+    return pr;
+  }
+  stepProjs() {
+    const m = this.main;
+    for (const p of this.projs) {
+      p.t++; p.life--;
+      if (p.steer) { const o = this.fighters[p.owner]; if (o.state !== 'attack' || o.steerP !== p) p.life = 0; }
+      if (p.fin && p.life <= 5) { Object.assign(p, p.fin, { rehit: 0, hit: {}, fin: null }); }      // dernier souffle de la colonne : il éjecte
+      if (p.rehit && p.hit && p.t % p.rehit === 0) p.hit = {};
+      if (p.life > 0 && p.dmg > 0) for (const v of this.fighters) {              // aimant : absorbe les projectiles adverses et soigne
+        const ab = v.state === 'attack' && v.move && v.move.absorb;
+        if (!ab || v.id === p.owner || v.mt < ab.s || v.mt > ab.e || Math.hypot(p.x - v.x, p.y - (v.y - v.ch.h * 0.5)) > ab.r + p.r) continue;
+        v.pct = Math.max(0, v.pct - p.dmg * 1.6); p.life = 0; this.ev('heal', v.x, v.y - v.ch.h * 0.5); break;
+      }
+      if (p.stuck) {
+        p.x += p.stuck.vx;
+        if (p.x < p.stuck.x1 || p.x > p.stuck.x2) p.stuck = null;
+      } else {
+        const py = p.y;
+        if (p.grav) p.vy += p.grav;
+        if (p.boom && p.t > p.boom) {                 // boomerang : ralentit, repart vers son lanceur, peut retoucher
+          const o = this.fighters[p.owner];
+          if (!p.back) { p.vx -= p.v0 * 0.09; if (p.vx * p.v0 <= 0) { p.back = true; p.hit = {}; } }
+          else { const tx = o.x - p.x, ty = (o.y - o.ch.h * 0.5) - p.y, d = Math.hypot(tx, ty) || 1, sp = Math.abs(p.v0); p.vx = approach(p.vx, tx / d * sp, 1.4); p.vy = approach(p.vy, ty / d * sp, 1.4); if (d < 34) p.life = 0; }
+        }
+        p.x += p.vx; p.y += p.vy;
+        if (p.stick && p.vy > 0) for (const sf of this.surfaces) {
+          if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
+        }
+      }
+      if (!p.stuck && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
+      if (p.life <= 0) continue;
+      for (const q of this.projs) {
+        if (q === p || q.owner === p.owner || q.life <= 0 || Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) continue;
+        if (q.dmg <= p.dmg + 9) q.life = 0; if (p.dmg <= q.dmg + 9) p.life = 0;
+        this.ev('clank', (p.x + q.x) / 2, (p.y + q.y) / 2, Math.max(p.dmg, q.dmg));
+      }
+      if (p.life <= 0) continue;
+      for (const a of this.fighters) {
+        if (a.id === p.owner || p.life <= 0) continue;
+        for (const c of this.activeCircles(a)) {
+          if (Math.hypot(p.x - c.x, p.y - c.y) > p.r + c.r || c.dmg + 9 < p.dmg) continue;
+          p.life = 0; a.hitlag = Math.max(a.hitlag, 3); this.ev('clank', p.x, p.y, p.dmg); break;
+        }
+      }
+      if (p.life <= 0) continue;
+      for (const v of this.fighters) {
+        if (v.id === p.owner || !this.hittable(v) || p.t < p.arm) continue;
+        if (p.pierce) {
+          if (!p.hit[v.id] && this.overlap(p.x, p.y, p.r, v)) { p.hit[v.id] = 1; this.applyHit(this.fighters[p.owner], v, p, 1, v.x, v.y - v.ch.h * 0.5, p, null); }
+          continue;
+        }
+        if (this.overlap(p.x, p.y, p.r, v)) {
+          this.applyHit(this.fighters[p.owner], v, p, 1, p.x, p.y, p, null);
+          if (p.kind === 'mine') this.ev('blast', p.x, p.y, 40);
+          if (p.burst && !(v.noBurst > 0)) { v.noBurst = p.burst.cd || 0; Object.assign(p, p.burst, { vx: 0, vy: 0, grav: 0, hit: { [v.id]: 1 }, t: 0, pierce: true, burst: null }); this.ev('blast', p.x, p.y, p.r); break; }
+          p.life = 0; break;
+        }
+      }
+    }
+    this.projs = this.projs.filter(p => p.life > 0);
+  }
+
+  // ------------------------------------------------ sorties de terrain
+  checkBlast() {
+    const b = this.stage.blast;
+    for (const f of this.fighters) {
+      const s = f.state;
+      if (s === 'dead' || s === 'respawn' || s === 'held') continue;
+      if (f.x < b.l || f.x > b.r || f.y > b.b || (f.y < b.t && s === 'hitstun')) this.ko(f);
+    }
+    if (!this.over && this.fighters.filter(q => q.stocks > 0).length <= 1) this.finish(false);
+  }
+  ko(f) {
+    const b = this.stage.blast;
+    this.ev('ko', clamp(f.x, b.l, b.r), clamp(f.y, b.t, b.b), f.id);
+    f.stocks--; f.falls++;
+    if (f.lastHit !== null && this.frame - f.lastHitT < 600) this.fighters[f.lastHit].kos++;
+    if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
+    this.setState(f, 'dead');
+    f.pct = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
+    f.heat *= 0.5; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
+  }
+  finish(timeout) {
+    if (this.over) return;
+    const rank = this.fighters.slice().sort((p, q) => (q.stocks - p.stocks) || (p.pct - q.pct));
+    const a = rank[0], b = rank[1];
+    const tied = b ? rank.filter(q => q.stocks === a.stocks && (!timeout || Math.abs(q.pct - a.pct) < 0.05)) : [a];
+    if (tied.length > 1 && !this.sudden) { this.suddenDeath(tied); return; }
+    this.over = true; this.overT = 0; this.timeout = timeout;
+    this.winner = tied.length > 1 ? -1 : a.id;
+    this.ev('end', 0, 0);
+  }
+  // Égalité : les ex æquo reviennent à 300 %, une seule vie, sans chrono.
+  suddenDeath(tied) {
+    this.sudden = true; this.timeLimit = 0; this.timeLeft = 0; this.intro = 130; this.banner = 130; this.projs = [];
+    for (const f of this.fighters) {
+      f.grabbed = null; f.grabbedBy = null; f.hitlag = 0; f.frozen = false; f.heat = 0;
+      if (!tied.includes(f)) { f.stocks = 0; this.setState(f, 'dead'); continue; }
+      f.stocks = 1; f.pct = 300; f.x = this.stage.spawn[f.id % 4]; f.y = 0; f.vx = f.vy = f.lvx = f.lvy = 0;
+      f.grounded = true; f.plat = this.main; f.facing = f.x <= 0 ? 1 : -1; f.invuln = 0; f.shield = K.SHIELD_MAX; f.stale = [];
+      this.setState(f, 'ground');
+    }
+    this.ev('sudden', 0, 0);
+  }
+  respawn(f) {
+    this.setState(f, 'respawn');
+    f.x = this.stage.spawn[f.id % 4] * 0.4; f.y = -600; f.vx = f.vy = 0; f.invuln = 110;
+    f.shield = K.SHIELD_MAX; f.facing = f.x <= 0 ? 1 : -1; f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps;
+  }
+}

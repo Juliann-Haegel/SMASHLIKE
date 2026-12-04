@@ -1,0 +1,270 @@
+'use strict';
+// ============================================================
+//  ÉCLATS — adversaire contrôlé par l'ordinateur (niveaux 1 à 9)
+// ============================================================
+class AI {
+  constructor(level) {
+    this.lv = level; this.raw = blankRaw(); this.cd = 0; this.shieldT = 0; this.jumpHold = 0;
+    this.seen = -1; this.rollNext = 0; this.ledgeDelay = 20; this.spHold = 0;
+  }
+  // Coups propres à chaque personnage. Renvoie true si une action a été choisie.
+  kit(g, f, o, r, adx, dy, dir, p, oOff) {
+    const id = f.ch.id, ady = Math.abs(dy), own = k => g.projs.find(q => q.owner === f.id && q.kind === k && q.life > 0);
+    const sp = (lx, ly, cd, hold) => { r.lx = lx; r.ly = ly; r.special = true; this.cd = cd; this.spHold = hold || 0; return true; };
+    if (id === 'kael') {
+      if (o.state === 'shield' && adx > 70 && adx < 135 && ady < 40 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 100, 80);          // estoc à pleine charge sur un bouclier
+      if (adx > 110 && adx < 210 && ady < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 60, 8 + Math.floor(rnd(34)));
+    } else if (id === 'tonk') {
+      if (adx > 60 && adx < 230 && ady < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.05)) return sp(dir, 0, 50);   // étau
+      if (adx > 190 && adx < 470 && dy > -90 && dy < 60 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50, 22 + Math.round(clamp((adx - 225) / 250, 0, 1) * 45));                           // rocher en cloche
+    } else if (id === 'vif') {
+      if (adx > 230 && !own('mine') && rnd() < p * 0.07) return sp(0, 1, 30);                                                         // piège posé à distance
+      if (adx > 110 && adx < 300 && ady < 60 && !own('shard') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                      // éclat boomerang
+    } else if (id === 'nova') {
+      if (adx > 80 && adx < 200 && ady < 80 && !oOff && rnd() < p * 0.1) return sp(dir * 0.3, 1, 50);                                 // puits
+    } else if (id === 'braise') {
+      if (f.heat >= 100 && adx < 125 && ady < 95 && rnd() < p * 0.7) return sp(0, 1, 50);                                             // déflagration
+      if (f.heat < 100 && (adx > 380 || (oOff && adx > 240)) && rnd() < p * 0.09) return sp(0, 1, 40);                               // attise
+      if (adx < 78 && ady < 40 && rnd() < p * 0.09) return sp(dir * 0.3, 0, 40);
+      if (f.heat >= 35 && f.heat < 100 && adx > 60 && adx < 165 && ady < 45 && rnd() < p * 0.1) return sp(dir, 0, 60);               // souffle de flammes                                                      // rafale de poings
+    } else if (id === 'brak') {
+      const full = f.store >= 110;
+      if (full && adx < 125 && ady < 45 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 50);                                             // poing en réserve
+      if (!full && (adx > 330 || oOff) && rnd() < p * 0.1) return sp(0, 0, 20);                                                      // charge le moulinet à distance
+      if (adx < 100 && ady < 40 && o.grounded && rnd() < p * 0.07) return sp(dir, 0, 60);                                            // coup de boule
+      if (adx > 50 && adx < 135 && ady < 30 && o.grounded && rnd() < p * 0.05) return sp(0, 1, 50);                                  // tambour
+    } else if (id === 'mio') {
+      if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
+      if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé
+      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 150 && Math.abs(q.y - (f.y - 40)) < 70 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.6) return sp(0, 1, 40);   // aimant
+    } else if (id === 'tic') {
+      if (!f.mark && f.x > g.main.x1 + 160 && f.x < g.main.x2 - 160 && rnd() < p * 0.03) return sp(0, 0, 30);                                    // pose un repère
+      if (adx > 105 && adx < 185 && ady < 34 && rnd() < p * 0.04) return sp(dir, 0, 70);                                              // grappin
+    } else if (id === 'plume') {
+      if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
+    }
+    return false;
+  }
+  act(g, f) {
+    const r = this.raw, lv = this.lv;
+    r.attack = r.special = r.grab = false; r.taunt = false; r.rx = r.ry = 0; r.ly = 0;
+    r.jump = this.jumpHold > 0; if (this.jumpHold > 0) this.jumpHold--;
+    r.shield = this.shieldT > 0; if (this.shieldT > 0) this.shieldT--;
+    if (this.cd > 0) this.cd--;
+    let o = null, bd = 1e9;
+    for (const q of g.fighters) {
+      if (q === f || q.state === 'dead') continue;
+      const d = Math.abs(q.x - f.x) + Math.abs(q.y - f.y);
+      if (d < bd) { bd = d; o = q; }
+    }
+    if (!o || g.over || g.intro > 0) { r.lx = 0; return r; }
+    const m = g.main, S = f.state, ch = f.ch;
+    const dx = o.x - f.x, dy = o.y - f.y, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+    const p = 0.12 + lv * 0.1;
+    const range = ch.range + ch.w * 0.3;
+
+    if (this.spHold > 0) {                       // spécial maintenu (charge)
+      this.spHold--;
+      if (S === 'attack' && f.move && f.move.charge !== undefined) { r.lx = 0; r.special = true; return r; }
+      if (S !== 'ground' && S !== 'attack') this.spHold = 0;
+    }
+    if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
+    if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) { r.lx = dir * 0.5; r.special = rnd() < 0.3 + lv * 0.05; return r; }   // enchaînement au bouton spécial
+    if (S === 'holding' && f.carry) {             // portage : marche vers le bord le plus proche puis projette
+      const out = f.x > (m.x1 + m.x2) / 2 ? 1 : -1, edge = out > 0 ? m.x2 : m.x1;
+      r.lx = out; if (Math.abs(edge - f.x) < 60 || f.t > f.holdMax - 10 || rnd() < 0.01) { r.attack = true; r.lx = out; }
+      return r;
+    }
+    if (S === 'respawn') { r.lx = f.t > 60 ? dir : 0; return r; }
+    if (S === 'held') { r.lx = 0; if (lv >= 3) { const k = g.frame % 6; r.attack = k < 2; r.jump = k >= 3 && k < 5; } return r; }       // s'agite pour se libérer
+    if (ch.id === 'nova' && (S === 'ground' || S === 'air') && lv >= 2) {      // fait exploser l'orbe quand la cible est dedans
+      const orb = g.projs.find(q => q.owner === f.id && q.kind === 'orb' && q.life > 0);
+      if (orb && orb.t >= 8 && o.invuln <= 0 && Math.hypot(orb.x - o.x, orb.y - (o.y - o.ch.h / 2)) < 64 && rnd() < 0.2 + lv * 0.08) { r.lx = 0; r.ly = 0; r.special = true; return r; }
+    }
+    if (S === 'hitstun') {
+      r.lx = lv >= 3 ? (f.x > 0 ? -1 : 1) : 0; r.ly = lv >= 5 ? -0.6 : 0;
+      // réception au sol
+      if (lv >= 4 && f.tumble && !f.grounded && f.vy + f.lvy > 2 && f.y > -70 && f.y < 0 && f.x > m.x1 && f.x < m.x2 && rnd() < 0.04 * lv) r.shield = true;
+      return r;
+    }
+    if (S === 'down') {
+      r.lx = 0;
+      if (f.t > 4 + (9 - lv) * 4 && rnd() < 0.15) { const k = rnd(); if (k < 0.4) r.ly = -1; else if (k < 0.75) r.lx = rnd() < 0.5 ? 1 : -1; else r.attack = true; }
+      return r;
+    }
+    if (S === 'downbound' || S === 'getup' || S === 'getuproll' || S === 'tech' || S === 'techroll' || S === 'ledgeroll') { r.lx = 0; return r; }
+    if (S === 'ledge') {
+      r.lx = 0;
+      if (f.t <= 1) this.ledgeDelay = 14 + Math.floor(rnd(40));
+      if (f.t > this.ledgeDelay) {
+        const k = rnd();
+        if (k < 0.4) r.lx = -f.ledgeSide; else if (k < 0.65) r.jump = true; else if (k < 0.85) r.shield = true; else r.attack = true;
+      }
+      return r;
+    }
+    if (S === 'ledgeup') { r.lx = 0; return r; }
+
+    // ---------- retour sur le terrain
+    const offX = f.x < m.x1 ? -1 : f.x > m.x2 ? 1 : 0;
+    if (S === 'attack' && f.steerP && f.move && f.move.steer) {                 // projectile guidé
+      const pr = f.steerP, cy = f.y - ch.h * 0.5;
+      if (f.move.steer.hold) {                    // éclat : vers l'adversaire, relâché une fois dessus
+        const ax = o.x - pr.x, ay = (o.y - o.ch.h * 0.5) - pr.y, d = Math.hypot(ax, ay) || 1;
+        r.lx = ax / d; r.ly = ay / d; r.special = d > 46 && f.steerT < 112; return r;
+      }
+      // comète : elle contourne Mio pour la percuter en direction du rebord (ou de l'adversaire si elle est sur le terrain)
+      let gx, gy;
+      if (offX !== 0 || f.y > 30) { const side = offX || (f.x < (m.x1 + m.x2) / 2 ? -1 : 1), ex = (side < 0 ? m.x1 : m.x2) + side * 14; gx = ex - f.x; gy = -46 - f.y; }
+      else { gx = o.x - pr.x; gy = (o.y - o.ch.h * 0.5) - pr.y; const d = Math.hypot(gx, gy) || 1; r.lx = gx / d; r.ly = gy / d; return r; }
+      const gd = Math.hypot(gx, gy) || 1; gx /= gd; gy /= gd;
+      // suivi de ligne : la comète rejoint l'axe « derrière Mio → rebord », puis remonte cet axe jusqu'à elle
+      const mx = f.x, my = cy + 8, rx = pr.x - mx, ry = pr.y - my, along = rx * gx + ry * gy, lat = rx * gy - ry * gx;
+      let tx, ty;
+      if (along > -34) { const sd = lat >= 0 ? 1 : -1; tx = mx - gx * 105 + gy * sd * 62; ty = my - gy * 105 - gx * sd * 62; }
+      else { const k = Math.min(150, Math.abs(lat) * 1.7); tx = mx - gx * k; ty = my - gy * k; }
+      const td = Math.hypot(tx - pr.x, ty - pr.y) || 1; r.lx = (tx - pr.x) / td; r.ly = (ty - pr.y) / td;
+      return r;
+    }
+    if (ch.id === 'tic' && !f.grounded && (offX !== 0 || f.y > 30) && (S === 'air' || S === 'helpless')) {
+      const edge = offX < 0 ? m.x1 : m.x2, far = offX ? Math.abs(f.x - edge) : 0;
+      if (S === 'air' && f.mark && f.mark.x > m.x1 + 30 && f.mark.x < m.x2 - 30 && f.mark.y <= 0 && (f.y > 40 || far > 200) && this.cd <= 0) { r.lx = 0; r.ly = 0; r.special = true; this.cd = 14; return r; }   // retour au repère
+      if (S === 'air' && f.jumps === 0 && f.used.up && !f.used.down && f.vy > 0 && f.y > -20 && f.y < 200 && this.cd <= 0) { r.lx = 0; r.ly = 1; r.special = true; this.cd = 14; return r; }      // passerelle sous les pieds
+    }
+    if (S === 'attack' && f.move && f.move.aim && !f.grounded && f.mt <= f.move.aim.at && (offX !== 0 || f.y > 30)) {
+      // remontée orientable : vise le rebord le plus proche
+      const side = offX || (f.x < (m.x1 + m.x2) / 2 ? -1 : 1), ex = (side < 0 ? m.x1 : m.x2) + side * 18;
+      const ax = ex - f.x, ay = 40 - f.y, d = Math.hypot(ax, ay) || 1;
+      r.lx = ax / d; r.ly = ay / d; return r;
+    }
+    if (!f.grounded && (offX !== 0 || f.y > 30)) {
+      const toward = offX !== 0 ? -offX : (f.x < (m.x1 + m.x2) / 2 ? -1 : 1);
+      r.lx = toward;
+      const edgeX = offX < 0 ? m.x1 : m.x2, hdist = offX ? Math.abs(f.x - edgeX) : 0;
+      if (S === 'air' && this.cd <= 0) {
+        const sm = ch.moves.sspecial;
+        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && f.y < 120 && rnd() < p * 0.5) {
+          r.lx = dir; r.attack = true; this.cd = 16;
+        } else if (f.y > -10 && f.vy >= 0) {
+          if (f.jumps > 0) { r.jump = true; this.cd = 10; }
+          else if (ch.glide && f.glideT < 140 && hdist > 90 && f.y < 0) { this.jumpHold = 12; r.jump = true; }   // plane vers le terrain
+          else if (!f.used.up && (f.y > 60 || hdist < 120)) {
+            r.special = true; r.ly = -1; r.lx = toward * (hdist > 160 ? 0.8 : 0.35); this.cd = 10;
+          }
+        } else if (hdist > 330 && sm.once === 'side' && sm.vel && !f.used.side && rnd() < p) {
+          r.special = true; r.lx = toward; this.cd = 12;
+        }
+      }
+      return r;
+    }
+
+    const oOff = o.x < m.x1 - 10 || o.x > m.x2 + 10 || o.y > 40;
+    const untouch = o.state === 'respawn' || (o.invuln > 30 && o.state !== 'ledge');
+    let tx = o.x;
+    if (oOff) tx = clamp(o.x, m.x1 + 70, m.x2 - 70);
+    if (untouch) tx = clamp(f.x - dir * 220, m.x1 + 90, m.x2 - 90);
+
+    // ---------- défense
+    if (S === 'shield' || S === 'shieldstun') {
+      r.lx = 0;
+      if (this.rollNext) { r.lx = this.rollNext; this.rollNext = 0; r.shield = true; return r; }
+      if (S === 'shield' && f.t > 1 && adx < range + 15 && Math.abs(dy) < 60 && rnd() < p) { r.attack = true; r.shield = true; }
+      return r;
+    }
+    if (S === 'ground' && o.state === 'attack' && o.move && o.moveSeq !== this.seen && adx < 210 && Math.abs(dy) < 150) {
+      this.seen = o.moveSeq;
+      if (rnd() < lv * 0.075) {
+        const k = rnd();
+        if (k < 0.65) { this.shieldT = 16 + Math.floor(rnd(14)); r.shield = true; }
+        else if (k < 0.85) { this.shieldT = 4; r.shield = true; this.rollNext = -dir; }
+        else { r.jump = true; this.jumpHold = 8; r.lx = -dir; }
+        r.lx = r.lx || 0; this.cd = 6;
+        return r;
+      }
+    }
+    if (S === 'holding') {
+      r.lx = 0;
+      if (f.t > 10) {
+        const out = f.x > 0 ? 1 : -1, k = rnd();
+        if (k < 0.1) r.attack = true;
+        else if (k < 0.25) {
+          if (o.pct > 90) r.lx = out;
+          else { const q = rnd(); if (q < 0.4) r.ly = 1; else if (q < 0.7) r.ly = -1; else r.lx = out; }
+        }
+      }
+      return r;
+    }
+
+    // ---------- en l'air, au-dessus du terrain
+    if (!f.grounded) {
+      const ddx = tx - f.x;
+      r.lx = Math.abs(ddx) > 30 ? sgn(ddx) : 0;
+      if (S === 'air' && this.cd <= 0) {
+        if (!untouch && adx < range + 40 && Math.abs(dy) < 130 && rnd() < p) {
+          if (dy < -55 && adx < 70) { r.ly = -1; r.lx *= 0.3; }
+          else if (dy > 60 && adx < 60) { r.ly = 1; r.lx = 0; }
+          else if (adx < 45 && Math.abs(dy) < 50) { r.lx = 0; }
+          else r.lx = dir;
+          r.attack = true; this.cd = 14;
+        } else if (dy < -140 && adx < 160 && f.jumps > 0 && f.vy > 0 && rnd() < p * 0.5) { r.jump = true; this.jumpHold = 1; this.cd = 12; }
+      }
+      return r;
+    }
+    if (S !== 'ground') {
+      r.lx = 0;
+      if (S === 'attack' && f.move && f.move.next && f.mt >= f.move.nextFrom && rnd() < 0.5) r.attack = true;
+      return r;
+    }
+
+    // ---------- au sol, libre
+    const ddx = tx - f.x;
+    if (Math.abs(ddx) > range * 0.9) r.lx = sgn(ddx) * (Math.abs(ddx) > range + 90 ? 1 : 0.6);
+    else r.lx = dir * 0.3;
+    const oBusy = o.state === 'hitstun' || o.state === 'lag' || o.state === 'stun' || o.state === 'down' || o.state === 'downbound' || o.state === 'helpless';
+    if (ch.zoner && !untouch && !oOff && !oBusy && adx > range + 10 && adx < 230 && Math.abs(dy) < 120) {
+      const room = dir > 0 ? f.x - m.x1 : m.x2 - f.x;
+      if (room > 150) r.lx = -dir;
+    }
+    if (f.plat === g.main && ((f.x < m.x1 + 25 && r.lx < 0) || (f.x > m.x2 - 25 && r.lx > 0))) r.lx = dir * 0.25;
+    if (this.cd > 0) return r;
+    const canHit = !untouch && o.state !== 'dead';
+    if (canHit && this.kit(g, f, o, r, adx, dy, dir, p, oOff)) return r;
+    if (!canHit && untouch && o.state === 'respawn' && o.t < 30 && lv >= 4 && rnd() < 0.03) { r.lx = 0; r.taunt = true; this.cd = 70; return r; }
+
+    if (canHit && adx < range + 10 && Math.abs(dy) < 45) {
+      if (rnd() < p) {
+        const k = rnd();
+        const lagging = o.state === 'lag' || o.state === 'stun' || o.state === 'helpless' || (o.state === 'attack' && o.mt > 12);
+        r.lx = dir * 0.3;
+        if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
+        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 14 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
+        else if (k < 0.5) { r.attack = true; this.cd = 8; }
+        else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
+        else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }
+        else if (k < 0.9) { r.grab = true; this.cd = 20; }
+        else if (k < 0.95) { r.lx = dir; r.special = true; this.cd = 30; }
+        else { r.ly = 1; r.lx = 0; r.special = true; this.cd = 30; }
+      }
+    } else if (canHit && adx < 75 && dy < -45 && dy > -200) {
+      if (rnd() < p) {
+        if (o.pct > 70 && dy > -150 && rnd() < 0.5) r.ry = -1;
+        else if (dy > -130) { r.ly = -0.7; r.lx = dir * 0.2; r.attack = true; }
+        else { r.jump = true; this.jumpHold = 6; }
+        this.cd = 16;
+      }
+    } else if (dy < -100 && adx < 200 && rnd() < p * 0.4) { r.jump = true; this.jumpHold = 8; this.cd = 14; }
+    else if (canHit && adx > range + 10 && adx < range + 130 && Math.abs(dy) < 40 && Math.abs(f.vx) > ch.run * 0.8 && rnd() < p * 0.3) {
+      r.lx = dir; if (o.state === 'shield' || rnd() < 0.25) r.grab = true; else r.attack = true; this.cd = 20;
+    } else if (canHit && ch.zoner && adx > 170 && adx < 620 && Math.abs(dy) < 80 && rnd() < p * 0.2) {
+      const hasOrb = g.projs.some(q => q.owner === f.id && q.kind === 'orb');
+      if (!hasOrb && (adx < 340 || rnd() < 0.5)) r.lx = dir * 0.3; else r.lx = dir;       // un orbe à la fois, sinon trait rapide
+      r.special = true; this.cd = 24;
+    } else if (canHit && adx > range * 0.7 && adx < range + 170 && Math.abs(dy) < 70 && rnd() < p * 0.09) {
+      r.jump = true; r.attack = true; r.lx = dir; this.cd = 22;      // petit saut + attaque aérienne
+    } else if (canHit && adx > 120 && adx < 260 && Math.abs(dy) < 80 && rnd() < p * 0.03) {
+      r.jump = true; r.lx = dir; this.cd = 10;
+    } else if (oOff && lv >= 6 && canHit && Math.abs(o.x - f.x) < 260 && o.y > -80 && o.y < 160 && rnd() < 0.02) {
+      r.jump = true; this.jumpHold = 8; r.lx = dir; this.cd = 10;
+    }
+    return r;
+  }
+}
