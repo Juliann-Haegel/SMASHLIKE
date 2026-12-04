@@ -23,7 +23,8 @@ node build.js
 | `src/data.js` | Personnages, coups, terrains |
 | `src/engine.js` | Moteur de jeu à 60 images/s, sans DOM |
 | `src/ai.js` | Ordinateur |
-| `src/render.js`, `src/fighter.js`, `src/skins.js` | Affichage |
+| `src/render.js`, `src/fighter.js`, `src/skins.js` | Affichage 2D |
+| `src/g3d.js` | Personnages en volume (WebGL) |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests

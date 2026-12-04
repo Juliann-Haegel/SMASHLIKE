@@ -6,11 +6,12 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 1 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1 };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem('eclats-cfg') || '{}') || {}; } catch (e) { c = {}; }
+  if (!c.g3) { c.fx = c.fx === 0 ? 0 : 2; c.g3 = 1; }                  // les personnages en volume deviennent le réglage par défaut
   const r = Object.assign({}, DEFAULT_CFG, c);
   if (!r.map) { r.map = cloneMap(null); if (r.layout === 1) { r.map.attack = [0, -1]; r.map.special = [1, -1]; } } else r.map = cloneMap(r.map);
   if (!CHARS[r.p1]) r.p1 = 'kael'; if (r.p2 !== 'random' && !CHARS[r.p2]) r.p2 = 'random';
@@ -23,7 +24,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), RS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, G3, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -218,7 +219,7 @@ const ROWS = [
   { k: 'stage', label: 'Terrain', vals: () => ['random', ...STAGE_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : STAGES[v].name) },
   { k: 'stocks', label: 'Vies', vals: () => [1, 2, 3, 4, 5], fmt: v => String(v) },
   { k: 'time', label: 'Durée', vals: () => [3, 5, 7, 10, 0], fmt: v => (v ? v + ' min' : 'Illimitée') },
-  { k: 'fx', label: 'Graphismes', vals: () => [1, 0], fmt: v => (v ? 'Détaillés' : 'Légers (plus fluide)') },
+  { k: 'fx', label: 'Graphismes', vals: () => [2, 1, 0], fmt: v => (v === 2 ? 'Volume 3D' : v ? 'Dessin 2D' : 'Légers (plus fluide)') },
   { k: 'go', label: 'COMBATTRE !', action: () => startFight() },
   { k: 'controls', label: 'Régler les commandes', action: () => openControls('setup') },
   { k: 'help', label: 'Voir les commandes', action: () => { App.helpFrom = 'setup'; App.screen = 'help'; } },
@@ -231,7 +232,7 @@ function cycle(row, d) {
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 function startFight() {
-  const c = App.cfg; View.lit = c.fx !== 0;
+  const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
   const stage = c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
   let s2 = c.p2 === 'random' ? 0 : c.skin2; if (p2 === c.p1 && s2 === c.skin1) s2 = (s2 + 1) % 4;       // même perso, même tenue : on décale
   const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'cpu' ? 'cpu' : 'human', level: c.level, alt: s2 }];
@@ -650,6 +651,7 @@ window.addEventListener('gamepadconnected', () => { App.padSeen = true; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
 function loop(ts) {
+  View.g3d = App.cfg && App.cfg.fx === 2;
   requestAnimationFrame(loop);
   if (!App.last) App.last = ts;
   let dt = Math.min(0.1, (ts - App.last) / 1000); App.last = ts;

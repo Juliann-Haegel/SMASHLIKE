@@ -713,6 +713,9 @@ function drawFighter(ctx, f, g, opts) {
   }
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
+  const use3 = View.g3d && SKIN3D[kind] && g3init();
+  if (use3) { SKIN3D[kind](c); g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); }
+  else {
   const main = ctx, lit = View.lit && g && typeof document !== 'undefined' ? litBegin(ctx, h, Math.max(h * 1.55, ch.range * 1.5 + 30)) : null;
   if (lit) { ctx = lit.ctx; c.ctx = ctx; }
   skin.back(c);
@@ -726,6 +729,7 @@ function drawFighter(ctx, f, g, opts) {
   skin.arm(c, aF, shF, true);
   skin.front(c);
   if (lit) { ctx = main; c.ctx = main; litEnd(main, lit, View.light); }
+  }
 
   // --- jet de flammes (souffle) : un cône animé qui part de la main
   if (S === 'attack' && f.move && f.move.jet && f.mt >= f.move.jet[0] && f.mt <= f.move.jet[1] && f.heat > 0) {
@@ -786,7 +790,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.facing, 1); drawTrails(ctx, f, P, L, true); ctx.restore(); }   // zones : hors de la rotation du corps, là où elles frappent vraiment
 
   // --- flash blanc à l'impact
-  if (f.flash > 0) {
+  if (f.flash > 0 && !use3) {
     ctx.save(); ctx.globalAlpha = f.flash / 8 * 0.5; ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(f.x, f.y - h * 0.5, w * 0.75, h * 0.55, 0, 0, TAU); ctx.fill(); ctx.restore();
   }

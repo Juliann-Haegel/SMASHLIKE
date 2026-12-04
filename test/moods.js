@@ -16,7 +16,7 @@ const OUT = process.argv[2] || '.';
         const g = new D.Game({ stage: 'socle', stocks: 3, time: 0, players: [{ char: id, kind: 'human' }, { char: 'kael', kind: 'cpu' }] }); g.intro = 0; g.frame = 1000;
         const cells = [['repos', {}, 0], ['fier', { koT: 990 }, 0], ['joyeux', { win: 1 }, 0], ['colère', { lastHitT: 990, lastKb: 90, force: 'angry' }, 0], ['inquiet', { force: 'worried' }, 0], ['tic 1', {}, 225], ['tic 2', {}, 255]];
         cells.forEach(([label, o, idle], i) => {
-          const f = g.fighters[0]; Object.assign(f, { x: 0, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, state: 'ground', gm: 'stand', move: null, t: 0, koT: 0, lastHitT: 0, lastKb: 0, pct: 0 });
+          D.View.g3d = true; const f = g.fighters[0]; Object.assign(f, { x: 0, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, state: 'ground', gm: 'stand', move: null, t: 0, koT: 0, lastHitT: 0, lastKb: 0, pct: 0 });
           const P0 = f.ch.perso, saved = Object.assign({}, P0);
           if (o.force) { P0.onHit = o.force; P0.fear = 1; P0.rage = 0; f.pct = o.force === 'worried' ? 200 : 0; if (o.force === 'angry') { f.lastHitT = 990; f.lastKb = 90; } }
           if (o.koT) { f.koT = o.koT; if (label === 'fier') P0.onKo = 'smug'; }
