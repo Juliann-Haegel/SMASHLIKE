@@ -107,7 +107,7 @@ function g3box(c, X, Y, Z, col, o) { g3push(G3.mesh.box, c, X, Y, Z, col, 1, 1, 
 // Rend la liste de formes dans une vignette carrée couvrant x ∈ [-R, R], y ∈ [cy - R, cy + R], puis la recopie dans le canevas 2D courant.
 function g3flush(ctx, R, cy, flash) {
   const gl = G3.gl, u = G3.u, m = ctx.getTransform(), sc = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
-  const px = Math.min(G3.size, Math.max(96, Math.ceil(2 * R * sc / 32) * 32));
+  const px = Math.min(G3.size, Math.max(128, Math.ceil(2 * R * sc * 1.5 / 32) * 32));
   gl.viewport(0, 0, px, px); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, px, px); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy);
   g3drawModel(flash, R, cy);
@@ -267,21 +267,21 @@ function g3model(kind) {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec3 aN; attribute vec2 aUV; uniform vec3 uV; uniform float uO; varying vec3 vN; varying vec2 vUV;
       void main() { vec3 n = normalize(aN); vec3 w = aP + n * uO; vN = n; vUV = aUV; gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0); }`));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying vec2 vUV; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG;
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying vec2 vUV; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG; uniform float uF;
       void main() {
         if (uK.z > 0.5) { gl_FragColor = vec4(0.063, 0.071, 0.102, 1.0); return; }
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         vec3 t = texture2D(uTex, vUV).rgb; t = pow(t, vec3(uG.x)) * uG.y; t = mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, uG.z);
         float d = dot(n, uL), b = smoothstep(-0.08, 0.08, d) * 0.6 + smoothstep(0.5, 0.62, d) * 0.2;
-        vec3 c = mix(t * vec3(0.46, 0.43, 0.62), t, 0.2 + b);
+        vec3 c = mix(t * vec3(0.46, 0.43, 0.62), t, uF + b * (1.0 - uF) / 0.8);
         float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
-        c += rim * 0.3 * vec3(0.75, 0.88, 1.0);
+        c += rim * 0.3 * (1.2 - uF) * vec3(0.75, 0.88, 1.0);
         c = mix(c, vec3(1.0), uK.w);
         gl_FragColor = vec4(c, 1.0);
       }`));
     gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aUV'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex']) G3.u2[k] = gl.getUniformLocation(p, k);
+    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex', 'uF']) G3.u2[k] = gl.getUniformLocation(p, k);
   }
   const img = new Image();
   img.onload = () => {
@@ -320,7 +320,7 @@ function g3rigPose(c, m, o) {
   };
   const ap = (M, v) => { const p = m3v(M.L, v); return [p[0] + M.t[0], p[1] + M.t[1], p[2] + M.t[2]]; };
   // tronc
-  const bH = B('Hips'), shY = (B('LeftArm')[1] + B('RightArm')[1]) / 2 - (o.shDrop || 0), up = [0, 1, 0], axv = [sh.x - hip.x, sh.y - hip.y - (o.hipUp || 0), 0], tl = vlen(axv), ax = vmul(axv, 1 / tl);
+  const bH = B('Hips'), shY = (B('LeftArm')[1] + B('RightArm')[1]) / 2 - (o.shDrop || 0), up = [0, 1, 0], axv = [(sh.x - hip.x - sk.sh[0]) * (o.leanK || 1), sh.y - hip.y - (o.hipUp || 0), 0], tl = vlen(axv), ax = vmul(axv, 1 / tl);
   const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
@@ -355,7 +355,7 @@ function g3rigPose(c, m, o) {
     // jambes : hanche fixée au tronc, cheville posée pour que la semelle touche le sol, genou vers l'avant du corps
     const pH = ap(MT, B(side + 'UpLeg')), ankY = footY + s * B(side + 'Foot')[1] * o.foot; let an = [G.e.x, ankY, zf !== undefined ? zf : zOf(side + 'Foot', o.legZ)];
     if (K > 0) an = mix(an, ap(MR, B(side + 'Foot')), K);
-    const kn = ik(pH, an, blen(side + 'UpLeg', side + 'Leg'), blen(side + 'Leg', side + 'Foot'), m3v(RY, [dr * 0.35, 0.1, 1]));
+    const kn = ik(pH, an, blen(side + 'UpLeg', side + 'Leg'), blen(side + 'Leg', side + 'Foot'), m3v(RY, [dr * (P.kneeOut === undefined ? 0.35 : P.kneeOut), 0.1, 1]));
     bone(side + 'UpLeg', side + 'Leg', pH, kn);
     const Rl = bone(side + 'Leg', side + 'Foot', kn, an);
     const flat = flat0 && K < 0.5;
@@ -366,7 +366,7 @@ function g3rigPose(c, m, o) {
   if (o.weapon && handR && m.id[o.weapon.bone] !== undefined) {
     let dx, dy, bl = sk.blade;
     if (P.wTip) { dx = P.wTip.x - handR[0]; dy = P.wTip.y - handR[1]; const dd = Math.hypot(dx, dy) || 1; dx /= dd; dy /= dd; bl = clamp(dd, bl * 0.8, bl * 1.3); } else { dx = Math.cos(P.wA); dy = Math.sin(P.wA); }
-    set[o.weapon.bone] = mk(g3arc([0, -1, 0], [dx, dy, 0]), [0, -1, 0], bl / (s * o.weapon.len), B(o.weapon.bone), handR);
+    set[o.weapon.bone] = mk(g3arc([0, -1, 0], [dx, dy, 0]), [0, -1, 0], bl / (s * o.weapon.len), B(o.weapon.bone), ap(set.RightHand, B(o.weapon.bone)));
   }
   // cape : chaîne d'os qui pend du dos et suit l'élan du personnage
   if (o.cape && m.id[o.cape[0]] !== undefined) {
@@ -402,7 +402,7 @@ function g3rigPose(c, m, o) {
     }
     const o6 = i * 6; out[o6] = px; out[o6 + 1] = py; out[o6 + 2] = pz; out[o6 + 3] = qx; out[o6 + 4] = qy; out[o6 + 5] = qz;
   }
-  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol };
+  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol, shade: o.shade === undefined ? 0.2 : o.shade };
 }
 function g3drawModel(flash, R, cy) {
   const q = G3.model; if (!q) return; G3.model = null;
@@ -412,7 +412,7 @@ function g3drawModel(flash, R, cy) {
   gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(u.uTex, 0);
   const L = [0.42, 0.72, 0.55], ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(u.uL, L[0] / ll, L[1] / ll, L[2] / ll);
-  gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]);
+  gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]); gl.uniform1f(u.uF, q.shade);
   if (q.ol) { gl.cullFace(gl.FRONT); gl.uniform1f(u.uO, q.ol); gl.uniform4f(u.uK, 0, 0, 1, 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); }
   gl.disable(gl.CULL_FACE); gl.uniform1f(u.uO, 0); gl.uniform4f(u.uK, 0, 0, 0, flash || 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
   gl.disableVertexAttribArray(2); gl.useProgram(G3.prog);
@@ -421,12 +421,12 @@ function g3drawModel(flash, R, cy) {
 // ---------- TONK : golem de pierre (modèle importé) ----------
 SKIN3D.brute = function (c) {
   const m = g3model('brute'); if (!m) return false;
-  g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 8, look: [0.85, 1.55, 0.95] });
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 10, leanK: 0.8, look: [0.85, 1.55, 0.95] });
 };
 
 // ---------- KAEL : épéiste (modèle importé ; tant qu'il charge, le modèle construit dans le code le remplace) ----------
 const g3bladeCode = SKIN3D.blade;
 SKIN3D.blade = function (c) {
   const m = g3model('blade'); if (!m) return g3bladeCode(c);
-  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: 1.05, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 2, look: [1.05, 1.5, 1], weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 6, leanK: 0.7, look: [1, 1.12, 1.05], shade: 0.5, ol: 1.0, weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
 };

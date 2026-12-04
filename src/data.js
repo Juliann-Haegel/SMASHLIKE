@@ -153,7 +153,7 @@ defChar('kael', {
 defChar('tonk', {
   name: 'Tonk', title: 'Le colosse', desc: 'Lent et lourd. Rocher à charger (spécial maintenu = plus loin), roule en boulet en courant, étau qui saisit sous bouclier, plongeon de tout son poids en l\'air.',
   trait: 'Armure', 
-  weight: 152, walk: 4.3, initDash: 8.2, run: 7.5, dashLen: 14, traction: 0.5, squat: 5,
+  weight: 152, walk: 4.3, initDash: 8.2, run: 7.5, dashLen: 14, traction: 0.5, squat: 5, roll: { spd: 10.5, e: 12, tot: 23 },
   air: 4.6, airAdd: 0.26, airFric: 0.06, grav: 0.52, fall: 8.8, jump: 12.8, shorthop: 8.7, djump: 12.4,
   h: 116, w: 60, range: 82, pow: 1.3,
   sk: { hip: [0, 42], sh: [5, 84], headR: 18, headD: 17, armU: 26, armL: 30, legU: 22, legL: 22, th: 14 },
@@ -184,8 +184,8 @@ defChar('tonk', {
   // Rocher : il arrache un bloc et le lance ; spécial maintenu = lancer plus long.
   nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'tear' }),
   // Étau : saisie en fonçant, imparable (bouclier, en l'air), suivie d'un plaquage.
-  sspecial: move('sspecial', 72, [hp(16, 25, zone(34, 52, 28), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 58, bkb: 75, kbg: 50, dir: 'face' } })],
-    { vel: { s: 12, e: 25, vx: 8.5 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),
+  sspecial: move('sspecial', 56, [hp(12, 36, zone(38, 52, 32), 0, 0, 0, 0, { grab: true, cmd: { dmg: 12, ang: 58, bkb: 78, kbg: 52, dir: 'face' } })],
+    { vel: { s: 12, e: 36, vx: 8.4 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),
   uspecial: move('uspecial', 54, [hp(8, 27, zone(0, 62, 54), 11, 75, 70, 60)], { vel: { s: 8, e: 27, vy: -8.6 }, helpless: true, ledgeFrom: 22, once: 'up', pose: 'spin' }),
   dspecial: move('dspecial', 56, [
     hp(20, 24, zone(76, 14, 44), 14, 80, 65, 65, { dir: 'away' }),
@@ -195,7 +195,7 @@ defChar('tonk', {
   quake: move('quake', 36, [
     hp(1, 4, zone(64, 12, 44), 8, 70, 65, 55, { dir: 'away' }),
     hp(1, 4, zone(-64, 12, 44), 8, 70, 65, 55, { dir: 'away' })], { pose: 'slam' }),
-}), 1.22, 1.22, { quake: 1 }, 1.0));
+}), 1.22, 1.22, { quake: 1, sspecial: 1 }, 1.0));
 
 // ---------- VIF : voltigeur — très rapide, coups de pied, enchaînements ----------
 defChar('vif', {

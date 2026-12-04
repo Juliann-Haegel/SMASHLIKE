@@ -69,7 +69,7 @@ if palette:
     full = Image.new('RGB', (1024, 1024)); full.paste(im, (0, 0))
     for i, c in enumerate(palette): full.paste(c, (i * 64, 960, i * 64 + 64, 1024))
     im = full
-buf = io.BytesIO(); im.save(buf, 'JPEG', quality=84, optimize=True)
+buf = io.BytesIO(); im.save(buf, 'JPEG', quality=90, optimize=True)
 entry = {'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'nv': int(len(pos)), 'ni': int(len(idx)),
          'names': names, 'parent': parent, 'bind': [round(float(x), 5) for x in bind.reshape(-1)],
          'pos': b64(qp), 'nrm': b64(qn), 'uv': b64(quv), 'jn': b64(jn.astype(np.uint8)), 'wt': b64(qw), 'idx': b64(idx.astype(np.uint16)),

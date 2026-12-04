@@ -298,9 +298,9 @@ class Game {
         if (f.t >= f.stun) this.setState(f, c.d.shield ? 'shield' : 'shielddrop');
         break;
       case 'roll': {
-        const fw = f.rollFwd, i0 = fw ? 4 : 5, i1 = fw ? 15 : 16, tot = fw ? 30 : 35;
+        const R = f.ch.roll || {}, fw = f.rollFwd, i0 = fw ? 4 : 5, i1 = (R.e ? R.e - 2 : 15) + (fw ? 0 : 1), tot = (R.tot || 30) + (fw ? 0 : 5);
         if (f.t >= i0 && f.t <= i1) f.intang = true;
-        f.vx = f.t >= 3 && f.t <= 20 ? f.rollDir * 8.2 : approach(f.vx, 0, 2);
+        f.vx = f.t >= 3 && f.t <= (R.e || 20) ? f.rollDir * (R.spd || 8.2) : approach(f.vx, 0, 2);
         if (f.t >= tot) { if (fw) f.facing = -f.facing; f.vx = 0; this.setState(f, 'ground'); }
         break;
       }
