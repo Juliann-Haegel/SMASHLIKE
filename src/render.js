@@ -216,9 +216,9 @@ function fighterFx(g, f) {
       else if (kind === 'bird') { if (fr % 2 === 0) addPart({ kind: 'swirl', x, y, life: 12, max: 12, col: '#ffffff', size: rnd(10, 22), rot: rnd(TAU) }); }
       else addPart({ kind: 'sparkle', x, y, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), life: rnd(12, 22), max: 22, col: fr % 2 ? L.accent : '#ffffff', size: rnd(4, 8), rot: rnd(TAU) });
     }
-    if (f.charge > 0 && m.charge !== undefined && f.mt === m.charge && fr % 2 === 0) {      // la charge aspire des étincelles
+    if (f.charge > 0 && m.charge !== undefined && f.mt === m.charge && fr % 5 === 0) {      // la charge aspire des étincelles
       const a = rnd(TAU), d = ch.h * rnd(0.6, 0.9);
-      addPart({ kind: 'spark', x: f.x + Math.cos(a) * d, y: f.y - ch.h * 0.5 + Math.sin(a) * d, vx: -Math.cos(a) * d / 9, vy: -Math.sin(a) * d / 9, life: 9, max: 9, col: fr % 4 ? L.accent : '#ffffff', size: rnd(2, 4) });
+      addPart({ kind: 'spark', x: f.x + Math.cos(a) * d, y: f.y - ch.h * 0.5 + Math.sin(a) * d, vx: -Math.cos(a) * d / 18, vy: -Math.sin(a) * d / 18, life: 9, max: 9, col: fr % 4 ? L.accent : '#ffffff', size: rnd(1.5, 3) });
     }
   }
   if (f.state === 'attack' && f.move && f.move.pull && f.mt >= f.move.pull.s && f.mt <= f.move.pull.e) {   // puits : la matière converge
@@ -236,7 +236,7 @@ function fighterFx(g, f) {
   if (f.store >= 110 && fr % 4 === 0 && f.state !== 'held') addPart({ kind: 'smoke', x: f.x + rnd(-12, 12), y: f.y - ch.h * 1.02, vx: rnd(-0.5, 0.5), vy: rnd(-2.2, -1), life: 20, max: 20, col: L.accent, size: rnd(4, 8) });   // poing prêt : la tête fume
   if (f.state === 'buried' && fr % 6 === 0) addPart({ kind: 'dust', x: f.x + rnd(-20, 20), y: f.y, vx: rnd(-1.5, 1.5), vy: rnd(-1, 0), life: 14, max: 14, col: '#d6d3d1', size: rnd(3, 7) });
   if (f.glide && fr % 3 === 0) addPart({ kind: 'swirl', x: f.x - f.facing * rnd(10, 30), y: f.y - ch.h * 0.5 + rnd(-8, 8), life: 12, max: 12, col: '#ffffff', size: rnd(8, 16), rot: rnd(TAU) });
-  if (f.armor && fr % 3 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 8, max: 8, col: '#fcd34d', size: ch.h * 0.42 });
+  if (f.armor && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
   if (f.slideT > 0 && fr % 2 === 0) addPart({ kind: 'dust', x: f.x + rnd(-8, 8), y: f.y - ch.h * 0.92, vx: rnd(-1, 1), vy: rnd(0.4, 1.4), life: 12, max: 12, col: '#ffffff', size: rnd(3, 6) });
   if (f.state === 'ground' && f.gm === 'run' && fr % 6 === 0 && kind !== 'mage') addPart({ kind: 'dust', x: f.x - f.facing * 14, y: f.y, vx: -f.facing * rnd(0.5, 1.6), vy: rnd(-0.6, 0), life: 14, max: 14, col: '#ffffff', size: rnd(3, 7) });
   if (kind === 'mage' && f.state === 'ground' && f.gm === 'run' && fr % 4 === 0) addPart({ kind: 'sparkle', x: f.x - f.facing * rnd(6, 22), y: f.y - rnd(2, 12), vx: -f.facing * rnd(0.3, 1), vy: rnd(-0.6, 0.2), life: 16, max: 16, col: L.accent, size: rnd(3, 6), rot: rnd(TAU) });

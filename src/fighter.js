@@ -735,8 +735,8 @@ function drawTrails(ctx, f, P, L, zones) {
       const gx = sw.x, gy = -sw.y, r = sw.r;
       const gr = ctx.createRadialGradient(gx, gy, r * 0.1, gx, gy, r * 1.1);
       gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.55, sw.magic ? tint : 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.save(); ctx.globalAlpha *= sw.magic ? 0.7 : 0.45; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, r * 1.1, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.save(); ctx.globalAlpha *= sw.magic ? 0.5 : 0.16; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gx, gy, r * 1.1, 0, TAU); ctx.fill();
+      ctx.globalAlpha = sw.magic ? 0.7 : 0.45; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) { const a = f.mt * 0.7 + i * TAU / 3; ctx.beginPath(); ctx.arc(gx, gy, r * (0.92 - i * 0.14), a, a + 1.5); ctx.stroke(); }
       ctx.restore();
       continue;
@@ -747,17 +747,17 @@ function drawTrails(ctx, f, P, L, zones) {
       const r1 = q1.len + sw.r * 0.55, r0 = q1.len * (sw.limb === 'wpn' ? 0.38 : 0.5), ccw = q1.a > q0.a;
       const gr = ctx.createRadialGradient(q1.px, -q1.py, r0, q1.px, -q1.py, r1);
       gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, tint);
-      ctx.globalAlpha *= 0.95; ctx.fillStyle = gr; ctx.beginPath();
+      ctx.globalAlpha *= 0.6; ctx.fillStyle = gr; ctx.beginPath();
       ctx.arc(q1.px, -q1.py, r1, -q0.a, -q1.a, ccw); ctx.arc(q1.px, -q1.py, r0, -q1.a, -q0.a, !ccw); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(q1.px, -q1.py, r1 - 2, -q0.a, -q1.a, ccw); ctx.stroke();
     } else {                          // estoc : traînée + éclat au bout + traits de vitesse
       const cx = Math.cos(q1.a), sy = Math.sin(q1.a), nx = -sy, ny = cx, r = sw.r;
       const bx = q1.px + cx * q1.len * 0.25, by = q1.py + sy * q1.len * 0.25;
-      ctx.globalAlpha *= 0.82; ctx.fillStyle = tint; ctx.beginPath();
+      ctx.globalAlpha *= 0.5; ctx.fillStyle = tint; ctx.beginPath();
       ctx.moveTo(bx, -by); ctx.lineTo(q1.tx + nx * r * 0.8, -(q1.ty + ny * r * 0.8)); ctx.lineTo(q1.tx + cx * r, -(q1.ty + sy * r)); ctx.lineTo(q1.tx - nx * r * 0.8, -(q1.ty - ny * r * 0.8)); ctx.closePath(); ctx.fill();
       const gr = ctx.createRadialGradient(q1.tx, -q1.ty, 0, q1.tx, -q1.ty, r * 1.1);
       gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.6, tint); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.4); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q1.tx, -q1.ty, r * 1.1, 0, TAU); ctx.fill();
+      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.2); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q1.tx, -q1.ty, r * 0.8, 0, TAU); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
       for (const o of [-0.7, 0.75]) { ctx.beginPath(); ctx.moveTo(bx + nx * r * o, -(by + ny * r * o)); ctx.lineTo(bx + nx * r * o + cx * q1.len * 0.45, -(by + ny * r * o + sy * q1.len * 0.45)); ctx.stroke(); }
     }
@@ -828,7 +828,7 @@ function drawPoseFx(ctx, fx, L) {
   ctx.save(); ctx.translate(fx.x, -fx.y);
   if (fx.type === 'clap') {
     const r = fx.r * (0.35 + 0.9 * easeOut(k));
-    ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 0.75 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
     ctx.fillStyle = L.accent; ctx.beginPath();
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, rr = (i & 1 ? 0.3 : 1) * fx.r * (0.5 + 0.5 * easeOut(k)) * (1 - 0.5 * k); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
     ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, fx.r * 0.3 * (1 - k), 0, TAU); ctx.fill();
@@ -848,7 +848,7 @@ function drawFighter(ctx, f, g, opts) {
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
   if (f.frozen && S === 'hitstun') ctx.translate(rnd(-4, 4), rnd(-3, 3));
-  if (P.glow > 0) ctx.translate(rnd(-1.5, 1.5) * Math.min(1.6, 0.6 + P.glow), 0);
+  if (P.glow > 0) ctx.translate(rnd(-1, 1) * Math.min(1.2, 0.4 + P.glow), 0);
   ctx.scale(f.facing, 1);
   ctx.translate(P.ox, P.oy);
   if (P.rot) { ctx.translate(0, -h * 0.5); ctx.rotate(P.rot); ctx.translate(0, h * 0.5); }
@@ -880,7 +880,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.glow > 0) {
     const r = h * (0.5 + 0.25 * Math.min(1, P.glow)), gr = ctx.createRadialGradient(0, -h * 0.5, r * 0.2, 0, -h * 0.5, r);
     gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.save(); ctx.globalAlpha *= 0.22 + 0.2 * Math.sin(fr * 0.8) + 0.25 * Math.min(1, P.glow); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -h * 0.5, r, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha *= 0.08 + 0.06 * Math.sin(fr * 0.8) + 0.12 * Math.min(1, P.glow); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -h * 0.5, r, 0, TAU); ctx.fill(); ctx.restore();
   }
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
@@ -952,7 +952,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) drawTrails(ctx, f, P, L);
   const m = f.move;
   if (S === 'attack' && m) {
-    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 4; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.85, h * 0.58, 0, 0, TAU); ctx.stroke(); }
+    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     if (m.counter && f.mt >= m.counter[0] && f.mt <= m.counter[1]) {
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.62, fr * 0.2, fr * 0.2 + 4.5); ctx.stroke();
       ctx.globalAlpha = 0.5; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.52, -fr * 0.3, -fr * 0.3 + 3.5); ctx.stroke();
