@@ -147,11 +147,13 @@ defChar('tonk', {
   jab: move('jab', 24, [hp(5, 7, thrust('hand', 0, 24, 68, 22), 5.5, 361, 30, 25)], { next: 'jab2', nextFrom: 12 }),
   jab2: move('jab2', 34, [hp(7, 9, thrust('handB', 5, 24, 76, 24), 7.5, 361, 55, 70)]),
   ftilt: move('ftilt', 35, [hp(9, 12, arc('hand', 70, -20, 76, 26), 13, 46, 40, 90)]),
-  utilt: move('utilt', 38, [hp(9, 14, arc('hand', 15, 155, 80, 26), 10, 85, 50, 75)]),
+  // Claque au-dessus de la tête : les deux mains se rejoignent en l'air.
+  utilt: move('utilt', 38, [hp(9, 13, zone(6, 138, 38), 10, 86, 50, 75), hp(7, 9, zone(30, 98, 24), 7, 92, 45, 55)], { pose: 'clapUp' }),
   dtilt: move('dtilt', 26, [hp(7, 9, thrust('foot', -6, 26, 80, 22, { py: 20 }), 10, 70, 40, 50)], { pose: 'crouch' }),
   // Boulet : il se met en boule et roule sur l'adversaire.
   dash: move('dash', 46, [hp(6, 15, zone(0, 44, 46), 12, 78, 70, 55), hp(16, 26, zone(0, 44, 42), 8, 70, 50, 45)], { vel: { s: 1, e: 26, vx: 7.6 }, pose: 'ball' }),
-  fsmash: move('fsmash', 58, [hp(18, 21, arc('hand', 150, -12, 86, 32), 21, 48, 30, 96)], { charge: 8, armor: [15, 21] }),
+  // Coup de tonnerre : il écarte les bras et claque des mains, l'onde de choc porte un peu plus loin.
+  fsmash: move('fsmash', 58, [hp(18, 21, zone(66, 74, 38), 21, 48, 30, 96), hp(19, 23, zone(110, 74, 26), 14, 48, 30, 80)], { charge: 8, armor: [15, 21], pose: 'clap' }),
   usmash: move('usmash', 52, [hp(14, 19, arc('hand', 25, 150, 90, 32), 18, 88, 30, 94)], { charge: 7 }),
   dsmash: move('dsmash', 58, [
     hp(18, 21, zone(74, 14, 40), 17, 30, 40, 84, { dir: 'away' }),
@@ -164,7 +166,7 @@ defChar('tonk', {
   uair: move('uair', 40, [hp(7, 12, arc('hand', 25, 155, 88, 28), 12, 92, 30, 85)], { air: true, landLag: 10, ac: [4, 28] }),
   dair: move('dair', 52, [hp(12, 28, zone(0, 22, 48), 15, 52, 40, 88, { dir: 'away' })], { air: true, landLag: 17, ac: [5, 44], pose: 'plunge', vel: { s: 12, e: 28, vy: 10.5 } }),
   // Rocher : il arrache un bloc et le lance ; spécial maintenu = lancer plus long.
-  nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'cast' }),
+  nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'tear' }),
   // Étau : saisie en fonçant, imparable (bouclier, en l'air), suivie d'un plaquage.
   sspecial: move('sspecial', 72, [hp(16, 25, zone(34, 52, 28), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 58, bkb: 75, kbg: 50, dir: 'face' } })],
     { vel: { s: 12, e: 25, vx: 8.5 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),

@@ -175,11 +175,13 @@ defChar('tonk', {
   jab: move('jab', 24, [hp(5, 7, thrust('hand', 0, 24, 68, 22), 5.5, 361, 30, 25)], { next: 'jab2', nextFrom: 12 }),
   jab2: move('jab2', 34, [hp(7, 9, thrust('handB', 5, 24, 76, 24), 7.5, 361, 55, 70)]),
   ftilt: move('ftilt', 35, [hp(9, 12, arc('hand', 70, -20, 76, 26), 13, 46, 40, 90)]),
-  utilt: move('utilt', 38, [hp(9, 14, arc('hand', 15, 155, 80, 26), 10, 85, 50, 75)]),
+  // Claque au-dessus de la tête : les deux mains se rejoignent en l'air.
+  utilt: move('utilt', 38, [hp(9, 13, zone(6, 138, 38), 10, 86, 50, 75), hp(7, 9, zone(30, 98, 24), 7, 92, 45, 55)], { pose: 'clapUp' }),
   dtilt: move('dtilt', 26, [hp(7, 9, thrust('foot', -6, 26, 80, 22, { py: 20 }), 10, 70, 40, 50)], { pose: 'crouch' }),
   // Boulet : il se met en boule et roule sur l'adversaire.
   dash: move('dash', 46, [hp(6, 15, zone(0, 44, 46), 12, 78, 70, 55), hp(16, 26, zone(0, 44, 42), 8, 70, 50, 45)], { vel: { s: 1, e: 26, vx: 7.6 }, pose: 'ball' }),
-  fsmash: move('fsmash', 58, [hp(18, 21, arc('hand', 150, -12, 86, 32), 21, 48, 30, 96)], { charge: 8, armor: [15, 21] }),
+  // Coup de tonnerre : il écarte les bras et claque des mains, l'onde de choc porte un peu plus loin.
+  fsmash: move('fsmash', 58, [hp(18, 21, zone(66, 74, 38), 21, 48, 30, 96), hp(19, 23, zone(110, 74, 26), 14, 48, 30, 80)], { charge: 8, armor: [15, 21], pose: 'clap' }),
   usmash: move('usmash', 52, [hp(14, 19, arc('hand', 25, 150, 90, 32), 18, 88, 30, 94)], { charge: 7 }),
   dsmash: move('dsmash', 58, [
     hp(18, 21, zone(74, 14, 40), 17, 30, 40, 84, { dir: 'away' }),
@@ -192,7 +194,7 @@ defChar('tonk', {
   uair: move('uair', 40, [hp(7, 12, arc('hand', 25, 155, 88, 28), 12, 92, 30, 85)], { air: true, landLag: 10, ac: [4, 28] }),
   dair: move('dair', 52, [hp(12, 28, zone(0, 22, 48), 15, 52, 40, 88, { dir: 'away' })], { air: true, landLag: 17, ac: [5, 44], pose: 'plunge', vel: { s: 12, e: 28, vy: 10.5 } }),
   // Rocher : il arrache un bloc et le lance ; spécial maintenu = lancer plus long.
-  nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'cast' }),
+  nspecial: move('nspecial', 62, [], { proj: { at: 30, x: 34, y: 104, vx: 5.4, vy: -5.0, grav: 0.4, r: 25, life: 130, dmg: 13, ang: 46, bkb: 48, kbg: 64, kind: 'rock' }, charge: 22, chargeMax: 45, projCharge: 1.15, armor: [10, 30], pose: 'tear' }),
   // Étau : saisie en fonçant, imparable (bouclier, en l'air), suivie d'un plaquage.
   sspecial: move('sspecial', 72, [hp(16, 25, zone(34, 52, 28), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 58, bkb: 75, kbg: 50, dir: 'face' } })],
     { vel: { s: 12, e: 25, vx: 8.5 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),
@@ -2636,7 +2638,7 @@ function drawProj(ctx, p, g) {
     ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-p.r - 8, 0, p.r * 1.4, -0.8, 0.8); ctx.stroke();
   } else if (p.kind === 'rock') {
     ctx.rotate(p.t * 0.16); const r = p.r;
-    ctx.fillStyle = '#8b8378'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.fillStyle = '#b98a2f'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
     [[1, 0.1], [0.6, 0.8], [-0.2, 1], [-0.95, 0.45], [-0.85, -0.5], [-0.1, -1], [0.75, -0.7]].forEach((q, i) => (i ? ctx.lineTo(q[0] * r, q[1] * r) : ctx.moveTo(q[0] * r, q[1] * r))); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(-0.1 * r, -1 * r); ctx.lineTo(0.75 * r, -0.7 * r); ctx.lineTo(0.2 * r, -0.2 * r); ctx.lineTo(-0.5 * r, -0.4 * r); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-0.5 * r, 0.1 * r); ctx.lineTo(0, 0.3 * r); ctx.lineTo(0.3 * r, 0.05 * r); ctx.stroke();
@@ -2942,7 +2944,9 @@ function computePose(f, fr) {
         P.hF = { x: w * 0.52, y: P.hy + T * 0.42 + b }; P.hB = { x: -w * 0.3, y: P.hy + T * 0.36 + b }; P.wA = (34 + b * 2.5) * D2R; break;
       case 'brute':
         P.hy = H * 0.93 + b * 1.6; P.lean = 0.2; P.twist = 0.35; P.fF = { x: w * 0.42, y: 0 }; P.fB = { x: -w * 0.4, y: 0 };
-        P.hF = { x: w * 0.6, y: P.hy + T * 0.24 + b * 1.6 }; P.hB = { x: -w * 0.02, y: P.hy + T * 0.16 + b * 1.6 }; P.head = -0.05; break;
+        P.hF = { x: w * 0.6, y: P.hy + T * 0.24 + b * 1.6 }; P.hB = { x: -w * 0.02, y: P.hy + T * 0.16 + b * 1.6 }; P.head = -0.05;
+        if (f.ch.look.kind === 'brute') { P.lean = 0.13; P.hF = { x: w * 0.62, y: P.hy + T * 0.02 + b * 2 }; P.hB = { x: -w * 0.2, y: P.hy - T * 0.04 + b * 2 }; P.zF = w * 0.5; P.zB = -w * 0.5; P.zK = 1; }
+        break;
       case 'scarf':
         P.hy = H * 0.84 + hp * 3.5; P.lean = 0.24; P.twist = 0.5; P.fF = { x: w * 0.52, y: 0 }; P.fB = { x: -w * 0.5, y: 0 };
         P.hF = { x: w * 0.6, y: P.hy + T * 0.6 }; P.hB = { x: -w * 0.42, y: P.hy + T * 0.44 }; break;
@@ -3157,6 +3161,7 @@ function attackPose(P, f, U) {
   const dp = Math.max(0, d), dn = Math.min(0, d), heavy = /smash|special|counter/.test(m.name);
   P.face = heavy && t >= s0 - 2 && t <= e1 + 5 ? 'shout' : 'atk';
   let own = false;                           // la pose gère déjà tout le corps
+  const golem = ch.look.kind === 'brute';
   switch (m.pose) {
     case 'spin': {
       own = true;
@@ -3166,8 +3171,61 @@ function attackPose(P, f, U) {
       if (t < s0) { const k = easeIn(u); P.hF = lerp2({ x: w * 0.2, y: H + T * 0.5 }, P.hF, k); P.hB = lerp2({ x: -w * 0.1, y: H + T * 0.45 }, P.hB, k); P.hy -= H * 0.08 * Math.sin(u * Math.PI); }
       else if (t > e1) { const k = easeIO((t - e1) / Math.max(1, m.total - e1)); P.hF = lerp2(P.hF, { x: w * 0.4, y: H + T * 0.4 }, k); P.hB = lerp2(P.hB, { x: -w * 0.3, y: H + T * 0.35 }, k); }
       if (flipSpin) P.rot = span * TAU;
-      else { const c = Math.cos(span * TAU * Math.max(1, Math.round((e1 - s0) / 9))); P.sx = (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)); P.twist = 0; }
+      else if (golem && View.g3d) {          // le golem pivote vraiment sur lui-même, bras tendus
+        const turns = Math.max(1, Math.round((e1 - s0) / 9));
+        P.yaw = t < s0 ? -0.8 * easeOut(u) : t <= e1 ? lerp(-0.8, TAU * turns, span) : 0;
+        P.spinK = t < s0 ? easeIn(u) : t <= e1 ? 1 : 1 - easeIO((t - e1) / Math.max(1, m.total - e1));
+        P.lean = 0.04; P.twist = 0;
+      } else { const c = Math.cos(span * TAU * Math.max(1, Math.round((e1 - s0) / 9))); P.sx = (c < 0 ? -1 : 1) * Math.max(0.28, Math.abs(c)); P.twist = 0; }
       if (kind === 'mage' || kind === 'bird') P.magic = 1.4;
+      break;
+    }
+    case 'clapUp': {                         // claque au-dessus de la tête
+      own = true;
+      const wk = easeOut(Math.min(1, u / 0.55)), k = t < s0 ? easeIn(clamp((u - 0.55) / 0.45, 0, 1)) : 1, back = t > e1 ? easeIO((t - e1) / Math.max(1, m.total - e1)) : 0;
+      const r0 = P.hF, r1 = P.hB, sp = w * 1.0 * wk * (1 - k), y = lerp(lerp(r0.y, P.hy + T * 0.1, wk), 138, k), x = lerp(sk.sh[0] + 4, 6, k);
+      P.hy += -H * 0.1 * wk * (1 - k) + 4 * k * (1 - back); P.sy = 1 + 0.05 * k * (1 - back); P.lean = 0.08 - 0.1 * k * (1 - back);
+      P.yaw = -0.75 * wk * (1 - k); const th = 1.05 + P.yaw, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      P.hF = lerp2({ x: x + 3 - lx, y }, r0, back); P.hB = lerp2({ x: x - 3 + lx, y }, r1, back);
+      P.zF = lz + 4; P.zB = -lz - 4; P.zK = t < s0 ? wk : 1 - back; P.st.hF = P.st.hB = k > 0.5 && !back;
+      if (t >= s0 && t < s0 + 8) P.fx = { type: 'clap', x: 6, y: 140, k: (t - s0) / 8, r: 40 };
+      break;
+    }
+    case 'clap': {                           // coup de tonnerre : bras grands ouverts puis claque devant lui
+      own = true;
+      const wk = easeOut(Math.min(1, u / 0.42)), k = t < s0 ? easeIn(clamp((u - 0.72) / 0.28, 0, 1)) : 1, back = t > e1 + 6 ? easeIO((t - e1 - 6) / Math.max(1, m.total - e1 - 6)) : 0;
+      const r0 = P.hF, r1 = P.hB, open = wk * (1 - k), live = 1 - back, tr = charging ? Math.sin(U.fr * 1.9) * 1.5 : 0;
+      P.lean = 0.2 - 0.34 * open + 0.3 * k * live; P.hx += w * (-0.14 * open + 0.3 * k * live); P.hy *= 1 - 0.07 * k * live;
+      if (!air) { P.fF = { x: w * (0.45 + 0.32 * k * live), y: 0 }; P.fB = { x: -w * 0.46, y: 0 }; }
+      const x = lerp(lerp(r0.x, P.hx + w * 0.1, wk), 66, k), y = lerp(lerp(r0.y, P.hy + T * 0.82, wk), 74, k) + tr, sp = w * 1.2 * open;
+      P.yaw = -0.85 * open; const th = 1.05 + P.yaw, lx = Math.cos(th) * sp, lz = Math.sin(th) * sp;
+      P.hF = lerp2({ x: x + 2 - lx, y }, r0, back); P.hB = lerp2({ x: x - 2 + lx, y }, r1, back);
+      P.zF = lz + 5; P.zB = -lz - 5; P.zK = t < s0 ? wk : live; P.st.hF = P.st.hB = k > 0.5 && !back;
+      if (t >= s0 && t < s0 + 10) P.fx = { type: 'clap', x: 68, y: 74, k: (t - s0) / 10, r: 46, wave: 1 };
+      break;
+    }
+    case 'tear': {                           // il s'arrache un bloc de l'épaule, le hisse à deux mains et le lance
+      own = true;
+      const s1 = m.charge || 22, sx0 = P.hx + Math.sin(P.lean) * T + sk.sh[0] + w * 0.04, sy0 = P.hy + Math.cos(P.lean) * T - 1, top = { x: -12, y: sk.sh[1] + arm * 0.86 }, rel = { x: m.proj.x, y: m.proj.y };
+      const a = easeOut(clamp(t / 8, 0, 1)), b = clamp((t - 8) / 5, 0, 1), c = easeIO(clamp((t - 13) / Math.max(1, s1 - 13), 0, 1)), thr = easeIn(clamp((t - s1) / Math.max(1, s0 - s1), 0, 1));
+      const r0 = P.hF, r1 = P.hB, brace = { x: w * 0.5, y: P.hy + T * 0.15 };
+      if (t < 8) { P.hB = lerp2(r1, { x: sx0, y: sy0 }, a); P.hF = lerp2(r0, brace, a); P.zB = w * 0.28; P.zK = a; P.lean += 0.06 * a; }
+      else if (t < s0) {
+        const tr = charging ? Math.sin(U.fr * 1.9) * 1.4 : 0;
+        let pos = lerp2({ x: sx0 - 5 * b, y: sy0 + 5 * b }, top, c); if (thr > 0) pos = { x: lerp(top.x, rel.x, thr), y: lerp(top.y, rel.y, thr) + Math.sin(thr * Math.PI) * 10 }; pos.y += tr;
+        P.hB = { x: pos.x - 7, y: pos.y - 9 }; P.hF = lerp2(brace, { x: pos.x + 9, y: pos.y - 9 }, c); P.st.hF = P.st.hB = c > 0.6;
+        P.zB = lerp(w * 0.28, -w * 0.12, c); P.zF = w * 0.14; P.zK = 1;
+        P.rock = { x: pos.x, y: pos.y, z: lerp(w * 0.3, 0, c), rot: -1.3 * c - 1.6 * thr, s: 1 + 0.75 * c };
+        P.lean = 0.2 - 0.14 * Math.sin(b * Math.PI) * (1 - c) - 0.34 * c * (1 - thr) + 0.34 * thr; P.hx += w * (-0.1 * c * (1 - thr) + 0.2 * thr); if (t < 13) P.ox = Math.sin(t * 2.6) * 1.6;
+        if (!air) { P.fF = { x: w * (0.44 + 0.25 * thr), y: 0 }; P.fB = { x: -w * 0.46, y: 0 }; }
+        if (t > 8 && t < 20) P.fx = { type: 'chips', x: sx0, y: sy0, k: (t - 8) / 12 };
+      } else {
+        const k = easeIO(clamp((t - s0) / Math.max(1, m.total - s0 - 4), 0, 1));
+        P.hF = lerp2({ x: w * 0.95, y: P.hy + T * 0.45 }, r0, k); P.hB = lerp2({ x: w * 0.7, y: P.hy + T * 0.3 }, r1, k); P.lean = lerp(0.54, 0.2, k); P.hx += w * 0.2 * (1 - k);
+        P.zF = w * 0.14; P.zB = -w * 0.12; P.zK = 1 - k;
+        if (!air) P.fF = { x: w * (0.44 + 0.25 * (1 - k)), y: 0 };
+        P.rock = { gone: 1, grow: easeOut(clamp((t - s0 - 12) / 16, 0, 1)) };
+      }
       break;
     }
     case 'flip': P.rot = -span * TAU; P.hF = { x: w * 0.35, y: P.hy + T * 0.6 }; P.hB = { x: -w * 0.4, y: P.hy + T * 0.5 }; if (t < s0 && !air) P.hy -= H * 0.14 * wind; own = true; break;
@@ -3281,7 +3339,7 @@ function attackPose(P, f, U) {
     const s = (L === 'handB' ? -1 : 1) * (cx < -0.3 ? -1 : 1);
     P.hx += w * (0.2 * dp + 0.12 * dn) * cx * g;
     P.lean += (0.3 * dp + 0.2 * dn) * cx;
-    P.twist = clamp(0.3 + s * 0.75 * d, -0.7, 1);
+    P.twist = clamp(0.3 + s * 0.75 * d, -0.7, 1); if (golem) P.yaw = 0.38 * d * s;
     P.head = -0.1 * dn + 0.25 * Math.max(0, cy) * dp;
     if (cy > 0.6) { P.sy *= 1 + 0.07 * dp; if (!air) P.hy += 3 * dp; P.lean -= 0.14 * dp; }
     if (cy < -0.6 && air) P.lean += 0.25 * dp;
@@ -3539,6 +3597,23 @@ function drawEmote(ctx, kind, x, y, fr) {
   ctx.restore();
 }
 
+// Effets propres à une pose : éclat d'un claquement de mains, éclats de pierre arrachés.
+function drawPoseFx(ctx, fx, L) {
+  const k = clamp(fx.k, 0, 1);
+  ctx.save(); ctx.translate(fx.x, -fx.y);
+  if (fx.type === 'clap') {
+    const r = fx.r * (0.35 + 0.9 * easeOut(k));
+    ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.fillStyle = L.accent; ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.2, rr = (i & 1 ? 0.3 : 1) * fx.r * (0.5 + 0.5 * easeOut(k)) * (1 - 0.5 * k); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, fx.r * 0.3 * (1 - k), 0, TAU); ctx.fill();
+    if (fx.wave) { ctx.lineWidth = 6 * (1 - k) + 1; ctx.strokeStyle = '#fff'; for (let i = 0; i < 2; i++) { const d = fx.r * (0.6 + 1.3 * easeOut(k)) - i * 14; ctx.beginPath(); ctx.arc(d - fx.r * 0.9, 0, fx.r * 0.9, -0.75, 0.75); ctx.stroke(); } }
+  } else if (fx.type === 'chips' && k > 0) {
+    ctx.globalAlpha = 1 - k * k; ctx.fillStyle = '#e8c46a'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.75, v = 26 + (i * 37 % 17), x = Math.cos(a) * v * k, y = Math.sin(a) * v * k + 46 * k * k, sz = 2.5 + (i * 13 % 4); ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.lineTo(x, y - sz); ctx.lineTo(x + sz, y + sz * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
 function drawFighter(ctx, f, g, opts) {
   if (f.state === 'dead' || f.hidden) return;
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
@@ -3661,6 +3736,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) { ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.facing, 1); drawTrails(ctx, f, P, L, true); ctx.restore(); }   // zones : hors de la rotation du corps, là où elles frappent vraiment
 
   // --- flash blanc à l'impact
+  if (P.fx) drawPoseFx(ctx, P.fx, L);
   if (f.flash > 0 && !use3) {
     ctx.save(); ctx.globalAlpha = f.flash / 8 * 0.5; ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(f.x, f.y - h * 0.5, w * 0.75, h * 0.55, 0, 0, TAU); ctx.fill(); ctx.restore();
@@ -4548,6 +4624,9 @@ function g3model(kind) {
   const qp = new Uint16Array(raw(src.pos).buffer), qn = new Int8Array(raw(src.nrm).buffer), quv = new Uint16Array(raw(src.uv).buffer), qw = raw(src.wt);
   m.pos = new Float32Array(m.nv * 3); m.nrm = new Float32Array(m.nv * 3); m.jn = raw(src.jn); m.wt = new Float32Array(m.nv * 4); m.out = new Float32Array(m.nv * 6);
   for (let i = 0; i < m.nv * 3; i++) { const a = i % 3; m.pos[i] = src.lo[a] + qp[i] / 65535 * (src.hi[a] - src.lo[a]); m.nrm[i] = qn[i] / 127; }
+  m.cent = src.names.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < m.nv; i++) { const c = m.cent[m.jn[i * 4]]; c[0] += m.pos[i * 3]; c[1] += m.pos[i * 3 + 1]; c[2] += m.pos[i * 3 + 2]; c[3]++; }
+  m.cent = m.cent.map(c => (c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : [0, 0, 0]));
   for (let i = 0; i < m.nv; i++) { const s = (qw[i * 4] + qw[i * 4 + 1] + qw[i * 4 + 2] + qw[i * 4 + 3]) || 1; for (let k = 0; k < 4; k++) m.wt[i * 4 + k] = qw[i * 4 + k] / s; }
   const uv = new Float32Array(m.nv * 2); for (let i = 0; i < uv.length; i++) uv[i] = quv[i] / 65535;
   m.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.out, gl.DYNAMIC_DRAW);
@@ -4600,7 +4679,8 @@ const m3v = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[
 // Pose un modèle humanoïde (os nommés façon Mixamo) sur le squelette 2D du jeu : chaque os part de l'articulation du jeu,
 // pointe vers la suivante et s'étire le long de son axe pour tomber juste. Le bras/la jambe « Right » du modèle est côté caméra.
 function g3rigPose(c, m, o) {
-  const { P, sk, th, hip, sh, aF, aB, lF, lB } = c, s = o.scale, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
+  const { P, sk, th, hip, sh, aF, aB, lF, lB } = c, s = o.scale, yaw = o.yaw + (P.yaw || 0), cy = Math.cos(yaw), sy = Math.sin(yaw), K = P.spinK || 0, zK = P.zK === undefined ? 1 : P.zK;
+  const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const RY = [cy, 0, sy, 0, 1, 0, -sy, 0, cy], B = n => { const i = m.id[n] * 3; return [m.bind[i], m.bind[i + 1], m.bind[i + 2]]; };
   const set = {};
   // L = R · Ryaw · (étirement k le long de d, en repère modèle) · s ; le pivot (repère modèle) arrive sur la cible (repère jeu)
@@ -4616,24 +4696,36 @@ function g3rigPose(c, m, o) {
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
   { const a = -c.ha, R = [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]; set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   const bone = (name, next, from, to, kmin) => {
     const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));
     set[name] = mk(R, dm, Math.max(kmin || 0.3, tlen / (s * len)), b0, from); return R;
   };
   const zOf = (n, k) => m3v(RY, vsub(B(n), bH))[2] * s * (k || 1);
-  for (const [side, A, G, flat, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
+  for (const [side, A, G, flat0, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
     // bras : épaule fixée au tronc, coude et poing là où le jeu les place
     const pS = ap(MT, B(side + 'Arm')), el = [A.j.x, A.j.y, zOf(side + 'ForeArm', o.armZ)], fist = [A.e.x, A.e.y, zOf(side + 'Hand', o.armZ)];
+    const zh = side === 'Left' ? P.zB : P.zF;
+    if (zh !== undefined) { fist[2] = lerp(fist[2], zh, zK); el[2] = lerp(el[2], (pS[2] + zh) * 0.5, zK); }
+    if (K > 0) { const dr = side === 'Left' ? 1 : -1, R = (sk.armU + sk.armL) * 1.05, f3 = [pS[0] + dr * cy * R, pS[1] - R * 0.08, pS[2] - dr * sy * R]; const e3 = mix(pS, f3, 0.5); fist[0] = lerp(fist[0], f3[0], K); fist[1] = lerp(fist[1], f3[1], K); fist[2] = lerp(fist[2], f3[2], K); el[0] = lerp(el[0], e3[0], K); el[1] = lerp(el[1], e3[1], K); el[2] = lerp(el[2], e3[2], K); }
     const fd = vnorm(vsub(fist, el)), wr = vadd(fist, fd, -Math.min(o.fist * s, vlen(vsub(fist, el)) * 0.6));
     bone(side + 'Arm', side + 'ForeArm', pS, el);
     const Rf = bone(side + 'ForeArm', side + 'Hand', el, wr);
     set[side + 'Hand'] = mk(Rf, null, 1, B(side + 'Hand'), wr);
     // jambes : hanche fixée au tronc, genou du jeu, cheville posée pour que la semelle touche le sol
     const pH = ap(MT, B(side + 'UpLeg')), ankY = footY + s * B(side + 'Foot')[1] * o.foot, kn = [G.j.x, Math.max(G.j.y, ankY + 4), zOf(side + 'Leg', o.legZ)], an = [G.e.x, ankY, zOf(side + 'Foot', o.legZ)];
+    if (K > 0) { const k3 = ap(MR, B(side + 'Leg')), a3 = ap(MR, B(side + 'Foot')); for (let i = 0; i < 3; i++) { kn[i] = lerp(kn[i], k3[i], K); an[i] = lerp(an[i], a3[i], K); } }
     bone(side + 'UpLeg', side + 'Leg', pH, kn);
     const Rl = bone(side + 'Leg', side + 'Foot', kn, an);
+    const flat = flat0 && K < 0.5;
     set[side + 'Foot'] = mk(flat ? null : Rl, null, 1, vmul(B(side + 'Foot'), 1), an);
     if (flat) { const M = set[side + 'Foot'], k = o.foot; M.L = M.L.map((x, i) => (i % 3 === 1 ? x * k : x)); const p = m3v(M.L, B(side + 'Foot')); M.t = [an[0] - p[0], an[1] - p[1], an[2] - p[2]]; }
+  }
+  // bloc d'épaule arraché (lancer de rocher) : il suit la main, disparaît au lancer puis repousse
+  if (P.rock && m.id['Shoulder.R'] !== undefined) {
+    const cen = m.cent[m.id['Shoulder.R']], rk = P.rock, place = (L, tg) => { const p = m3v(L, cen); return { L, t: [tg[0] - p[0], tg[1] - p[1], tg[2] - p[2]] }; };
+    if (rk.gone) set['Shoulder.R'] = place(set.RightArm.L.map(x => x * rk.grow), ap(set.RightArm, cen));
+    else { const a = rk.rot, R = [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]; set['Shoulder.R'] = place(m3mul(R, RY).map(x => x * s * rk.s), [rk.x, rk.y, rk.z]); }
   }
   // les os non pilotés (doigts, orteils…) suivent leur parent
   const mats = m.mats;

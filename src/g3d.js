@@ -253,6 +253,9 @@ function g3model(kind) {
   const qp = new Uint16Array(raw(src.pos).buffer), qn = new Int8Array(raw(src.nrm).buffer), quv = new Uint16Array(raw(src.uv).buffer), qw = raw(src.wt);
   m.pos = new Float32Array(m.nv * 3); m.nrm = new Float32Array(m.nv * 3); m.jn = raw(src.jn); m.wt = new Float32Array(m.nv * 4); m.out = new Float32Array(m.nv * 6);
   for (let i = 0; i < m.nv * 3; i++) { const a = i % 3; m.pos[i] = src.lo[a] + qp[i] / 65535 * (src.hi[a] - src.lo[a]); m.nrm[i] = qn[i] / 127; }
+  m.cent = src.names.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < m.nv; i++) { const c = m.cent[m.jn[i * 4]]; c[0] += m.pos[i * 3]; c[1] += m.pos[i * 3 + 1]; c[2] += m.pos[i * 3 + 2]; c[3]++; }
+  m.cent = m.cent.map(c => (c[3] ? [c[0] / c[3], c[1] / c[3], c[2] / c[3]] : [0, 0, 0]));
   for (let i = 0; i < m.nv; i++) { const s = (qw[i * 4] + qw[i * 4 + 1] + qw[i * 4 + 2] + qw[i * 4 + 3]) || 1; for (let k = 0; k < 4; k++) m.wt[i * 4 + k] = qw[i * 4 + k] / s; }
   const uv = new Float32Array(m.nv * 2); for (let i = 0; i < uv.length; i++) uv[i] = quv[i] / 65535;
   m.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.out, gl.DYNAMIC_DRAW);
@@ -305,7 +308,8 @@ const m3v = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[
 // Pose un modèle humanoïde (os nommés façon Mixamo) sur le squelette 2D du jeu : chaque os part de l'articulation du jeu,
 // pointe vers la suivante et s'étire le long de son axe pour tomber juste. Le bras/la jambe « Right » du modèle est côté caméra.
 function g3rigPose(c, m, o) {
-  const { P, sk, th, hip, sh, aF, aB, lF, lB } = c, s = o.scale, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
+  const { P, sk, th, hip, sh, aF, aB, lF, lB } = c, s = o.scale, yaw = o.yaw + (P.yaw || 0), cy = Math.cos(yaw), sy = Math.sin(yaw), K = P.spinK || 0, zK = P.zK === undefined ? 1 : P.zK;
+  const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const RY = [cy, 0, sy, 0, 1, 0, -sy, 0, cy], B = n => { const i = m.id[n] * 3; return [m.bind[i], m.bind[i + 1], m.bind[i + 2]]; };
   const set = {};
   // L = R · Ryaw · (étirement k le long de d, en repère modèle) · s ; le pivot (repère modèle) arrive sur la cible (repère jeu)
@@ -321,24 +325,36 @@ function g3rigPose(c, m, o) {
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
   { const a = -c.ha, R = [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]; set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   const bone = (name, next, from, to, kmin) => {
     const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));
     set[name] = mk(R, dm, Math.max(kmin || 0.3, tlen / (s * len)), b0, from); return R;
   };
   const zOf = (n, k) => m3v(RY, vsub(B(n), bH))[2] * s * (k || 1);
-  for (const [side, A, G, flat, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
+  for (const [side, A, G, flat0, footY] of [['Left', aB, lB, c.flatB, P.fB.y], ['Right', aF, lF, c.flatF, P.fF.y]]) {
     // bras : épaule fixée au tronc, coude et poing là où le jeu les place
     const pS = ap(MT, B(side + 'Arm')), el = [A.j.x, A.j.y, zOf(side + 'ForeArm', o.armZ)], fist = [A.e.x, A.e.y, zOf(side + 'Hand', o.armZ)];
+    const zh = side === 'Left' ? P.zB : P.zF;
+    if (zh !== undefined) { fist[2] = lerp(fist[2], zh, zK); el[2] = lerp(el[2], (pS[2] + zh) * 0.5, zK); }
+    if (K > 0) { const dr = side === 'Left' ? 1 : -1, R = (sk.armU + sk.armL) * 1.05, f3 = [pS[0] + dr * cy * R, pS[1] - R * 0.08, pS[2] - dr * sy * R]; const e3 = mix(pS, f3, 0.5); fist[0] = lerp(fist[0], f3[0], K); fist[1] = lerp(fist[1], f3[1], K); fist[2] = lerp(fist[2], f3[2], K); el[0] = lerp(el[0], e3[0], K); el[1] = lerp(el[1], e3[1], K); el[2] = lerp(el[2], e3[2], K); }
     const fd = vnorm(vsub(fist, el)), wr = vadd(fist, fd, -Math.min(o.fist * s, vlen(vsub(fist, el)) * 0.6));
     bone(side + 'Arm', side + 'ForeArm', pS, el);
     const Rf = bone(side + 'ForeArm', side + 'Hand', el, wr);
     set[side + 'Hand'] = mk(Rf, null, 1, B(side + 'Hand'), wr);
     // jambes : hanche fixée au tronc, genou du jeu, cheville posée pour que la semelle touche le sol
     const pH = ap(MT, B(side + 'UpLeg')), ankY = footY + s * B(side + 'Foot')[1] * o.foot, kn = [G.j.x, Math.max(G.j.y, ankY + 4), zOf(side + 'Leg', o.legZ)], an = [G.e.x, ankY, zOf(side + 'Foot', o.legZ)];
+    if (K > 0) { const k3 = ap(MR, B(side + 'Leg')), a3 = ap(MR, B(side + 'Foot')); for (let i = 0; i < 3; i++) { kn[i] = lerp(kn[i], k3[i], K); an[i] = lerp(an[i], a3[i], K); } }
     bone(side + 'UpLeg', side + 'Leg', pH, kn);
     const Rl = bone(side + 'Leg', side + 'Foot', kn, an);
+    const flat = flat0 && K < 0.5;
     set[side + 'Foot'] = mk(flat ? null : Rl, null, 1, vmul(B(side + 'Foot'), 1), an);
     if (flat) { const M = set[side + 'Foot'], k = o.foot; M.L = M.L.map((x, i) => (i % 3 === 1 ? x * k : x)); const p = m3v(M.L, B(side + 'Foot')); M.t = [an[0] - p[0], an[1] - p[1], an[2] - p[2]]; }
+  }
+  // bloc d'épaule arraché (lancer de rocher) : il suit la main, disparaît au lancer puis repousse
+  if (P.rock && m.id['Shoulder.R'] !== undefined) {
+    const cen = m.cent[m.id['Shoulder.R']], rk = P.rock, place = (L, tg) => { const p = m3v(L, cen); return { L, t: [tg[0] - p[0], tg[1] - p[1], tg[2] - p[2]] }; };
+    if (rk.gone) set['Shoulder.R'] = place(set.RightArm.L.map(x => x * rk.grow), ap(set.RightArm, cen));
+    else { const a = rk.rot, R = [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]; set['Shoulder.R'] = place(m3mul(R, RY).map(x => x * s * rk.s), [rk.x, rk.y, rk.z]); }
   }
   // les os non pilotés (doigts, orteils…) suivent leur parent
   const mats = m.mats;

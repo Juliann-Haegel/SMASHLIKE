@@ -555,7 +555,7 @@ function drawProj(ctx, p, g) {
     ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-p.r - 8, 0, p.r * 1.4, -0.8, 0.8); ctx.stroke();
   } else if (p.kind === 'rock') {
     ctx.rotate(p.t * 0.16); const r = p.r;
-    ctx.fillStyle = '#8b8378'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.fillStyle = '#b98a2f'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();
     [[1, 0.1], [0.6, 0.8], [-0.2, 1], [-0.95, 0.45], [-0.85, -0.5], [-0.1, -1], [0.75, -0.7]].forEach((q, i) => (i ? ctx.lineTo(q[0] * r, q[1] * r) : ctx.moveTo(q[0] * r, q[1] * r))); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(-0.1 * r, -1 * r); ctx.lineTo(0.75 * r, -0.7 * r); ctx.lineTo(0.2 * r, -0.2 * r); ctx.lineTo(-0.5 * r, -0.4 * r); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-0.5 * r, 0.1 * r); ctx.lineTo(0, 0.3 * r); ctx.lineTo(0.3 * r, 0.05 * r); ctx.stroke();
