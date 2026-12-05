@@ -3917,7 +3917,7 @@ function drawFighter(ctx, f, g, opts) {
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
   const use3 = !!(View.g3d && SKIN3D[kind] && g3init() && SKIN3D[kind](c) !== false);
-  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); }
+  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind === 'bird') skin.front(c); }
   else {
   const main = ctx, lit = View.lit && g && typeof document !== 'undefined' ? litBegin(ctx, h, Math.max(h * 1.55, ch.range * 1.5 + 30)) : null;
   if (lit) { ctx = lit.ctx; c.ctx = ctx; }
@@ -4867,6 +4867,80 @@ SKIN3D.blade = function (c) {
     g3tube(at2(bl - 11, 0), at2(bl, 0), 3.5, 0.05, '#eef3fb', { prism: 1, flat: 0.34, spec: 0.5 });
     if (P.drive > 0.5 || P.face === 'focus') g3ball(at2(bl * 0.82, 0), 2.2 + Math.sin(fr * 0.9), '#ffffff', { ol: 0, emis: 1 });
   }
+};
+
+// ---------- PLUME : oiseau tout en rondeurs, ailes en éventail de plumes, crête, queue, bec et serres ----------
+function g3mixc(a, b, k) { const A = g3col(a), B = g3col(b); return `rgb(${Math.round((A[0] + (B[0] - A[0]) * k) * 255)},${Math.round((A[1] + (B[1] - A[1]) * k) * 255)},${Math.round((A[2] + (B[2] - A[2]) * k) * 255)})`; }
+// plume : une feuille mince posée de sa base vers « dir », avec une pointe colorée
+function g3feather(base, dir, len, wd, col, tip, o) {
+  const d = vnorm(dir); let n = vcross([0, 0, 1], d); if (vlen(n) < 0.05) n = [0, 1, 0]; n = vnorm(n); const z = vcross(d, n), th = (o && o.thick) || wd * 0.3, ol = o && o.ol !== undefined ? o.ol : 0.9;
+  g3ell(vadd(base, d, len * 0.5), vmul(d, len * 0.52), vmul(n, wd), vmul(z, th), col, { ol });
+  if (tip) g3ell(vadd(base, d, len * 0.8), vmul(d, len * 0.225), vmul(n, wd * 0.72), vmul(z, th * 1.12), tip, { ol: 0 });
+}
+SKIN3D.bird = function (c) {
+  const { L, P, sk, th, w, T, hr, hip, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW, hipW } = c;
+  const ax = vnorm([sh.x - hip.x, sh.y - hip.y, 0]), px = [ax[1], -ax[0], 0], zs = w * 0.33, zh = w * 0.17;
+  const tp3 = (u, v, z) => [hip.x + (sh.x - hip.x) * v + px[0] * u, hip.y + (sh.y - hip.y) * v + px[1] * u, z];
+  const grey = shade(L.dark, 0.3), soft = shade(L.main, -0.1);
+  // queue : quatre grandes plumes en éventail, qui suivent l'élan
+  for (let i = 0; i < 4; i++) {
+    const zf = (i - 1.5) * 0.7, dir = [-0.95 + D.x * 0.45, 0.5 - i * 0.27 + (D.y + 1) * 0.5 + Math.sin(fr * 0.13 + i) * 0.04, zf * 0.22];
+    g3feather(tp3(-w * 0.2, 0.08 - i * 0.03, zf * 2.4), dir, w * (0.86 - i * 0.05), 4.6, i % 2 ? L.main : soft, i % 2 ? L.accent : grey, { thick: 1.3 });
+  }
+  // aile : os, couvertures, puis rémiges en éventail (primaires au bout, secondaires le long de l'avant-bras)
+  const wing = (A, S0, z, front) => {
+    const k = front ? 0 : -0.12, S = v3(S0, z * 0.85), J = v3(A.j, z * 1.1), E = v3(A.e, z), u = vnorm(vsub(E, J)), v = vnorm(vsub(J, S));
+    let n = [u[1], -u[0], 0]; if (n[0] * -0.45 - n[1] < 0) n = vmul(n, -1);                                        // bord de fuite : vers le bas et l'arrière
+    const zo = front ? 1 : -1, base = shade(L.main, k), lay = i => [0, 0, -zo * (0.5 + i * 0.28)];
+    for (let i = 0; i < 2; i++) { const p = vadd(vmix(S, J, 0.78 - i * 0.42), lay(8 + i)); g3feather(p, vadd(n, v, 0.2), th * (2.3 - i * 0.5), th * 0.62, base, shade(grey, k), { thick: 1.1 }); }
+    for (let i = 0; i < 3; i++) { const p = vadd(vmix(J, E, 0.74 - i * 0.3), lay(5 + i)); g3feather(p, vadd(n, u, 0.25), th * 2.8, th * 0.66, base, shade(grey, k), { thick: 1.1 }); }
+    for (let i = 0; i < 4; i++) { const q = i / 3, dir = vadd(vmul(u, 1 - q * 0.85), n, 0.15 + q * 0.95); g3feather(vadd(vadd(E, u, -th * 0.3), lay(i)), dir, th * (3.7 - q * 0.7), th * 0.6, base, shade(L.accent, k), { thick: 1.1 }); }
+    g3limb(S, J, th * 0.46, th * 0.4, base, { flat: 0.8, ol: 0.9 }); g3limb(J, E, th * 0.4, th * 0.3, base, { flat: 0.8, ol: 0.9 });
+    const nv = (() => { let q = [v[1], -v[0], 0]; if (q[0] * n[0] + q[1] * n[1] < 0) q = vmul(q, -1); return q; })();
+    g3ell(vadd(vadd(vmix(S, J, 0.5), nv, th * 0.34), [0, 0, zo * 0.5]), vmul(v, vlen(vsub(J, S)) * 0.66), vmul(nv, th * 0.9), [0, 0, th * 0.56], base, { ol: 0.8 });   // couvertures du bras
+    g3ell(vadd(vadd(vmix(J, E, 0.5), n, th * 0.38), [0, 0, zo * 0.4]), vmul(u, vlen(vsub(E, J)) * 0.62), vmul(n, th * 0.82), [0, 0, th * 0.5], shade(L.main, k - 0.03), { ol: 0.8 });   // et de l'avant-bras
+    g3ball(vadd(S, [0, 0, zo * 0.4]), th * 0.62, base, { ol: 0.9 });
+  };
+  wing(aB, shB, -zs, false);
+  // pattes : cuisse emplumée, tarse fin bagué, serres à trois doigts et un ergot
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.14, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.skin, k), flat = front ? c.flatF : c.flatB;
+    g3limb(h3, kn, th * 0.92, th * 0.46, shade(L.main, k - 0.04));
+    g3limb(kn, ft, th * 0.3, th * 0.27, col);
+    g3tube(vmix(kn, ft, 0.45), vmix(kn, ft, 0.68), th * 0.42, th * 0.42, shade(L.accent, k), { ol: 0.8 });
+    const sd = vnorm(vsub(ft, kn)), fw = flat ? [1, 0, 0] : vnorm([-sd[1] * 0.85 + sd[0] * 0.4, sd[0] * 0.85 + sd[1] * 0.4, 0]), dn = flat ? [0, -1, 0] : sd, lift = th * 0.42;
+    for (const zz of [-0.55, 0, 0.55]) g3limb(ft, vadd(vadd(vadd(ft, fw, th * (zz ? 1.25 : 1.55)), dn, lift * 0.75), [0, 0, 1], zz * th * 1.1), th * 0.27, th * 0.14, col, { ol: 1.1 });
+    g3limb(ft, vadd(vadd(ft, fw, -th * 0.75), dn, lift * 0.75), th * 0.25, th * 0.13, col, { ol: 1.1 });
+  }
+  // corps : un œuf dodu, ventre rosé, duvet sur le poitrail, collerette
+  const bc = tp3(0, 0.44, 0);
+  g3ell(bc, vmul(px, w * 0.41), vmul(ax, T * 0.78), [0, 0, w * 0.37], L.main);
+  g3ell(vadd(vadd(bc, px, w * 0.1), ax, -T * 0.08), vmul(px, w * 0.37), vmul(ax, T * 0.62), [0, 0, w * 0.31], g3mixc(L.main, L.accent, 0.28), { ol: 0 });
+  for (const [u, v0, z] of [[0.36, 0.66, 0.1], [0.4, 0.46, -0.05], [0.36, 0.28, 0.12], [0.3, 0.56, 0.2], [0.3, 0.36, 0.22]]) { const p = tp3(w * u, v0, w * z); g3tube(p, vadd(vadd(p, px, 2.2), ax, -3.6), 1.7, 0.1, soft, { ol: 0.5 }); }
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU + 0.3, cs = Math.cos(a), sn = Math.sin(a), r = shW * 0.34, p = tp3(cs * r, 0.94, sn * r * 0.9);
+    g3tube(p, vadd(vadd(vadd(p, px, cs * 4.4), [0, 0, 1], sn * 4.4), ax, -5.2), 3.5, 0.2, i % 2 ? L.main : shade(L.main, -0.08), { ol: 0.8 });
+  }
+  // tête : crête, marque de l'œil, bec, grands yeux
+  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face;
+  g3limb([sh.x + 1, sh.y - 3, 0], vadd(hf.H, hf.U, -hr * 0.5), th * 0.8, th * 0.8, L.main, { ol: 0 });
+  const fl = Math.sin(fr * 0.2 + (c.f ? c.f.id : 0)) * 0.08;
+  [[-0.35, 1.0, 1.3], [-0.75, 0.8, 1.15], [-1.0, 0.35, 0.95]].forEach((q, i) => {
+    const b = at(-0.1 - i * 0.2, 0.8 - i * 0.2, 0), dir = vadd(vadd(vmul(hf.F, q[0]), hf.U, q[1] + fl), [D.x * 0.5, (D.y + 1) * 0.5, 0]);
+    g3feather(b, dir, hr * q[2], hr * 0.27, i % 2 ? shade(L.accent, -0.15) : L.accent, null, { thick: hr * 0.2 });
+  });
+  g3ball(hf.H, hr, L.main);
+  for (const s of [1, -1]) {
+    g3ell(at(0.2, 0.24, s * 0.8), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.2), vmul(hf.S, hr * 0.24), L.accent, { ol: 0 });           // marque de l'œil, étirée vers l'arrière
+    g3ell(at(0.6, -0.38, s * 0.62), vmul(hf.F, hr * 0.14), vmul(hf.U, hr * 0.14), vmul(hf.S, hr * 0.2), g3mixc(L.main, L.accent, 0.5), { ol: 0 });   // joue
+  }
+  const open = ex === 'shout' || ex === 'hurt' ? 0.3 : ex === 'atk' ? 0.12 : 0;
+  g3tube(at(0.72, -0.34, 0), at(1.5, -0.3 - open, 0), hr * 0.25, hr * 0.03, shade(L.skin, -0.22), { ol: 1.1 });                       // bec inférieur
+  g3tube(at(0.7, -0.14, 0), at(1.9, -0.2 + open * 0.4, 0), hr * 0.36, hr * 0.03, L.skin, { ol: 1.1 });                               // bec supérieur
+  g3ball(at(0.76, -0.14, 0), hr * 0.36, L.skin, { ol: 0 });
+  g3ball(at(1.08, 0.02, 0.2), hr * 0.05, shade(L.skin, -0.45), { ol: 0, emis: 1 });
+  g3face(hf, ex, { noMouth: true, noBrow: !(ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry'), brow: L.dark, skin: L.main, iris: '#3b1d4a', r: 0.29 });
+  wing(aF, shF, zs, true);
 };
 
 // ================= Modèles importés (.glb riggés, convertis par tools/model.py) =================
