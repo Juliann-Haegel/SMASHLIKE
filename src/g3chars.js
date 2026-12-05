@@ -285,6 +285,13 @@ SKIN3D.ape = function (c) {
   arm(aF, shF, zs, true);
 };
 
+// Bako sculpté (maillage généré par tools/beast.py) ; tant qu'il charge, la version en formes simples le remplace
+const g3apeCode = SKIN3D.ape;
+SKIN3D.ape = function (c) {
+  const m = g3model('ape'); if (!m) return g3apeCode(c);
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.0, yaw: G3.dbgYaw !== undefined ? G3.dbgYaw : c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.12, foot: 1, armZ: 0.55, legZ: 0.8, hipUp: 9, leanK: 0.8, look: [1, 1.08, 1.0], shade: 0.6, ol: 0.35 });
+};
+
 // ---------- MIO : poncho étoilé, coupe au bol, épi, talismans de papier qui lui tournent autour ----------
 SKIN3D.psy = function (c) {
   const { L, P, th, w, h, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW, hipW } = c, { ax, px, zs, zh, tp3 } = g3body(c);

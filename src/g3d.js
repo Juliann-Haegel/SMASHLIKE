@@ -356,16 +356,29 @@ function g3model(kind) {
   m.ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
   m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(raw(src.idx).buffer), gl.STATIC_DRAW);
   m.mats = new Float32Array(src.names.length * 12);
+  if (src.fur) { m.fur = true; m.rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW); }
   if (!G3.prog2) {
     const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec3 aN; attribute vec2 aUV; uniform vec3 uV; uniform float uO; varying vec3 vN; varying vec2 vUV;
-      void main() { vec3 n = normalize(aN); vec3 w = aP + n * uO; vN = n; vUV = aUV; gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0); }`));
-    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vN; varying vec2 vUV; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG; uniform float uF;
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec3 aN; attribute vec2 aUV; attribute vec3 aR; uniform vec3 uV; uniform float uO; varying vec3 vN; varying vec2 vUV; varying vec3 vR;
+      void main() { vec3 n = normalize(aN); vec3 w = aP + n * uO; vN = n; vUV = aUV; vR = aR; gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0); }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      varying vec3 vN; varying vec2 vUV; varying vec3 vR; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG; uniform float uF; uniform float uFur;
       void main() {
         if (uK.z > 0.5) { gl_FragColor = vec4(0.063, 0.071, 0.102, 1.0); return; }
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         vec3 t = texture2D(uTex, vUV).rgb; t = pow(t, vec3(uG.x)) * uG.y; t = mix(vec3(dot(t, vec3(0.3, 0.6, 0.1))), t, uG.z);
+        if (uFur > 0.0) {                                                    // pelage : fines mèches dessinées dans la position de repos, là où la matière est du poil
+          float fm = (1.0 - smoothstep(0.52, 0.6, vUV.x)) * smoothstep(0.12, 0.2, vUV.x) + 0.4 * smoothstep(0.7, 0.76, vUV.x) * (1.0 - smoothstep(0.82, 0.86, vUV.x));
+          float s1 = sin(vR.x * 210.0 + sin(vR.y * 26.0 + vR.z * 40.0) * 2.2) * sin(vR.z * 190.0 + sin(vR.y * 31.0 + vR.x * 37.0) * 2.2);
+          float s2 = sin(vR.x * 520.0 + vR.y * 55.0 + sin(vR.z * 310.0 + vR.y * 40.0) * 1.6);
+          t *= 1.0 + uFur * fm * (s1 * 0.26 + s2 * 0.1);
+        }
         float d = dot(n, uL), b = smoothstep(-0.08, 0.08, d) * 0.6 + smoothstep(0.5, 0.62, d) * 0.2;
         vec3 c = mix(t * vec3(0.46, 0.43, 0.62), t, uF + b * (1.0 - uF) / 0.8);
         float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
@@ -373,9 +386,9 @@ function g3model(kind) {
         c = mix(c, vec3(1.0), uK.w);
         gl_FragColor = vec4(c, 1.0);
       }`));
-    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aUV'); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aUV'); gl.bindAttribLocation(p, 3, 'aR'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex', 'uF']) G3.u2[k] = gl.getUniformLocation(p, k);
+    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex', 'uF', 'uFur']) G3.u2[k] = gl.getUniformLocation(p, k);
   }
   const img = new Image();
   img.onload = () => {
@@ -496,7 +509,7 @@ function g3rigPose(c, m, o) {
     }
     const o6 = i * 6; out[o6] = px; out[o6 + 1] = py; out[o6 + 2] = pz; out[o6 + 3] = qx; out[o6 + 4] = qy; out[o6 + 5] = qz;
   }
-  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol, shade: o.shade === undefined ? 0.2 : o.shade };
+  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol, shade: o.shade === undefined ? 0.2 : o.shade, fur: m.fur ? (o.fur === undefined ? 1 : o.fur) : 0 };
 }
 function g3drawModel(flash, R, cy) {
   const q = G3.model; if (!q) return; G3.model = null;
@@ -504,12 +517,14 @@ function g3drawModel(flash, R, cy) {
   gl.useProgram(G3.prog2); gl.enableVertexAttribArray(2);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+  if (q.fur) { gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); }
+  gl.uniform1f(u.uFur, q.fur);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(u.uTex, 0);
   const L = [0.42, 0.72, 0.55], ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(u.uL, L[0] / ll, L[1] / ll, L[2] / ll);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]); gl.uniform1f(u.uF, q.shade);
   if (q.ol) { gl.cullFace(gl.FRONT); gl.uniform1f(u.uO, q.ol); gl.uniform4f(u.uK, 0, 0, 1, 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); }
   gl.disable(gl.CULL_FACE); gl.uniform1f(u.uO, 0); gl.uniform4f(u.uK, 0, 0, 0, flash || 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
-  gl.disableVertexAttribArray(2); gl.useProgram(G3.prog);
+  gl.disableVertexAttribArray(2); if (q.fur) gl.disableVertexAttribArray(3); gl.useProgram(G3.prog);
 }
 
 // ---------- TONK : golem de pierre (modèle importé) ----------
