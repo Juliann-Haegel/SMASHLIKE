@@ -143,52 +143,75 @@ SKIN3D.mage = function (c) {
   g3ball(cone[3][0], 2.6, L.accent, { spec: 0.6 });
 };
 
-// ---------- BRAISE : chevelure de flammes, veste ouverte, avant-bras bandés, gants cloutés ----------
+// feuille / mèche / flamme : une forme mince de p0 à p1 dont le plat regarde vers « out », avec une pointe colorée
+function g3leaf(p0, p1, wd, thick, col, tip, out, o) {
+  const dv = vsub(p1, p0), len = vlen(dv) || 1, d = vmul(dv, 1 / len); let r = out || [0, 0, 1]; r = vsub(r, vmul(d, vdot(r, d))); if (vlen(r) < 0.05) r = [0, 1, 0]; r = vnorm(r); const sd = vcross(d, r);
+  const oo = Object.assign({ ol: 0.9 }, o), mid = vmix(p0, p1, 0.5);
+  g3ell(mid, vmul(d, len * 0.54), vmul(sd, wd), vmul(r, thick), col, oo);
+  if (tip) g3ell(vmix(p0, p1, 0.8), vmul(d, len * 0.235), vmul(sd, wd * 0.72), vmul(r, thick * 1.12), tip, Object.assign({}, oo, { ol: 0, pat: null }));
+}
+
+// épi ou flamme : une goutte à base ronde qui s'incurve vers « bend » ; « core » y pose un cœur plus clair
+function g3spike(b, dir, len, r, col, core, bend, o) {
+  const d = vnorm(dir), bd = bend || [0, 0, 0], m = vadd(vadd(b, d, len * 0.5), bd, len * 0.1), e = vadd(vadd(b, d, len), bd, len * 0.42);
+  g3limb(b, m, r, r * 0.62, col, o); g3tube(m, e, r * 0.62, 0.05, col, o);
+  if (core) { const z = [0, 0, r * 0.42], oo = Object.assign({}, o, { ol: 0, pat: null }), b2 = vadd(vmix(b, m, 0.15), z), m2 = vadd(vmix(b, m, 0.95), z), e2 = vadd(vmix(m, e, 0.62), z); g3limb(b2, m2, r * 0.52, r * 0.36, core, oo); g3tube(m2, e2, r * 0.36, 0.05, core, oo); }
+}
+
+// ---------- BRAISE : chevelure de flammes en mèches superposées, gros blouson, gros gants ----------
 SKIN3D.ember = function (c) {
-  const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr } = c, { ax, px, rH, rS, zs, zh, tp3, surf, strap, dz } = g3body(c);
-  const amp = 0.7 + Math.min(4, c.sp * 0.4), ph = fr * 0.3, hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, shirt = shade(L.dark, 0.16), hair = { pat: ['strand', 0.16, 8] }, cloth = { pat: ['weave', 0.05, 24] };
-  // queue de cheval : une longue flamme, et la basque de la veste
-  { const b = at(-0.8, 0.55, 0); g3ribbon(b, [-0.8, 0.45, 0], D, 7, hr * 0.62, hr * 0.5, hr * 0.06, L.accent, ph, amp, { flat: 0.6, emis: 0.3, pat: ['strand', 0.12, 6] }); g3ribbon(vadd(b, [1, 0, 0.6]), [-0.8, 0.45, 0], D, 6, hr * 0.56, hr * 0.32, hr * 0.05, L.hair, ph, amp, Object.assign({ flat: 0.7 }, hair)); }
-  g3ribbon(tp3(-rH * 0.84, 0.14, 0), [-0.35, -0.94, 0], D, 3, 7, rH * 0.5, rH * 0.72, shade(L.main, -0.25), ph * 0.8, amp * 0.6, { band: 1.4 });
-  // jambes : pantalon à bande latérale, baskets
+  const { L, P, th, w, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW } = c, { ax, px, tp3 } = g3body(c);
+  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, zs = w * 0.3, zh = w * 0.17;
+  const jd = shade(L.main, -0.16), pants = shade(L.dark, 0.14), hot = g3mixc(L.accent, '#fff1a8', 0.65), hairP = { pat: ['strand', 0.12, 7] }, fire = { pat: ['strand', 0.1, 6], emis: 0.3 };
+  const sway = [D.x * 0.5, (D.y + 1) * 0.5, 0];
+  // queue de cheval : quatre grandes flammes en éventail, qui suivent l'élan
+  for (let i = 0; i < 4; i++) {
+    const zf = (i - 1.5) * 0.5, b = at(-0.72, 0.4 - i * 0.16, zf * 0.4), dir = [-0.95 + D.x * 0.45, 0.5 - i * 0.3 + (D.y + 1) * 0.5 + Math.sin(fr * 0.16 + i) * 0.06, zf * 0.2];
+    g3spike(b, dir, hr * (2.7 - i * 0.25), hr * 0.44, i % 2 ? shade(L.accent, -0.1) : L.accent, hot, [0, 0.9 + Math.sin(fr * 0.2 + i * 1.3) * 0.25, 0], Object.assign({ flat: 0.62 }, fire));
+  }
+  // jambes : pantalon ample, grosses baskets
   for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
-    const k = front ? 0 : -0.16, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.dark, k + 0.18), o = [0, 0, th * 0.5];
-    g3limb(h3, kn, th * 0.62, th * 0.54, col, cloth); g3limb(kn, ft, th * 0.54, th * 0.48, col, cloth);
-    g3limb(vadd(h3, o), vadd(kn, o), 1.0, 1.0, shade(L.main, k), { ol: 0 }); g3limb(vadd(kn, o), vadd(vmix(kn, ft, 0.66), [0, 0, th * 0.46]), 1.0, 1.0, shade(L.main, k), { ol: 0 });
-    g3tube(vmix(kn, ft, 0.7), vmix(kn, ft, 0.86), th * 0.56, th * 0.54, shade(L.main, k - 0.1), { ol: 0.8 });
-    g3shoe(c, G, z, front, th * 0.98, shade(L.main, k), '#f8fafc', 1.25);
+    const k = front ? 0 : -0.15, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(pants, k);
+    g3limb(h3, kn, th * 0.84, th * 0.66, col); g3limb(kn, ft, th * 0.66, th * 0.56, col);
+    g3shoe(c, G, z, front, th * 1.22, shade(L.main, k), '#f8fafc', 1.2);
   }
-  // tronc : maillot sombre, veste ouverte par-dessus, écusson, ceinture, col relevé
-  g3limb(tp3(0, 0, 0), tp3(0, 0.9, 0), rH, rS, L.main, Object.assign({ flat: dz }, cloth));
-  g3ell(vadd(tp3(rS * 0.42, 0.52, 0), [0, 0, rS * dz * 0.62]), vmul(px, rS * 0.42), vmul(ax, T * 0.5), [0, 0, rS * 0.36], shirt, { ol: 0 });
-  strap(rS * 0.74, 0.98, rH * 0.66, 0.04, 0.7, CLOTH, { ol: 0 }); strap(rS * 0.1, 0.98, -rH * 0.1, 0.04, 0.7, CLOTH, { ol: 0 });
-  g3ball(surf(-rS * 0.48, 0.64, 0.8), 2.4, L.accent, { spec: 0.7, ol: 0.8 });
-  g3tube(tp3(0, -0.08, 0), tp3(0, 0.1, 0), rH + 0.8, rH + 0.9, L.accent, { flat: dz }); g3ball(surf(rH * 0.3, 0.02, 1.2), 1.8, INK, { ol: 0 });
-  g3tube(tp3(0.3, 0.88, 0), tp3(0.7, 1.2, 0), rS * 0.74, rS * 0.62, shade(L.main, -0.18), { flat: 0.92 });
-  // bras : manche retroussée, avant-bras nu bandé, gant clouté
-  for (const [A, S0, z, front] of [[aB, shB, -zs, false], [aF, shF, zs, true]]) {
-    const k = front ? 0 : -0.16, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0];
-    g3limb(s0, el, th * 0.56, th * 0.5, shade(L.main, k), cloth);
-    g3limb(el, hd, th * 0.47, th * 0.45, shade(L.skin, k));
-    g3tube(vmix(el, hd, 0.04), vmix(el, hd, 0.2), th * 0.56, th * 0.54, shade(L.main, k - 0.25), { ol: 0.8 });
-    g3tube(vmix(el, hd, 0.46), vmix(el, hd, 0.92), th * 0.5, th * 0.49, shade(CLOTH, k), { ol: 0.6, pat: ['bands', 0.22, 4] });
-    g3ball(hd, th * 0.8, shade(L.dark, k + 0.18));
-    for (const o of [-0.5, 0, 0.5]) g3ball(vadd(vadd(vadd(hd, u, th * 0.62), n, th * o * 0.6), [0, 0, th * 0.42 * (1 - Math.abs(o))]), th * 0.17, shade(L.accent, k), { ol: 0, spec: 1 });
+  // bras : manche de blouson, gros gant
+  const arm = (A, S0, z, front) => {
+    const k = front ? 0 : -0.15, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0];
+    g3ball(s0, th * 0.84, shade(L.main, k));
+    g3limb(s0, el, th * 0.74, th * 0.62, shade(L.main, k)); g3limb(el, hd, th * 0.6, th * 0.66, shade(L.main, k));
+    g3tube(vmix(el, hd, 0.7), vmix(el, hd, 0.95), th * 0.78, th * 0.82, shade(jd, k), { ol: 0.9 });
+    const g = vadd(hd, u, th * 0.55);
+    g3ell(g, vmul(u, th * 1.15), vmul(n, th * 1.02), [0, 0, th * 0.98], shade(L.accent, k - 0.04), { spec: 0.4 });
+    g3ball(vadd(vadd(g, n, -th * 0.5), [0, 0, (front ? 1 : -1) * th * 0.86]), th * 0.44, shade(L.accent, k - 0.12), { ol: 0 });
+  };
+  arm(aB, shB, -zs, false);
+  // corps : bassin, blouson rebondi ouvert sur un maillot sombre, basques en pointes, col relevé
+  g3ell(tp3(0, 0.04, 0), vmul(px, w * 0.3), vmul(ax, T * 0.36), [0, 0, w * 0.27], pants);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU + 0.35, cs = Math.cos(a), sn = Math.sin(a), r = w * 0.27, p = tp3(cs * r, 0.3, sn * r * 0.9);
+    g3tube(p, vadd(vadd(vadd(p, px, cs * 3.4), [0, 0, 1], sn * 3.4), ax, -T * 0.42), w * 0.14, 0.3, i % 2 ? L.main : jd, { ol: 0.8 });
   }
-  // tête : chevelure hérissée, épis ardents, bandeau, pansement sur la joue
-  g3limb([sh.x + 1, sh.y - 2, 0], vadd(hf.H, hf.U, -hr * 0.6), th * 0.34, th * 0.34, shade(L.skin, -0.14), { ol: 0 });
+  const bc = tp3(0, 0.58, 0);
+  g3ell(bc, vmul(px, w * 0.37), vmul(ax, T * 0.56), [0, 0, w * 0.34], L.main, { pat: ['weave', 0.05, 22] });
+  g3ell(vadd(vadd(bc, px, w * 0.11), ax, -T * 0.03), vmul(px, w * 0.3), vmul(ax, T * 0.5), [0, 0, w * 0.27], shade(L.dark, 0.05), { ol: 0 });
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU + 0.2, cs = Math.cos(a), sn = Math.sin(a), r = shW * 0.36; if (cs > 0.55) continue;
+    const p = tp3(cs * r, 0.95, sn * r * 0.9); g3tube(p, vadd(vadd(vadd(p, px, cs * 3.2), [0, 0, 1], sn * 3.2), ax, T * 0.3), w * 0.12, 0.3, i % 2 ? jd : shade(L.main, -0.06), { ol: 0.8 });
+  }
+  // tête : visage, chevelure en mèches-flammes superposées
+  g3limb([sh.x + 1, sh.y - 2, 0], vadd(hf.H, hf.U, -hr * 0.6), th * 0.4, th * 0.4, shade(L.skin, -0.14), { ol: 0 });
   g3ball(hf.H, hr, L.skin);
-  g3ell(at(-0.2, 0.14, 0), vmul(hf.F, hr * 1.0), vmul(hf.U, hr * 1.02), vmul(hf.S, hr * 1.07), L.hair, hair);
-  const sway = [D.x * hr * 0.25, (D.y + 1) * hr * 0.25, 0];
-  for (const [f, u, s, len, r, col] of [[0.75, 0.62, 0.3, 0.55, 0.36, 0], [0.7, 0.66, -0.35, 0.5, 0.34, 0], [0.4, 0.86, 0.7, 0.5, 0.36, 0], [0.45, 0.9, 0, 0.55, 0.4, 0], [-0.3, 0.9, 0.55, 0.6, 0.4, 0], [-0.75, 0.6, -0.3, 0.7, 0.42, 0], [-0.7, 0.55, 0.5, 0.7, 0.42, 0],
-    [0.25, 1, 0.1, 1.0, 0.34, 1], [-0.2, 1, -0.15, 0.8, 0.32, 2]]) {
-    const d = vnorm([f, u, s]), b = at(d[0] * 0.6 - 0.1, d[1] * 0.6 + 0.1, d[2] * 0.62), tip = vadd(at(d[0] * (0.75 + len) - 0.1, d[1] * (0.75 + len) + 0.1, d[2] * (0.75 + len)), sway, col ? 1 : 0.3);
-    g3tube(b, tip, hr * r, 0, col === 1 ? L.accent : col === 2 ? shade(L.accent, -0.12) : L.hair, col ? { emis: 0.3 } : hair);
+  g3ell(at(-0.3, 0.16, 0), vmul(hf.F, hr * 0.9), vmul(hf.U, hr * 0.98), vmul(hf.S, hr * 1.05), L.hair, hairP);
+  const rad = p => vnorm(vsub(p, hf.H)), lock = (p0, p1, wd, col, tip) => g3leaf(p0, p1, hr * wd, hr * 0.2, col, tip, rad(vmix(p0, p1, 0.5)), hairP);
+  for (const [s, f1, u1, sh2] of [[-0.75, 0.6, 0.5, -0.08], [-0.3, 0.9, 0.5, 0], [0.2, 0.92, 0.44, -0.06], [0.68, 0.72, 0.4, 0]]) lock(at(0.0, 1.0, s * 0.55), at(f1, u1, s * 1.02), 0.32, shade(L.hair, sh2), null);   // frange
+  for (const [f, u, sd, len] of [[0.1, 1.0, 0.1, 0.95], [-0.45, 0.95, -0.15, 1.15], [-0.85, 0.6, 0.15, 1.1], [-0.3, 0.8, 0.8, 0.9], [-0.4, 0.75, -0.8, 0.85], [-1.0, 0.1, 0.25, 0.9]]) {      // épis dressés
+    const d = vnorm([f, u, sd]), b = at(d[0] * 0.6 - 0.14, d[1] * 0.6 + 0.08, d[2] * 0.64), dir = vadd(vadd(vmul(hf.F, d[0] - 0.2), hf.U, d[1]), hf.S, d[2]);
+    g3spike(b, dir, hr * len, hr * 0.4, L.hair, null, vadd(vmul(hf.F, -0.7), sway), hairP);
   }
-  g3tube(at(0.02, 0.36, 0), at(0.02, 0.56, 0), hr * 1.075, hr * 1.02, L.accent, { ol: 0.9 });
-  g3face(hf, ex, { skin: L.skin, iris: shade(L.accent, -0.25), brow: shade(L.hair, -0.35), r: 0.3 });
+  g3face(hf, ex, { skin: L.skin, iris: shade(L.accent, -0.25), brow: shade(L.hair, -0.35), r: 0.27 });
   g3blush(at, hr, 0.62); g3blush(at, hr, -0.62);
-  g3box(at(0.83, -0.28, 0.5), vmul(hf.F, hr * 0.08), vmul(hf.U, hr * 0.16), vmul(hf.S, hr * 0.34), CLOTH, { ol: 0.6 });
+  arm(aF, shF, zs, true);
 };
 
 // ---------- BAKO : singe aux bras immenses, grandes oreilles, frimousse claire, queue en spirale, collier de perles ----------
