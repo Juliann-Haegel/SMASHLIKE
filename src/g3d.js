@@ -17,34 +17,52 @@ function g3init() {
     const vs = sh(gl.VERTEX_SHADER, `
       attribute vec3 aP; attribute vec3 aN;
       uniform mat4 uM; uniform mat3 uN; uniform vec2 uT; uniform vec3 uV; uniform float uO;
-      varying vec3 vN;
+      varying vec3 vN; varying vec3 vP;
       void main() {
-        vec3 p = aP; p.xz *= mix(uT.x, uT.y, clamp(p.y, 0.0, 1.0));
+        vec3 p = aP; vP = aP; p.xz *= mix(uT.x, uT.y, clamp(p.y, 0.0, 1.0));
         vec4 w = uM * vec4(p, 1.0); vec3 n = normalize(uN * aN);
         w.xyz += n * uO; vN = n;
         gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0);
       }`);
     const fs = sh(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
-      varying vec3 vN; uniform vec3 uC; uniform vec4 uK; uniform vec3 uL;
+      #endif
+      varying vec3 vN; varying vec3 vP; uniform vec3 uC; uniform vec4 uK; uniform vec3 uL; uniform vec3 uP;
       void main() {
         if (uK.z > 0.5) { gl_FragColor = vec4(uC, 1.0); return; }
         vec3 n = normalize(vN); float d = dot(n, uL);
         float b = smoothstep(-0.06, 0.06, d) * 0.6 + smoothstep(0.5, 0.6, d) * 0.2;
-        vec3 dark = uC * vec3(0.46, 0.43, 0.62);
-        vec3 c = mix(dark, uC, 0.2 + b);
+        // matière : un léger moutonnement partout, plus un motif propre à la surface (mèches, trame, mouchetures, bandes, barbes de plume, tôle)
+        float t = 0.0, id = uP.x, a = atan(vP.z, vP.x);
+        if (id > 0.5) {
+          if (id < 1.5) t = smoothstep(0.2, 0.9, sin(a * uP.z + sin(vP.y * 7.0) * 1.2));
+          else if (id < 2.5) t = 0.5 + 0.5 * sin(vP.y * uP.z * 3.0) * sin(a * uP.z);
+          else if (id < 3.5) { vec3 q = vP * uP.z; t = smoothstep(0.35, 0.75, sin(q.x * 1.7 + sin(q.y * 2.3)) * sin(q.y * 1.9 + sin(q.z * 2.1)) * sin(q.z * 2.3 + q.x)); }
+          else if (id < 4.5) t = smoothstep(0.34, 0.48, abs(fract(vP.y * uP.z) - 0.5));
+          else if (id < 5.5) t = max(smoothstep(0.3, 0.9, sin((vP.x * 1.2 + abs(vP.y)) * uP.z)) * 0.7, 1.0 - smoothstep(0.03, 0.1, abs(vP.y)));
+          else if (id < 6.5) t = max(smoothstep(0.93, 0.99, sin(vP.y * uP.z)), smoothstep(0.93, 0.99, sin(vP.x * uP.z * 0.7 + 1.0)));
+          else t = smoothstep(0.25, 0.9, sin(a * uP.z + sin(vP.y * 9.0) * 1.6)) * smoothstep(-0.1, 0.7, sin(vP.y * uP.z * 0.9 + a * 5.0));
+        }
+        float mo = sin(vP.x * 6.1 + sin(vP.y * 4.3) * 1.7) * sin(vP.y * 5.3 + sin(vP.z * 3.9) * 1.7);
+        vec3 base = uC * (1.0 - t * uP.y) * (1.0 + mo * 0.04);
+        vec3 dark = base * vec3(0.46, 0.43, 0.62);
+        vec3 c = mix(dark, base, 0.2 + b);
+        c *= 0.94 + 0.08 * smoothstep(-0.6, 0.9, n.y);
         float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
         c += rim * 0.3 * vec3(0.75, 0.88, 1.0);
         vec3 h = normalize(uL + vec3(0.0, 0.0, 1.0));
         c = mix(c, vec3(1.0), smoothstep(0.9, 0.95, dot(n, h)) * uK.x);
-        c = mix(c, uC, uK.y);
+        c = mix(c, base, uK.y);
         c = mix(c, vec3(1.0), uK.w);
         gl_FragColor = vec4(c, 1.0);
       }`);
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'aP'); gl.bindAttribLocation(pr, 1, 'aN'); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     G3.prog = pr; G3.prog2 = null; for (const k in G3M) delete G3M[k];
-    G3.u = {}; for (const k of ['uM', 'uN', 'uT', 'uV', 'uO', 'uC', 'uK', 'uL']) G3.u[k] = gl.getUniformLocation(pr, k);
+    G3.u = {}; for (const k of ['uM', 'uN', 'uT', 'uV', 'uO', 'uC', 'uK', 'uL', 'uP']) G3.u[k] = gl.getUniformLocation(pr, k);
     const mk = (v, idx) => { const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); return { vb, ib, n: idx.length }; };
     { // sphère unité
       const v = [], ix = [], LA = 12, LO = 20;
@@ -88,11 +106,12 @@ function g3col(c) {
   if (!r) { let h = c; if (h[0] !== '#') { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(h); r = m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [1, 0, 1]; } else { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; r = [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; } G3.cols[c] = r; }
   return r;
 }
-// --- formes (o : spec = reflet, emis = couleur pleine, ol = épaisseur du contour, 0 pour aucun)
+// --- formes (o : spec = reflet, emis = couleur pleine, ol = épaisseur du contour, 0 pour aucun, pat = [motif, force, finesse])
+const G3PAT = { strand: 1, weave: 2, spots: 3, bands: 4, feather: 5, plate: 6, fur: 7 };
 function g3push(mesh, org, X, Y, Z, col, t0, t1, o) {
   if ((X[1] * Y[2] - X[2] * Y[1]) * Z[0] + (X[2] * Y[0] - X[0] * Y[2]) * Z[1] + (X[0] * Y[1] - X[1] * Y[0]) * Z[2] < 0) Z = [-Z[0], -Z[1], -Z[2]];   // repère toujours direct : les faces restent orientées vers l'extérieur
   const inv = v => { const l = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, a = inv(X), b = inv(Y), c = inv(Z);
-  G3.list.push({ mesh, M: [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, org[0], org[1], org[2], 1], N: [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], t0, t1, col: g3col(col), spec: (o && o.spec) || 0, emis: (o && o.emis) || 0, ol: o && o.ol !== undefined ? o.ol : 1.5 });
+  G3.list.push({ mesh, M: [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, org[0], org[1], org[2], 1], N: [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], t0, t1, col: g3col(col), spec: (o && o.spec) || 0, emis: (o && o.emis) || 0, ol: o && o.ol !== undefined ? o.ol : 1.5, pat: o && o.pat ? [G3PAT[o.pat[0]] || 0, o.pat[1], o.pat[2]] : null });
 }
 function g3tube(a, b, r1, r2, col, o) {
   const d = vsub(b, a), len = vlen(d); if (len < 0.01) return;
@@ -120,7 +139,7 @@ function g3flush(ctx, R, cy, flash) {
       if (q.mesh !== cur) { cur = q.mesh; gl.bindBuffer(gl.ARRAY_BUFFER, cur.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cur.ib); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); }
       gl.uniformMatrix4fv(u.uM, false, q.M); gl.uniformMatrix3fv(u.uN, false, q.N); gl.uniform2f(u.uT, q.t0, q.t1);
       if (!pass) { gl.uniform1f(u.uO, q.ol); gl.uniform3f(u.uC, ink[0], ink[1], ink[2]); gl.uniform4f(u.uK, 0, 0, 1, 0); }
-      else { gl.uniform1f(u.uO, 0); gl.uniform3f(u.uC, q.col[0], q.col[1], q.col[2]); gl.uniform4f(u.uK, q.spec, q.emis, 0, flash || 0); }
+      else { gl.uniform1f(u.uO, 0); gl.uniform3f(u.uC, q.col[0], q.col[1], q.col[2]); gl.uniform4f(u.uK, q.spec, q.emis, 0, flash || 0); if (q.pat) gl.uniform3f(u.uP, q.pat[0], q.pat[1], q.pat[2]); else gl.uniform3f(u.uP, 0, 0, 0); }
       gl.drawElements(gl.TRIANGLES, cur.n, gl.UNSIGNED_SHORT, 0);
     }
   }
@@ -146,7 +165,8 @@ function g3face(hf, ex, o) {
     const Ux = vadd(vmul(U, Math.cos(tilt)), S, Math.sin(tilt)), Sx = vadd(vmul(S, Math.cos(tilt)), U, -Math.sin(tilt));
     if (closed) g3ell(e, vmul(Sx, hr * er * 0.95), vmul(Ux, hr * er * 0.22), vmul(F, hr * 0.06), INK, { ol: 0, emis: 1 });
     else {
-      g3ell(e, vmul(S, hr * er * 0.85), vmul(U, hr * er * 1.25 * eh), vmul(F, hr * 0.07), '#ffffff', { ol: 0.9, emis: 0.7 });
+      g3ell(e, vmul(S, hr * er * 0.85 + 0.75), vmul(U, hr * er * 1.25 * eh + 0.75), vmul(F, hr * 0.06), INK, { ol: 0, emis: 1 });
+      g3ell(vadd(e, F, hr * 0.02), vmul(S, hr * er * 0.85), vmul(U, hr * er * 1.25 * eh), vmul(F, hr * 0.075), '#ffffff', { ol: 0, emis: 0.7 });
       const pk = ex === 'worried' ? 0.6 : 1, pe = vadd(vadd(e, F, hr * 0.045), S, hr * er * 0.12);
       g3ell(pe, vmul(S, hr * er * 0.52 * pk), vmul(U, hr * er * Math.min(0.95, 1.1 * eh) * pk), vmul(F, hr * 0.06), iris, { ol: 0, emis: 0.6 });
       g3ell(vadd(pe, F, hr * 0.03), vmul(S, hr * er * 0.26 * pk), vmul(U, hr * er * Math.min(0.6, 0.6 * eh) * pk), vmul(F, hr * 0.05), INK, { ol: 0, emis: 1 });
@@ -162,9 +182,9 @@ function g3face(hf, ex, o) {
   if (ex === 'shout' || ex === 'hurt') { g3ell(m, vmul(S, hr * 0.2), vmul(U, hr * (ex === 'shout' ? 0.24 : 0.18)), vmul(F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 }); if (ex === 'shout') g3ell(vadd(vadd(m, U, hr * 0.12), F, hr * 0.03), vmul(S, hr * 0.14), vmul(U, hr * 0.05), vmul(F, hr * 0.04), '#ffffff', { ol: 0, emis: 1 }); }
   else if (ex === 'happy') g3ell(m, vmul(S, hr * 0.2), vmul(U, hr * 0.13), vmul(F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 });
   else {
-    const up = ex === 'angry' || ex === 'worried' || ex === 'ko' || ex === 'dizzy' ? -0.07 : ex === 'atk' || ex === 'focus' ? 0 : 0.07, sm = ex === 'smug' ? 0.08 : 0;
-    g3limb(at(0.9, -0.46 + up, -0.16), at(0.94, -0.46, 0.04), hr * 0.045, hr * 0.045, INK, { ol: 0, emis: 1 });
-    g3limb(at(0.94, -0.46, 0.04), at(0.86, -0.46 + up + sm, 0.26), hr * 0.045, hr * 0.045, INK, { ol: 0, emis: 1 });
+    const up = ex === 'angry' || ex === 'worried' || ex === 'ko' || ex === 'dizzy' ? -0.06 : ex === 'atk' || ex === 'focus' ? 0 : 0.06, sm = ex === 'smug' ? 0.07 : 0, mc = o.mouth || '#6b2a2a';
+    const on = (u, s) => at(Math.sqrt(Math.max(0.1, 1 - u * u - s * s)) + 0.005, u, s), pts = [on(-0.44 + up, -0.1), on(-0.47, 0.06), on(-0.44 + up + sm, 0.24)];
+    for (let i = 0; i < 2; i++) g3limb(pts[i], pts[i + 1], hr * 0.032, hr * 0.032, mc, { ol: 0, emis: 1 });
   }
   g3ball(at(0.98, -0.16, 0.02), hr * 0.09, shade(o.skin, -0.12), { ol: 0 });       // nez
 }
@@ -246,7 +266,7 @@ function g3mixc(a, b, k) { const A = g3col(a), B = g3col(b); return `rgb(${Math.
 // plume : une feuille mince posée de sa base vers « dir », avec une pointe colorée
 function g3feather(base, dir, len, wd, col, tip, o) {
   const d = vnorm(dir); let n = vcross([0, 0, 1], d); if (vlen(n) < 0.05) n = [0, 1, 0]; n = vnorm(n); const z = vcross(d, n), th = (o && o.thick) || wd * 0.3, ol = o && o.ol !== undefined ? o.ol : 0.9;
-  g3ell(vadd(base, d, len * 0.5), vmul(d, len * 0.52), vmul(n, wd), vmul(z, th), col, { ol });
+  g3ell(vadd(base, d, len * 0.5), vmul(d, len * 0.52), vmul(n, wd), vmul(z, th), col, { ol, pat: ['feather', 0.13, 26] });
   if (tip) g3ell(vadd(base, d, len * 0.8), vmul(d, len * 0.225), vmul(n, wd * 0.72), vmul(z, th * 1.12), tip, { ol: 0 });
 }
 SKIN3D.bird = function (c) {
@@ -286,7 +306,7 @@ SKIN3D.bird = function (c) {
   }
   // corps : un œuf dodu, ventre rosé, duvet sur le poitrail, collerette
   const bc = tp3(0, 0.44, 0);
-  g3ell(bc, vmul(px, w * 0.41), vmul(ax, T * 0.78), [0, 0, w * 0.37], L.main);
+  g3ell(bc, vmul(px, w * 0.41), vmul(ax, T * 0.78), [0, 0, w * 0.37], L.main, { pat: ['spots', 0.07, 7] });
   g3ell(vadd(vadd(bc, px, w * 0.1), ax, -T * 0.08), vmul(px, w * 0.37), vmul(ax, T * 0.62), [0, 0, w * 0.31], g3mixc(L.main, L.accent, 0.28), { ol: 0 });
   for (const [u, v0, z] of [[0.36, 0.66, 0.1], [0.4, 0.46, -0.05], [0.36, 0.28, 0.12], [0.3, 0.56, 0.2], [0.3, 0.36, 0.22]]) { const p = tp3(w * u, v0, w * z); g3tube(p, vadd(vadd(p, px, 2.2), ax, -3.6), 1.7, 0.1, soft, { ol: 0.5 }); }
   for (let i = 0; i < 9; i++) {
@@ -301,7 +321,7 @@ SKIN3D.bird = function (c) {
     const b = at(-0.1 - i * 0.2, 0.8 - i * 0.2, 0), dir = vadd(vadd(vmul(hf.F, q[0]), hf.U, q[1] + fl), [D.x * 0.5, (D.y + 1) * 0.5, 0]);
     g3feather(b, dir, hr * q[2], hr * 0.27, i % 2 ? shade(L.accent, -0.15) : L.accent, null, { thick: hr * 0.2 });
   });
-  g3ball(hf.H, hr, L.main);
+  g3ball(hf.H, hr, L.main, { pat: ['spots', 0.05, 6] });
   for (const s of [1, -1]) {
     g3ell(at(0.2, 0.24, s * 0.8), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.2), vmul(hf.S, hr * 0.24), L.accent, { ol: 0 });           // marque de l'œil, étirée vers l'arrière
     g3ell(at(0.6, -0.38, s * 0.62), vmul(hf.F, hr * 0.14), vmul(hf.U, hr * 0.14), vmul(hf.S, hr * 0.2), g3mixc(L.main, L.accent, 0.5), { ol: 0 });   // joue

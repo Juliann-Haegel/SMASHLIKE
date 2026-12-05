@@ -3917,7 +3917,7 @@ function drawFighter(ctx, f, g, opts) {
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
   const use3 = !!(View.g3d && SKIN3D[kind] && g3init() && SKIN3D[kind](c) !== false);
-  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind === 'bird') skin.front(c); }
+  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind !== 'blade' && kind !== 'brute') { c.g3 = true; skin.front(c); } }
   else {
   const main = ctx, lit = View.lit && g && typeof document !== 'undefined' ? litBegin(ctx, h, Math.max(h * 1.55, ch.range * 1.5 + 30)) : null;
   if (lit) { ctx = lit.ctx; c.ctx = ctx; }
@@ -4515,6 +4515,7 @@ SKIN.ape = {
 // ============ MIO — la médium : grand poncho étoilé, coupe au bol, deux talismans de papier qui lui tournent autour ============
 function talisman(c, ph, front) {
   const { ctx, L, h, w, fr } = c, a = fr * 0.05 + ph, z = Math.sin(a);
+  if (c.g3) return;                                    // en volume, les talismans sont de vrais objets
   if ((z > 0) !== front) return;
   const x = Math.cos(a) * w * 0.95, y = h * 0.52 + Math.sin(a * 2 + ph) * 5, s = 1 + z * 0.12;
   ctx.save(); ctx.translate(x, -y); ctx.rotate(Math.sin(a * 1.7) * 0.3); ctx.globalAlpha *= front ? 1 : 0.7;
@@ -4645,34 +4646,52 @@ function g3init() {
     const vs = sh(gl.VERTEX_SHADER, `
       attribute vec3 aP; attribute vec3 aN;
       uniform mat4 uM; uniform mat3 uN; uniform vec2 uT; uniform vec3 uV; uniform float uO;
-      varying vec3 vN;
+      varying vec3 vN; varying vec3 vP;
       void main() {
-        vec3 p = aP; p.xz *= mix(uT.x, uT.y, clamp(p.y, 0.0, 1.0));
+        vec3 p = aP; vP = aP; p.xz *= mix(uT.x, uT.y, clamp(p.y, 0.0, 1.0));
         vec4 w = uM * vec4(p, 1.0); vec3 n = normalize(uN * aN);
         w.xyz += n * uO; vN = n;
         gl_Position = vec4(w.x * uV.x, (w.y - uV.z) * uV.y, -w.z * 0.003, 1.0);
       }`);
     const fs = sh(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
-      varying vec3 vN; uniform vec3 uC; uniform vec4 uK; uniform vec3 uL;
+      #endif
+      varying vec3 vN; varying vec3 vP; uniform vec3 uC; uniform vec4 uK; uniform vec3 uL; uniform vec3 uP;
       void main() {
         if (uK.z > 0.5) { gl_FragColor = vec4(uC, 1.0); return; }
         vec3 n = normalize(vN); float d = dot(n, uL);
         float b = smoothstep(-0.06, 0.06, d) * 0.6 + smoothstep(0.5, 0.6, d) * 0.2;
-        vec3 dark = uC * vec3(0.46, 0.43, 0.62);
-        vec3 c = mix(dark, uC, 0.2 + b);
+        // matière : un léger moutonnement partout, plus un motif propre à la surface (mèches, trame, mouchetures, bandes, barbes de plume, tôle)
+        float t = 0.0, id = uP.x, a = atan(vP.z, vP.x);
+        if (id > 0.5) {
+          if (id < 1.5) t = smoothstep(0.2, 0.9, sin(a * uP.z + sin(vP.y * 7.0) * 1.2));
+          else if (id < 2.5) t = 0.5 + 0.5 * sin(vP.y * uP.z * 3.0) * sin(a * uP.z);
+          else if (id < 3.5) { vec3 q = vP * uP.z; t = smoothstep(0.35, 0.75, sin(q.x * 1.7 + sin(q.y * 2.3)) * sin(q.y * 1.9 + sin(q.z * 2.1)) * sin(q.z * 2.3 + q.x)); }
+          else if (id < 4.5) t = smoothstep(0.34, 0.48, abs(fract(vP.y * uP.z) - 0.5));
+          else if (id < 5.5) t = max(smoothstep(0.3, 0.9, sin((vP.x * 1.2 + abs(vP.y)) * uP.z)) * 0.7, 1.0 - smoothstep(0.03, 0.1, abs(vP.y)));
+          else if (id < 6.5) t = max(smoothstep(0.93, 0.99, sin(vP.y * uP.z)), smoothstep(0.93, 0.99, sin(vP.x * uP.z * 0.7 + 1.0)));
+          else t = smoothstep(0.25, 0.9, sin(a * uP.z + sin(vP.y * 9.0) * 1.6)) * smoothstep(-0.1, 0.7, sin(vP.y * uP.z * 0.9 + a * 5.0));
+        }
+        float mo = sin(vP.x * 6.1 + sin(vP.y * 4.3) * 1.7) * sin(vP.y * 5.3 + sin(vP.z * 3.9) * 1.7);
+        vec3 base = uC * (1.0 - t * uP.y) * (1.0 + mo * 0.04);
+        vec3 dark = base * vec3(0.46, 0.43, 0.62);
+        vec3 c = mix(dark, base, 0.2 + b);
+        c *= 0.94 + 0.08 * smoothstep(-0.6, 0.9, n.y);
         float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
         c += rim * 0.3 * vec3(0.75, 0.88, 1.0);
         vec3 h = normalize(uL + vec3(0.0, 0.0, 1.0));
         c = mix(c, vec3(1.0), smoothstep(0.9, 0.95, dot(n, h)) * uK.x);
-        c = mix(c, uC, uK.y);
+        c = mix(c, base, uK.y);
         c = mix(c, vec3(1.0), uK.w);
         gl_FragColor = vec4(c, 1.0);
       }`);
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'aP'); gl.bindAttribLocation(pr, 1, 'aN'); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
     G3.prog = pr; G3.prog2 = null; for (const k in G3M) delete G3M[k];
-    G3.u = {}; for (const k of ['uM', 'uN', 'uT', 'uV', 'uO', 'uC', 'uK', 'uL']) G3.u[k] = gl.getUniformLocation(pr, k);
+    G3.u = {}; for (const k of ['uM', 'uN', 'uT', 'uV', 'uO', 'uC', 'uK', 'uL', 'uP']) G3.u[k] = gl.getUniformLocation(pr, k);
     const mk = (v, idx) => { const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); return { vb, ib, n: idx.length }; };
     { // sphère unité
       const v = [], ix = [], LA = 12, LO = 20;
@@ -4716,11 +4735,12 @@ function g3col(c) {
   if (!r) { let h = c; if (h[0] !== '#') { const m = /(\d+)[^\d]+(\d+)[^\d]+(\d+)/.exec(h); r = m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [1, 0, 1]; } else { if (h.length === 4) h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; r = [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255]; } G3.cols[c] = r; }
   return r;
 }
-// --- formes (o : spec = reflet, emis = couleur pleine, ol = épaisseur du contour, 0 pour aucun)
+// --- formes (o : spec = reflet, emis = couleur pleine, ol = épaisseur du contour, 0 pour aucun, pat = [motif, force, finesse])
+const G3PAT = { strand: 1, weave: 2, spots: 3, bands: 4, feather: 5, plate: 6, fur: 7 };
 function g3push(mesh, org, X, Y, Z, col, t0, t1, o) {
   if ((X[1] * Y[2] - X[2] * Y[1]) * Z[0] + (X[2] * Y[0] - X[0] * Y[2]) * Z[1] + (X[0] * Y[1] - X[1] * Y[0]) * Z[2] < 0) Z = [-Z[0], -Z[1], -Z[2]];   // repère toujours direct : les faces restent orientées vers l'extérieur
   const inv = v => { const l = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, a = inv(X), b = inv(Y), c = inv(Z);
-  G3.list.push({ mesh, M: [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, org[0], org[1], org[2], 1], N: [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], t0, t1, col: g3col(col), spec: (o && o.spec) || 0, emis: (o && o.emis) || 0, ol: o && o.ol !== undefined ? o.ol : 1.5 });
+  G3.list.push({ mesh, M: [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, org[0], org[1], org[2], 1], N: [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], t0, t1, col: g3col(col), spec: (o && o.spec) || 0, emis: (o && o.emis) || 0, ol: o && o.ol !== undefined ? o.ol : 1.5, pat: o && o.pat ? [G3PAT[o.pat[0]] || 0, o.pat[1], o.pat[2]] : null });
 }
 function g3tube(a, b, r1, r2, col, o) {
   const d = vsub(b, a), len = vlen(d); if (len < 0.01) return;
@@ -4748,7 +4768,7 @@ function g3flush(ctx, R, cy, flash) {
       if (q.mesh !== cur) { cur = q.mesh; gl.bindBuffer(gl.ARRAY_BUFFER, cur.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cur.ib); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); }
       gl.uniformMatrix4fv(u.uM, false, q.M); gl.uniformMatrix3fv(u.uN, false, q.N); gl.uniform2f(u.uT, q.t0, q.t1);
       if (!pass) { gl.uniform1f(u.uO, q.ol); gl.uniform3f(u.uC, ink[0], ink[1], ink[2]); gl.uniform4f(u.uK, 0, 0, 1, 0); }
-      else { gl.uniform1f(u.uO, 0); gl.uniform3f(u.uC, q.col[0], q.col[1], q.col[2]); gl.uniform4f(u.uK, q.spec, q.emis, 0, flash || 0); }
+      else { gl.uniform1f(u.uO, 0); gl.uniform3f(u.uC, q.col[0], q.col[1], q.col[2]); gl.uniform4f(u.uK, q.spec, q.emis, 0, flash || 0); if (q.pat) gl.uniform3f(u.uP, q.pat[0], q.pat[1], q.pat[2]); else gl.uniform3f(u.uP, 0, 0, 0); }
       gl.drawElements(gl.TRIANGLES, cur.n, gl.UNSIGNED_SHORT, 0);
     }
   }
@@ -4774,7 +4794,8 @@ function g3face(hf, ex, o) {
     const Ux = vadd(vmul(U, Math.cos(tilt)), S, Math.sin(tilt)), Sx = vadd(vmul(S, Math.cos(tilt)), U, -Math.sin(tilt));
     if (closed) g3ell(e, vmul(Sx, hr * er * 0.95), vmul(Ux, hr * er * 0.22), vmul(F, hr * 0.06), INK, { ol: 0, emis: 1 });
     else {
-      g3ell(e, vmul(S, hr * er * 0.85), vmul(U, hr * er * 1.25 * eh), vmul(F, hr * 0.07), '#ffffff', { ol: 0.9, emis: 0.7 });
+      g3ell(e, vmul(S, hr * er * 0.85 + 0.75), vmul(U, hr * er * 1.25 * eh + 0.75), vmul(F, hr * 0.06), INK, { ol: 0, emis: 1 });
+      g3ell(vadd(e, F, hr * 0.02), vmul(S, hr * er * 0.85), vmul(U, hr * er * 1.25 * eh), vmul(F, hr * 0.075), '#ffffff', { ol: 0, emis: 0.7 });
       const pk = ex === 'worried' ? 0.6 : 1, pe = vadd(vadd(e, F, hr * 0.045), S, hr * er * 0.12);
       g3ell(pe, vmul(S, hr * er * 0.52 * pk), vmul(U, hr * er * Math.min(0.95, 1.1 * eh) * pk), vmul(F, hr * 0.06), iris, { ol: 0, emis: 0.6 });
       g3ell(vadd(pe, F, hr * 0.03), vmul(S, hr * er * 0.26 * pk), vmul(U, hr * er * Math.min(0.6, 0.6 * eh) * pk), vmul(F, hr * 0.05), INK, { ol: 0, emis: 1 });
@@ -4790,9 +4811,9 @@ function g3face(hf, ex, o) {
   if (ex === 'shout' || ex === 'hurt') { g3ell(m, vmul(S, hr * 0.2), vmul(U, hr * (ex === 'shout' ? 0.24 : 0.18)), vmul(F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 }); if (ex === 'shout') g3ell(vadd(vadd(m, U, hr * 0.12), F, hr * 0.03), vmul(S, hr * 0.14), vmul(U, hr * 0.05), vmul(F, hr * 0.04), '#ffffff', { ol: 0, emis: 1 }); }
   else if (ex === 'happy') g3ell(m, vmul(S, hr * 0.2), vmul(U, hr * 0.13), vmul(F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 });
   else {
-    const up = ex === 'angry' || ex === 'worried' || ex === 'ko' || ex === 'dizzy' ? -0.07 : ex === 'atk' || ex === 'focus' ? 0 : 0.07, sm = ex === 'smug' ? 0.08 : 0;
-    g3limb(at(0.9, -0.46 + up, -0.16), at(0.94, -0.46, 0.04), hr * 0.045, hr * 0.045, INK, { ol: 0, emis: 1 });
-    g3limb(at(0.94, -0.46, 0.04), at(0.86, -0.46 + up + sm, 0.26), hr * 0.045, hr * 0.045, INK, { ol: 0, emis: 1 });
+    const up = ex === 'angry' || ex === 'worried' || ex === 'ko' || ex === 'dizzy' ? -0.06 : ex === 'atk' || ex === 'focus' ? 0 : 0.06, sm = ex === 'smug' ? 0.07 : 0, mc = o.mouth || '#6b2a2a';
+    const on = (u, s) => at(Math.sqrt(Math.max(0.1, 1 - u * u - s * s)) + 0.005, u, s), pts = [on(-0.44 + up, -0.1), on(-0.47, 0.06), on(-0.44 + up + sm, 0.24)];
+    for (let i = 0; i < 2; i++) g3limb(pts[i], pts[i + 1], hr * 0.032, hr * 0.032, mc, { ol: 0, emis: 1 });
   }
   g3ball(at(0.98, -0.16, 0.02), hr * 0.09, shade(o.skin, -0.12), { ol: 0 });       // nez
 }
@@ -4874,7 +4895,7 @@ function g3mixc(a, b, k) { const A = g3col(a), B = g3col(b); return `rgb(${Math.
 // plume : une feuille mince posée de sa base vers « dir », avec une pointe colorée
 function g3feather(base, dir, len, wd, col, tip, o) {
   const d = vnorm(dir); let n = vcross([0, 0, 1], d); if (vlen(n) < 0.05) n = [0, 1, 0]; n = vnorm(n); const z = vcross(d, n), th = (o && o.thick) || wd * 0.3, ol = o && o.ol !== undefined ? o.ol : 0.9;
-  g3ell(vadd(base, d, len * 0.5), vmul(d, len * 0.52), vmul(n, wd), vmul(z, th), col, { ol });
+  g3ell(vadd(base, d, len * 0.5), vmul(d, len * 0.52), vmul(n, wd), vmul(z, th), col, { ol, pat: ['feather', 0.13, 26] });
   if (tip) g3ell(vadd(base, d, len * 0.8), vmul(d, len * 0.225), vmul(n, wd * 0.72), vmul(z, th * 1.12), tip, { ol: 0 });
 }
 SKIN3D.bird = function (c) {
@@ -4914,7 +4935,7 @@ SKIN3D.bird = function (c) {
   }
   // corps : un œuf dodu, ventre rosé, duvet sur le poitrail, collerette
   const bc = tp3(0, 0.44, 0);
-  g3ell(bc, vmul(px, w * 0.41), vmul(ax, T * 0.78), [0, 0, w * 0.37], L.main);
+  g3ell(bc, vmul(px, w * 0.41), vmul(ax, T * 0.78), [0, 0, w * 0.37], L.main, { pat: ['spots', 0.07, 7] });
   g3ell(vadd(vadd(bc, px, w * 0.1), ax, -T * 0.08), vmul(px, w * 0.37), vmul(ax, T * 0.62), [0, 0, w * 0.31], g3mixc(L.main, L.accent, 0.28), { ol: 0 });
   for (const [u, v0, z] of [[0.36, 0.66, 0.1], [0.4, 0.46, -0.05], [0.36, 0.28, 0.12], [0.3, 0.56, 0.2], [0.3, 0.36, 0.22]]) { const p = tp3(w * u, v0, w * z); g3tube(p, vadd(vadd(p, px, 2.2), ax, -3.6), 1.7, 0.1, soft, { ol: 0.5 }); }
   for (let i = 0; i < 9; i++) {
@@ -4929,7 +4950,7 @@ SKIN3D.bird = function (c) {
     const b = at(-0.1 - i * 0.2, 0.8 - i * 0.2, 0), dir = vadd(vadd(vmul(hf.F, q[0]), hf.U, q[1] + fl), [D.x * 0.5, (D.y + 1) * 0.5, 0]);
     g3feather(b, dir, hr * q[2], hr * 0.27, i % 2 ? shade(L.accent, -0.15) : L.accent, null, { thick: hr * 0.2 });
   });
-  g3ball(hf.H, hr, L.main);
+  g3ball(hf.H, hr, L.main, { pat: ['spots', 0.05, 6] });
   for (const s of [1, -1]) {
     g3ell(at(0.2, 0.24, s * 0.8), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.2), vmul(hf.S, hr * 0.24), L.accent, { ol: 0 });           // marque de l'œil, étirée vers l'arrière
     g3ell(at(0.6, -0.38, s * 0.62), vmul(hf.F, hr * 0.14), vmul(hf.U, hr * 0.14), vmul(hf.S, hr * 0.2), g3mixc(L.main, L.accent, 0.5), { ol: 0 });   // joue
@@ -5131,6 +5152,351 @@ const g3bladeCode = SKIN3D.blade;
 SKIN3D.blade = function (c) {
   const m = g3model('blade'); if (!m) return g3bladeCode(c);
   g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 2, legK: 1.2, leanK: 0.7, look: [1, 1.06, 1.02], shade: 0.74, ol: 0.3, weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
+};
+
+// ================= Personnages en volume, modelés dans le code : Vif, Nova, Braise, Bako, Mio, Tic =================
+// Même principe que Plume : des formes simples posées sur le squelette du jeu, avec une matière par surface.
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const G3CREAM = '#fff7c2';
+
+// repère du tronc : u vers l'avant, v de la hanche (0) à l'épaule (1), z vers la caméra
+function g3body(c, dz) {
+  const { hip, sh, shW, hipW } = c, ax = vnorm([sh.x - hip.x, sh.y - hip.y, 0]), px = [ax[1], -ax[0], 0], rH = hipW * 0.5, rS = shW * 0.5, k = dz || 0.82;
+  const tp3 = (u, v, z) => [hip.x + (sh.x - hip.x) * v + px[0] * u, hip.y + (sh.y - hip.y) * v + px[1] * u, z || 0];
+  // point posé sur le flanc tourné vers la caméra (ou vers le fond si side = -1)
+  const surf = (u, v, out, side) => { const r = lerp(rH, rS, clamp(v, 0, 1)), q = clamp(u / r, -0.98, 0.98); return tp3(u, v, (side || 1) * (Math.sqrt(1 - q * q) * r * k + (out || 0.6))); };
+  const strap = (u0, v0, u1, v1, r, col, o) => { const n = 5; let p = surf(u0, v0, r * 0.5); for (let i = 1; i <= n; i++) { const q = surf(lerp(u0, u1, i / n), lerp(v0, v1, i / n), r * 0.5); g3limb(p, q, r, r, col, o || { ol: 0.8 }); p = q; } };
+  return { ax, px, rH, rS, zs: shW * 0.42, zh: hipW * 0.34, tp3, surf, strap, dz: k };
+}
+// étoffe ou mèche qui flotte : une chaîne de segments qui part vers « dir » puis se laisse porter par l'élan D
+// (o.band : ruban plat qui vrille légèrement ; sinon mèche en volume)
+function g3ribbon(p, dir, D, n, seg, r0, r1, col, ph, amp, o) {
+  let q0 = p; const band = o && o.band, dzz = dir[2] || 0;
+  for (let i = 1; i <= n; i++) {
+    const k = i / n, kk = Math.pow(k, 0.6), d = vnorm([lerp(dir[0], D.x, kk), lerp(dir[1], D.y, kk), 0]), nn = [-d[1], d[0], 0], wv = Math.sin(ph - i * 1.1) * amp * k;
+    const q1 = [q0[0] + d[0] * seg + nn[0] * wv, q0[1] + d[1] * seg + nn[1] * wv, q0[2] + dzz * seg];
+    const ra = lerp(r0, r1, (i - 1) / n), rb = lerp(r0, r1, k);
+    if (band) {
+      const sv = vsub(q1, q0), sl = vlen(sv) || 1, sd = vmul(sv, 1 / sl), sn = [-sd[1], sd[0], 0], tw = Math.sin(ph * 0.7 + i * 0.9) * 0.55, ct = Math.cos(tw), st = Math.sin(tw), wd = ra + rb;
+      g3box(vmix(q0, q1, 0.5), vmul(sd, sl + ra * 0.7), [sn[0] * ct * wd, sn[1] * ct * wd, st * wd], [-sn[0] * st * band, -sn[1] * st * band, ct * band], col, o);
+    } else g3limb(q0, q1, ra, rb, col, o);
+    q0 = q1;
+  }
+  return q0;
+}
+// chaussure : une coque et sa semelle, à plat au sol ou dans le prolongement du tibia
+function g3shoe(c, G, z, front, R, col, sole, len) {
+  const kn = v3(G.j, z), ft = v3(G.e, z * 1.05), flat = front ? c.flatF : c.flatB, sd = vnorm(vsub(ft, kn)), fw = flat ? [1, 0, 0] : vnorm([-sd[1], sd[0], 0]), fu = flat ? [0, 1, 0] : vmul(sd, -1), l = len || 1;
+  const fc = vadd(vadd(ft, fw, R * 0.5 * l), fu, -R * 0.1);
+  g3ell(fc, vmul(fw, R * 1.02 * l), vmul(fu, R * 0.5), [0, 0, R * 0.58], col);
+  g3ell(vadd(fc, fu, -R * 0.32), vmul(fw, R * 1.06 * l), vmul(fu, R * 0.2), [0, 0, R * 0.62], sole);
+}
+const g3blush = (at, hr, s) => g3ell(at(0.66, -0.34, s), [hr * 0.15, 0, 0], [0, hr * 0.11, 0], [0, 0, hr * 0.15], '#ff8fa6', { ol: 0, emis: 0.5 });
+
+// ---------- VIF : ninja encapuchonné, masque, bandeau d'acier, longue écharpe, bandelettes ----------
+SKIN3D.scarf = function (c) {
+  const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr } = c, { ax, px, rH, rS, zs, zh, tp3, surf, strap, dz } = g3body(c);
+  const amp = 0.8 + Math.min(4.5, c.sp * 0.45), ph = fr * 0.33, cloth = { pat: ['weave', 0.06, 22] };
+  // lame courte dans le dos, pans de ceinture et d'écharpe
+  g3limb(tp3(-rS * 1.5, 1.12, -zs * 0.4), tp3(rS * 0.3, 0.1, -zs * 1.0), 1.9, 1.6, shade(L.dark, -0.25));
+  g3limb(tp3(-rS * 1.62, 1.2, -zs * 0.36), tp3(-rS * 1.14, 0.9, -zs * 0.5), 1.8, 1.8, L.accent, { ol: 0.9, pat: ['bands', 0.25, 4] });
+  g3ribbon(tp3(-rH * 0.9, 0.1, rH * 0.3), [-0.4, -0.9, 0], D, 3, 6, 2.3, 1.5, shade(L.accent, -0.15), ph + 3, amp * 0.6, { band: 1.1, ol: 1.1 });
+  g3ribbon([sh.x - 4, sh.y + 3, -2.5], [-0.8, -0.35, 0], D, 6, 8, 3.2, 2.2, shade(L.accent, -0.2), ph + 1.5, amp, { band: 1.2, ol: 1.1 });
+  g3ribbon([sh.x - 3, sh.y + 5, 2], [-0.9, 0.12, 0], D, 7, 8, 3.5, 2.2, L.accent, ph, amp, { band: 1.2, ol: 1.1 });
+  // jambes bandées, chaussons
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.16, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.dark, k + 0.08);
+    g3limb(h3, kn, th * 0.6, th * 0.5, col); g3limb(kn, ft, th * 0.5, th * 0.44, col);
+    for (const q of [0.3, 0.5, 0.7]) g3tube(vmix(kn, ft, q), vmix(kn, ft, q + 0.1), th * 0.53, th * 0.51, shade(L.accent, k), { ol: 0 });
+    g3shoe(c, G, z, front, th * 0.92, shade(L.dark, k + 0.2), shade(CLOTH, k), 1.1);
+  }
+  // tronc : tunique croisée, ceinture nouée, gros col d'écharpe
+  g3limb(tp3(0, 0.02, 0), tp3(0, 0.9, 0), rH, rS, L.main, Object.assign({ flat: dz }, cloth));
+  strap(rS * 0.8, 0.94, -rH * 0.6, 0.28, 1.1, L.dark); strap(-rS * 0.6, 0.94, rH * 0.8, 0.28, 1.1, L.dark);
+  g3tube(tp3(0, 0.05, 0), tp3(0, 0.2, 0), rH + 0.7, rH + 0.8, shade(L.dark, -0.1), { flat: dz, ol: 0.9 });
+  g3ball(surf(-rH * 0.8, 0.13, 0.6), 2.2, shade(L.accent, -0.1), { ol: 0.9 });
+  g3ell(tp3(0.6, 1.08, 0), vmul(px, rS * 1.0), vmul(ax, T * 0.17), [0, 0, rS * 0.9], L.accent);
+  // bras : manche, avant-bras bandé
+  for (const [A, S0, z, front] of [[aB, shB, -zs, false], [aF, shF, zs, true]]) {
+    const k = front ? 0 : -0.16, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9);
+    g3limb(s0, el, th * 0.52, th * 0.45, shade(L.main, k), cloth);
+    g3limb(el, hd, th * 0.46, th * 0.42, shade(L.dark, k));
+    for (const q of [0.25, 0.48, 0.71]) g3tube(vmix(el, hd, q), vmix(el, hd, q + 0.1), th * 0.49, th * 0.47, shade(L.accent, k), { ol: 0 });
+    g3ball(hd, th * 0.52, shade(L.skin, k));
+  }
+  // tête : capuche pointue, masque, bandeau
+  const hf = g3headFrame(c, 0.62), at = hf.at, sway = [D.x * hr * 0.4, (D.y + 1) * hr * 0.4, 0];
+  g3limb([sh.x + 1, sh.y - 2, 0], vadd(hf.H, hf.U, -hr * 0.6), th * 0.34, th * 0.34, L.dark, { ol: 0 });
+  g3ball(hf.H, hr, L.skin);
+  g3ell(at(-0.22, 0.1, 0), vmul(hf.F, hr * 1.0), vmul(hf.U, hr * 1.07), vmul(hf.S, hr * 1.1), L.main, cloth);
+  g3tube(at(-0.55, 0.45, 0), vadd(at(-1.5, 1.2, 0), sway), hr * 0.62, hr * 0.05, L.main, cloth);
+  g3ell(at(0.13, -0.62, 0), vmul(hf.F, hr * 0.99), vmul(hf.U, hr * 0.62), vmul(hf.S, hr * 1.0), L.dark, { ol: 0.8 });
+  g3tube(at(0.04, 0.36, 0), at(0.04, 0.6, 0), hr * 1.1, hr * 1.02, STEEL, { spec: 1, ol: 0.9 });
+  g3box(at(0.98, 0.47, 0), vmul(hf.F, hr * 0.16), vmul(hf.U, hr * 0.3), vmul(hf.S, hr * 0.7), shade(STEEL, 0.1), { spec: 1, ol: 0.8 });
+  g3face(hf, P.face, { noMouth: true, brow: L.dark, skin: L.skin, iris: '#0b3b33', r: 0.27 });
+};
+
+// ---------- NOVA : grand chapeau pointu, robe étoilée, pèlerine, longue chevelure ----------
+SKIN3D.mage = function (c) {
+  const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr } = c, { ax, px, rH, rS, zs, zh, tp3, surf, dz } = g3body(c, 0.8);
+  const amp = 0.6 + Math.min(4, c.sp * 0.4), hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, cloth = { pat: ['weave', 0.05, 26] }, hair = { pat: ['strand', 0.14, 9] };
+  // cape et longue chevelure
+  { const cp = { flat: 0.22, pat: ['weave', 0.05, 20] }, b = tp3(-rS * 0.7, 0.9, -3);
+    g3ribbon(b, [-0.62, -0.78, 0], D, 6, hr * 0.7, rS * 0.72, rS * 0.3, shade(L.dark, -0.16), fr * 0.2, amp * 0.5, cp);
+    g3ribbon(vadd(b, [0, 0, 0.6]), [-0.3, -0.95, 0], D, 6, hr * 0.68, rS * 0.72, rS * 0.34, shade(L.dark, -0.06), fr * 0.2 + 0.8, amp * 0.5, cp); }
+  g3ribbon(at(-0.55, -0.1, -0.35), [-0.35, -0.94, 0], D, 6, hr * 0.62, hr * 0.62, hr * 0.18, shade(L.hair, -0.14), fr * 0.25, amp, Object.assign({ flat: 0.55 }, hair));
+  g3ribbon(at(-0.5, -0.05, 0.35), [-0.2, -0.98, 0], D, 5, hr * 0.6, hr * 0.5, hr * 0.15, L.hair, fr * 0.25 + 1.3, amp, Object.assign({ flat: 0.55 }, hair));
+  // jambes (presque cachées par la robe)
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.16, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.dark, k + 0.1);
+    g3limb(h3, kn, th * 0.5, th * 0.44, col); g3limb(kn, ft, th * 0.44, th * 0.4, col);
+    g3shoe(c, G, z, front, th * 0.95, shade(L.dark, k - 0.1), shade(L.accent, k - 0.1), 1.2);
+  }
+  // robe : une cloche jusqu'aux chevilles, ourlet sombre piqué de perles, galon et étoiles brodées
+  const x0 = Math.min(P.fB.x, P.fF.x) - 9, x1 = Math.max(P.fB.x, P.fF.x) + 9, hy = (P.fF.y + P.fB.y) / 2 + 8, sw = clamp(D.x * 7, -9, 9);
+  const wst = tp3(0, 0.12, 0), hem = [(x0 + x1) / 2 + sw * 0.8, hy, 0], hR = (x1 - x0) / 2, rk = 0.8, rAt = q => lerp(rH + 1, hR, q);
+  const onRobe = (q, u, out) => { const r = rAt(q), p = vmix(wst, hem, q), uu = clamp(u, -0.97, 0.97); return [p[0] + uu * r, p[1], Math.sqrt(1 - uu * uu) * r * rk + (out || 0.5)]; };
+  g3tube(wst, hem, rH + 1, hR, L.main, Object.assign({ flat: rk }, cloth));
+  g3ell(hem, [hR * 0.98, 0, 0], [0, 1.4, 0], [0, 0, hR * rk * 0.98], shade(L.dark, -0.3), { ol: 0 });
+  g3tube(vmix(wst, hem, 0.84), hem, rAt(0.84) + 0.6, hR + 0.7, L.dark, { flat: rk });
+  for (const u of [-0.6, 0, 0.6]) g3ball(onRobe(0.92, u, 0.8), 1.5, L.accent, { ol: 0, emis: 0.4 });
+  { let p = surf(1, 0.94, 0.9); for (const q of [surf(1, 0.5, 0.9), surf(1, 0.14, 1.2), onRobe(0.45, 0.02, 0.9), onRobe(0.84, 0.02, 0.9)]) { g3limb(p, q, 1.4, 1.4, L.accent, { ol: 0 }); p = q; } }
+  for (const [q, u] of [[0.42, -0.5], [0.3, 0.55], [0.66, 0.28], [0.7, -0.3]]) { const p = onRobe(q, u, 0.6); g3tube(vadd(p, [0, 3.4, 0]), vadd(p, [0, -3.4, 0]), 0.2, 0.2, G3CREAM, { ol: 0 }); g3ell(p, [2.3, 0, 0], [0, 3.6, 0], [0, 0, 0.5], G3CREAM, { ol: 0, emis: 0.7 }); }
+  g3limb(tp3(0, 0.1, 0), tp3(0, 0.9, 0), rH, rS, L.main, Object.assign({ flat: dz }, cloth));
+  g3tube(tp3(0, 0.06, 0), tp3(0, 0.22, 0), rH + 1.5, rH + 1.3, L.dark, { flat: dz });
+  g3ball(surf(rH * 0.4, 0.14, 1.6), 2.6, L.accent, { spec: 0.6 });
+  // pèlerine, nœud
+  g3tube(tp3(0, 0.6, 0), tp3(0, 1.02, 0), rS + 4.4, rS + 0.4, L.dark, { flat: 0.92 });
+  g3tube(tp3(0, 0.57, 0), tp3(0, 0.64, 0), rS + 4.7, rS + 4.5, L.accent, { flat: 0.92, ol: 0 });
+  g3ell(tp3(0, 1.0, 0), vmul(px, rS + 0.8), vmul(ax, 2.6), [0, 0, (rS + 0.8) * 0.9], L.dark, { ol: 0 });
+  { const br = vadd(tp3(rS * 0.55, 0.88, 0), [0, 0, (rS + 2) * 0.86]); for (const s of [-1, 1]) g3tube(vadd(br, [s * 7.5, 0, -0.5]), br, 4.4, 0.6, L.accent, { flat: 0.5, ol: 1 }); g3ball(vadd(br, [0, 0, 0.8]), 2.5, G3CREAM, { ol: 0.8 }); }
+  // bras : manche évasée bordée d'un galon
+  for (const [A, S0, z, front] of [[aB, shB, -zs, false], [aF, shF, zs, true]]) {
+    const k = front ? 0 : -0.16, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9), col = shade(L.main, k);
+    g3limb(s0, el, th * 0.5, th * 0.44, col, cloth);
+    g3tube(vmix(el, hd, 0.05), vmix(el, hd, 0.8), th * 0.46, th * 1.08, col, cloth);
+    g3tube(vmix(el, hd, 0.8), vmix(el, hd, 0.9), th * 1.08, th * 0.4, shade(L.main, k - 0.3), { ol: 0 });
+    g3tube(vmix(el, hd, 0.72), vmix(el, hd, 0.8), th * 1.04, th * 1.12, shade(L.accent, k), { ol: 0 });
+    g3ball(el, th * 0.46, col, { ol: 0 }); g3ball(hd, th * 0.5, shade(L.skin, k));
+  }
+  // tête : chevelure, frange, visage
+  g3limb([sh.x + 1, sh.y - 2, 0], vadd(hf.H, hf.U, -hr * 0.6), th * 0.32, th * 0.32, shade(L.skin, -0.14), { ol: 0 });
+  g3ball(hf.H, hr, L.skin);
+  g3ell(at(-0.22, 0.04, 0), vmul(hf.F, hr * 1.0), vmul(hf.U, hr * 1.04), vmul(hf.S, hr * 1.07), L.hair, hair);
+  g3ell(at(0.46, 0.6, 0), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.3), vmul(hf.S, hr * 0.9), L.hair, { ol: 0.8 });
+  for (const s of [-1, 1]) g3tube(at(0.5, 0.5, s * 0.78), at(0.42, -0.5, s * 0.92), hr * 0.2, hr * 0.03, L.hair, { ol: 0.8 });
+  g3face(hf, ex, { skin: L.skin, iris: L.main, brow: shade(L.hair, -0.45), r: 0.3 });
+  for (const s of [-0.62, 0.62]) g3blush(at, hr, s);
+  // chapeau, incliné vers nous pour montrer son bord : cône dont la pointe suit le mouvement, ruban, croissant de lune
+  const hU = vnorm(vadd(hf.U, [0.05, 0, 0.3])), hF = vnorm(vsub(hf.F, vmul(hU, vdot(hf.F, hU)))), hS = vcross(hF, hU), hb = at(0, 0.6, 0), sway = [D.x * hr, -(D.y + 1) * hr * 0.6, 0];
+  const hp = (f, u, s) => [hb[0] + (hF[0] * f + hU[0] * u + hS[0] * s) * hr, hb[1] + (hF[1] * f + hU[1] * u + hS[1] * s) * hr, hb[2] + (hF[2] * f + hU[2] * u + hS[2] * s) * hr];
+  g3ell(hp(0, 0, 0), vmul(hF, hr * 2.0), vmul(hU, hr * 0.13), vmul(hS, hr * 2.0), L.dark, cloth);
+  const cone = [[hp(0, 0.08, 0), 1.05], [hp(-0.28, 1.0, 0), 0.72], [vadd(hp(-0.9, 1.8, 0), sway, 0.45), 0.4], [vadd(hp(-1.75, 2.35, 0), sway, 0.9), 0.07]];
+  for (let i = 0; i < 3; i++) g3limb(cone[i][0], cone[i + 1][0], hr * cone[i][1], hr * cone[i + 1][1], L.main, cloth);
+  g3tube(hp(0, 0.1, 0), hp(-0.07, 0.36, 0), hr * 1.1, hr * 1.0, L.accent, { ol: 0.9 });
+  { const m = hp(-0.14, 0.82, 0.74); g3ell(m, vmul(hF, hr * 0.34), vmul(hU, hr * 0.34), vmul(hS, hr * 0.1), G3CREAM, { ol: 0.8, emis: 0.6 }); g3ell(vadd(vadd(vadd(m, hF, hr * 0.15), hU, hr * 0.09), hS, hr * 0.06), vmul(hF, hr * 0.27), vmul(hU, hr * 0.27), vmul(hS, hr * 0.1), L.main, { ol: 0 }); }
+  for (const [f, u, s] of [[0.55, 0.62, 0.66], [-0.62, 0.72, 0.5], [-0.3, 1.4, 0.52]]) g3ball(hp(f, u, s), 1.3, G3CREAM, { ol: 0, emis: 0.8 });
+  g3ball(cone[3][0], 2.6, L.accent, { spec: 0.6 });
+};
+
+// ---------- BRAISE : chevelure de flammes, veste ouverte, avant-bras bandés, gants cloutés ----------
+SKIN3D.ember = function (c) {
+  const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr } = c, { ax, px, rH, rS, zs, zh, tp3, surf, strap, dz } = g3body(c);
+  const amp = 0.7 + Math.min(4, c.sp * 0.4), ph = fr * 0.3, hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, shirt = shade(L.dark, 0.16), hair = { pat: ['strand', 0.16, 8] }, cloth = { pat: ['weave', 0.05, 24] };
+  // queue de cheval : une longue flamme, et la basque de la veste
+  { const b = at(-0.8, 0.55, 0); g3ribbon(b, [-0.8, 0.45, 0], D, 7, hr * 0.62, hr * 0.5, hr * 0.06, L.accent, ph, amp, { flat: 0.6, emis: 0.3, pat: ['strand', 0.12, 6] }); g3ribbon(vadd(b, [1, 0, 0.6]), [-0.8, 0.45, 0], D, 6, hr * 0.56, hr * 0.32, hr * 0.05, L.hair, ph, amp, Object.assign({ flat: 0.7 }, hair)); }
+  g3ribbon(tp3(-rH * 0.84, 0.14, 0), [-0.35, -0.94, 0], D, 3, 7, rH * 0.5, rH * 0.72, shade(L.main, -0.25), ph * 0.8, amp * 0.6, { band: 1.4 });
+  // jambes : pantalon à bande latérale, baskets
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.16, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.dark, k + 0.18), o = [0, 0, th * 0.5];
+    g3limb(h3, kn, th * 0.62, th * 0.54, col, cloth); g3limb(kn, ft, th * 0.54, th * 0.48, col, cloth);
+    g3limb(vadd(h3, o), vadd(kn, o), 1.0, 1.0, shade(L.main, k), { ol: 0 }); g3limb(vadd(kn, o), vadd(vmix(kn, ft, 0.66), [0, 0, th * 0.46]), 1.0, 1.0, shade(L.main, k), { ol: 0 });
+    g3tube(vmix(kn, ft, 0.7), vmix(kn, ft, 0.86), th * 0.56, th * 0.54, shade(L.main, k - 0.1), { ol: 0.8 });
+    g3shoe(c, G, z, front, th * 0.98, shade(L.main, k), '#f8fafc', 1.25);
+  }
+  // tronc : maillot sombre, veste ouverte par-dessus, écusson, ceinture, col relevé
+  g3limb(tp3(0, 0, 0), tp3(0, 0.9, 0), rH, rS, L.main, Object.assign({ flat: dz }, cloth));
+  g3ell(vadd(tp3(rS * 0.42, 0.52, 0), [0, 0, rS * dz * 0.62]), vmul(px, rS * 0.42), vmul(ax, T * 0.5), [0, 0, rS * 0.36], shirt, { ol: 0 });
+  strap(rS * 0.74, 0.98, rH * 0.66, 0.04, 0.7, CLOTH, { ol: 0 }); strap(rS * 0.1, 0.98, -rH * 0.1, 0.04, 0.7, CLOTH, { ol: 0 });
+  g3ball(surf(-rS * 0.48, 0.64, 0.8), 2.4, L.accent, { spec: 0.7, ol: 0.8 });
+  g3tube(tp3(0, -0.08, 0), tp3(0, 0.1, 0), rH + 0.8, rH + 0.9, L.accent, { flat: dz }); g3ball(surf(rH * 0.3, 0.02, 1.2), 1.8, INK, { ol: 0 });
+  g3tube(tp3(0.3, 0.88, 0), tp3(0.7, 1.2, 0), rS * 0.74, rS * 0.62, shade(L.main, -0.18), { flat: 0.92 });
+  // bras : manche retroussée, avant-bras nu bandé, gant clouté
+  for (const [A, S0, z, front] of [[aB, shB, -zs, false], [aF, shF, zs, true]]) {
+    const k = front ? 0 : -0.16, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0];
+    g3limb(s0, el, th * 0.56, th * 0.5, shade(L.main, k), cloth);
+    g3limb(el, hd, th * 0.47, th * 0.45, shade(L.skin, k));
+    g3tube(vmix(el, hd, 0.04), vmix(el, hd, 0.2), th * 0.56, th * 0.54, shade(L.main, k - 0.25), { ol: 0.8 });
+    g3tube(vmix(el, hd, 0.46), vmix(el, hd, 0.92), th * 0.5, th * 0.49, shade(CLOTH, k), { ol: 0.6, pat: ['bands', 0.22, 4] });
+    g3ball(hd, th * 0.8, shade(L.dark, k + 0.18));
+    for (const o of [-0.5, 0, 0.5]) g3ball(vadd(vadd(vadd(hd, u, th * 0.62), n, th * o * 0.6), [0, 0, th * 0.42 * (1 - Math.abs(o))]), th * 0.17, shade(L.accent, k), { ol: 0, spec: 1 });
+  }
+  // tête : chevelure hérissée, épis ardents, bandeau, pansement sur la joue
+  g3limb([sh.x + 1, sh.y - 2, 0], vadd(hf.H, hf.U, -hr * 0.6), th * 0.34, th * 0.34, shade(L.skin, -0.14), { ol: 0 });
+  g3ball(hf.H, hr, L.skin);
+  g3ell(at(-0.2, 0.14, 0), vmul(hf.F, hr * 1.0), vmul(hf.U, hr * 1.02), vmul(hf.S, hr * 1.07), L.hair, hair);
+  const sway = [D.x * hr * 0.25, (D.y + 1) * hr * 0.25, 0];
+  for (const [f, u, s, len, r, col] of [[0.75, 0.62, 0.3, 0.55, 0.36, 0], [0.7, 0.66, -0.35, 0.5, 0.34, 0], [0.4, 0.86, 0.7, 0.5, 0.36, 0], [0.45, 0.9, 0, 0.55, 0.4, 0], [-0.3, 0.9, 0.55, 0.6, 0.4, 0], [-0.75, 0.6, -0.3, 0.7, 0.42, 0], [-0.7, 0.55, 0.5, 0.7, 0.42, 0],
+    [0.25, 1, 0.1, 1.0, 0.34, 1], [-0.2, 1, -0.15, 0.8, 0.32, 2]]) {
+    const d = vnorm([f, u, s]), b = at(d[0] * 0.6 - 0.1, d[1] * 0.6 + 0.1, d[2] * 0.62), tip = vadd(at(d[0] * (0.75 + len) - 0.1, d[1] * (0.75 + len) + 0.1, d[2] * (0.75 + len)), sway, col ? 1 : 0.3);
+    g3tube(b, tip, hr * r, 0, col === 1 ? L.accent : col === 2 ? shade(L.accent, -0.12) : L.hair, col ? { emis: 0.3 } : hair);
+  }
+  g3tube(at(0.02, 0.36, 0), at(0.02, 0.56, 0), hr * 1.075, hr * 1.02, L.accent, { ol: 0.9 });
+  g3face(hf, ex, { skin: L.skin, iris: shade(L.accent, -0.25), brow: shade(L.hair, -0.35), r: 0.3 });
+  g3blush(at, hr, 0.62); g3blush(at, hr, -0.62);
+  g3box(at(0.83, -0.28, 0.5), vmul(hf.F, hr * 0.08), vmul(hf.U, hr * 0.16), vmul(hf.S, hr * 0.34), CLOTH, { ol: 0.6 });
+};
+
+// ---------- BAKO : singe aux bras immenses, grandes oreilles, frimousse claire, queue en spirale, collier de perles ----------
+SKIN3D.ape = function (c) {
+  const { L, P, th, w, T, hr, hip, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW } = c, { ax, px, zs, zh, tp3 } = g3body(c);
+  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, fur = { pat: ['fur', 0.12, 16] }, furS = { pat: ['spots', 0.1, 7] };
+  // queue qui s'enroule
+  { let x = hip.x - 5, y = hip.y + 2, a = 2.5 + D.x * 0.25, p = [x, y, -1.5]; const n = 9;
+    for (let i = 0; i < n; i++) { const q = i / n; a -= 0.1 + q * q * 1.25 + Math.sin(fr * 0.07 + i * 0.5) * 0.04; x += Math.cos(a) * th * 0.95; y += Math.sin(a) * th * 0.95; const p1 = [x, y, -1.5 + i * 0.3]; g3limb(p, p1, th * 0.33, th * 0.31, shade(L.main, -0.1), fur); p = p1; } }
+  // bras immenses, grandes mains claires
+  const arm = (A, S0, z, front) => {
+    const k = front ? 0 : -0.14, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.95), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0], col = shade(L.main, k);
+    g3ball(vadd(s0, [-1, -1, 0]), th * 0.86, shade(L.main, k + 0.03), fur);
+    g3limb(s0, el, th * 0.5, th * 0.56, col, fur); g3limb(el, hd, th * 0.56, th * 0.64, col, fur);
+    g3tube(vmix(el, hd, 0.62), vmix(el, hd, 0.84), th * 0.72, th * 0.74, shade(L.accent, k), { pat: ['bands', 0.2, 3] });
+    g3ball(hd, th * 1.02, shade(L.skin, k - 0.04));
+    for (const o of [-0.6, 0, 0.6]) g3ell(vadd(vadd(hd, u, th * 0.85), n, th * o), vmul(u, th * 0.5), vmul(n, th * 0.27), [0, 0, th * 0.5], shade(L.skin, k - 0.1), { ol: 0.9 });
+    g3ball(vadd(vadd(hd, n, -th * 0.2), [0, 0, (front ? 1 : -1) * th * 1.02]), th * 0.38, shade(L.skin, k - 0.14), { ol: 0 });
+  };
+  arm(aB, shB, -zs * 1.15, false);
+  // jambes courtes, grands pieds
+  for (const [G, H0, z, front] of [[lB, hipB, -zh * 1.3, false], [lF, hipF, zh * 1.3, true]]) {
+    const k = front ? 0 : -0.14, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.main, k - 0.05);
+    g3limb(h3, kn, th * 0.52, th * 0.44, col, fur); g3limb(kn, ft, th * 0.44, th * 0.4, col, fur);
+    g3shoe(c, G, z, front, th * 0.88, shade(L.skin, k - 0.04), shade(L.skin, k - 0.3), 1.4);
+  }
+  // corps rond, ventre clair, poils du dos, collier et croc en pendentif
+  const bc = tp3(0, 0.5, 0), RX = w * 0.5, RY = T * 0.68, RZ = w * 0.42;
+  const onB = (u, v, out) => { const q = 1 - (u / RX) * (u / RX) - ((v - 0.5) * T / RY) * ((v - 0.5) * T / RY); return tp3(u, v, Math.sqrt(Math.max(0, q)) * RZ + (out || 0)); };
+  for (const q of [0.56, 0.4, 0.24]) { const p = tp3(-RX * 0.9, q, 0); g3tube(p, vadd(vadd(p, px, -6.5), ax, -3), 3, 0.2, shade(L.main, -0.14), { ol: 0.9 }); }
+  g3ell(bc, vmul(px, RX), vmul(ax, RY), [0, 0, RZ], L.main, furS);
+  g3ell(vadd(vadd(vadd(bc, px, w * 0.13), ax, -T * 0.06), [0, 0, w * 0.1]), vmul(px, w * 0.39), vmul(ax, T * 0.47), [0, 0, w * 0.35], L.skin, { ol: 0 });
+  g3ball(onB(shW * 0.26, 0.3, w * 0.035), 1.4, shade(L.skin, -0.35), { ol: 0 });
+  for (const [u, v] of [[-0.3, 0.92], [-0.1, 0.84], [0.1, 0.78], [0.28, 0.78], [0.44, 0.84], [0.56, 0.93]]) g3ball(onB(shW * u * 0.8, v, 1.6), 3.1, L.accent, { spec: 0.8, ol: 1 });
+  { const p = onB(shW * 0.16, 0.7, 2.6); g3tube(vadd(p, [0, 3, 0]), vadd(p, [0, -7, 0.5]), 3.3, 0.2, '#fff7ed', { ol: 1 }); }
+  // tête : oreilles, houppette, frimousse et museau clairs
+  g3ball(hf.H, hr, L.main, furS);
+  for (const s of [1, -1]) { g3ell(at(-0.2, 0.14, s * 0.98), vmul(hf.F, hr * 0.42), vmul(hf.U, hr * 0.5), vmul(hf.S, hr * 0.2), shade(L.skin, -0.14)); g3ell(at(-0.2, 0.14, s * 1.1), vmul(hf.F, hr * 0.24), vmul(hf.U, hr * 0.3), vmul(hf.S, hr * 0.12), shade(L.skin, -0.38), { ol: 0 }); }
+  for (const [f, q] of [[-0.42, 1.0], [-0.05, 1.25], [0.32, 1.0]]) g3tube(at(f * 0.85, 0.78, 0), at(f * 1.3, 0.92 + 0.36 * q, 0), hr * 0.26, 0, shade(L.main, -0.14), fur);
+  g3ell(at(0.46, 0.14, 0), vmul(hf.F, hr * 0.56), vmul(hf.U, hr * 0.44), vmul(hf.S, hr * 0.8), L.skin, { ol: 0 });
+  const MZ = [0.62, -0.42, 0.62, 0.42, 0.66], mz = (u, s, out) => at(MZ[0] + MZ[2] * Math.sqrt(Math.max(0, 1 - ((u - MZ[1]) / MZ[3]) * ((u - MZ[1]) / MZ[3]) - (s / MZ[4]) * (s / MZ[4]))) + (out || 0.03), u, s);
+  g3ell(at(MZ[0], MZ[1], 0), vmul(hf.F, hr * MZ[2]), vmul(hf.U, hr * MZ[3]), vmul(hf.S, hr * MZ[4]), L.skin, { ol: 0.9 });
+  for (const s of [-0.12, 0.12]) g3ball(mz(-0.24, s, 0.01), hr * 0.05, INK, { ol: 0, emis: 1 });
+  if (ex === 'shout' || ex === 'hurt') { g3ell(mz(-0.58, 0.05, 0), vmul(hf.S, hr * 0.26), vmul(hf.U, hr * 0.2), vmul(hf.F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 }); for (const s of [-0.08, 0.16]) g3tube(mz(-0.46, s, 0.05), mz(-0.6, s, 0.05), hr * 0.06, 0.1, '#ffffff', { ol: 0, emis: 1 }); }
+  else { const up = ex === 'atk' || ex === 'focus' || ex === 'angry' ? 0.04 : -0.06, pts = [mz(-0.5, -0.4), mz(-0.56 + up, -0.14), mz(-0.6 + up, 0.12), mz(-0.5, 0.42)]; for (let i = 0; i < 3; i++) g3limb(pts[i], pts[i + 1], hr * 0.05, hr * 0.05, INK, { ol: 0, emis: 1 }); }
+  { const h2 = Object.assign({}, hf, { at: (f, u, s) => at(f * 1.06, u + 0.12, s) }); g3face(h2, ex, { noMouth: true, noBrow: !(ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry'), brow: L.dark, skin: L.skin, iris: '#5b3413', r: 0.27 }); }
+  g3blush(at, hr * 1.06, 0.7);
+  arm(aF, shF, zs * 1.15, true);
+};
+
+// ---------- MIO : poncho étoilé, coupe au bol, épi, talismans de papier qui lui tournent autour ----------
+SKIN3D.psy = function (c) {
+  const { L, P, th, w, h, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW, hipW } = c, { ax, px, zs, zh, tp3 } = g3body(c);
+  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, cloth = { pat: ['weave', 0.07, 24] }, hair = { pat: ['strand', 0.14, 9] };
+  // talismans : deux feuillets qui orbitent vraiment autour d'elle
+  for (const ph of [0, Math.PI]) {
+    const a = fr * 0.05 + ph, p = [Math.cos(a) * w * 0.95, h * 0.52 + Math.sin(a * 2 + ph) * 5, Math.sin(a) * w * 0.8], r = Math.sin(a * 1.7) * 0.3, X = [Math.cos(r), Math.sin(r), 0], Y = [-Math.sin(r), Math.cos(r), 0];
+    g3box(p, vmul(X, 8), vmul(Y, 16), [0, 0, 1.2], '#fffbea', { ol: 1.1 });
+    for (const zz of [0.9, -0.9]) { g3box(vadd(p, [0, 0, zz]), vmul(X, 1.5), vmul(Y, 10), [0, 0, 0.4], L.accent, { ol: 0, emis: 0.6 }); g3box(vadd(vadd(p, Y, 1.5), [0, 0, zz]), vmul(X, 5), vmul(Y, 1.5), [0, 0, 0.4], L.accent, { ol: 0, emis: 0.6 }); }
+  }
+  // jambes fines, chaussures vives
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.14, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.dark, k + 0.1);
+    g3limb(h3, kn, th * 0.44, th * 0.4, col); g3limb(kn, ft, th * 0.4, th * 0.36, col);
+    g3shoe(c, G, z, front, th * 0.98, shade(L.accent, k - 0.05), shade(L.dark, k), 1.2);
+  }
+  // bras nus, manche courte
+  const arm = (A, S0, z, front) => {
+    const k = front ? 0 : -0.14, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9);
+    g3limb(s0, el, th * 0.44, th * 0.38, shade(L.skin, k)); g3limb(el, hd, th * 0.38, th * 0.34, shade(L.skin, k));
+    g3limb(s0, vmix(s0, el, 0.8), th * 0.66, th * 0.6, shade(L.main, k), cloth);
+    g3ball(hd, th * 0.56, shade(L.skin, k));
+  };
+  arm(aB, shB, -zs, false);
+  // poncho : une cloche à l'ourlet en dents, grande étoile, col ample
+  const sw = clamp(D.x * 5, -6, 6), top = tp3(0, 1.05, 0), bot = vadd(tp3(0, -0.22, 0), [sw * 0.3, 0, 0]), r0 = shW * 0.44, r1 = hipW * 1.0, pk = 0.86;
+  const onP = (q, u, out) => { const r = lerp(r0, r1, q), p = vmix(top, bot, q), uu = clamp(u, -0.97, 0.97); return [p[0] + px[0] * uu * r, p[1] + px[1] * uu * r, Math.sqrt(1 - uu * uu) * r * pk + (out || 0.5)]; };
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.35, cs = Math.cos(a), sn = Math.sin(a), p = [bot[0] + px[0] * cs * r1 * 0.9, bot[1] + px[1] * cs * r1 * 0.9 + 1, sn * r1 * pk * 0.9]; g3tube(p, vadd(vadd(p, ax, -6), [cs * 1.5, 0, sn * 1.5]), r1 * 0.3, 0.3, i % 2 ? L.main : shade(L.main, -0.1), { flat: 1, ol: 1 }); }
+  g3tube(top, bot, r0, r1, L.main, Object.assign({ flat: pk }, cloth));
+  g3ell(bot, vmul(px, r1 * 0.97), vmul(ax, 1.5), [0, 0, r1 * pk * 0.97], shade(L.main, -0.4), { ol: 0 });
+  g3ell(top, vmul(px, r0), vmul(ax, 3), [0, 0, r0 * pk], L.main, { ol: 0 });
+  { const e = onP(0.5, 0.12, 0.7), s = 5.6; g3ell(e, [s * 0.5, 0, 0], [0, s * 0.5, 0], [0, 0, 0.7], L.accent, { ol: 0, emis: 0.5 }); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + Math.PI / 2; g3tube(e, vadd(e, [Math.cos(a) * s, Math.sin(a) * s, 0]), s * 0.42, 0.1, L.accent, { flat: 0.3, ol: 0, emis: 0.5 }); } }
+  g3ell(tp3(0, 1.0, 0), vmul(px, shW * 0.54), vmul(ax, T * 0.17), [0, 0, shW * 0.5], shade(L.dark, 0.1));
+  // tête : coupe au bol, frange, épi, barrette étoile
+  g3ball(hf.H, hr, L.skin);
+  g3ell(at(-0.14, 0.14, 0), vmul(hf.F, hr * 1.04), vmul(hf.U, hr * 1.02), vmul(hf.S, hr * 1.1), L.hair, hair);
+  g3ell(at(0.44, 0.58, 0), vmul(hf.F, hr * 0.66), vmul(hf.U, hr * 0.34), vmul(hf.S, hr * 0.96), L.hair, Object.assign({ ol: 0.8 }, hair));
+  { const p0 = at(-0.1, 1.02, 0), p1 = at(0.15 + D.x * 0.3, 1.62, 0), p2 = at(0.62 + D.x * 0.4, 1.42, 0); g3limb(p0, p1, 1.5, 1.3, L.hair); g3limb(p1, p2, 1.3, 1.0, L.hair); }
+  { const b = at(-0.12, 0.6, 0.98), s = hr * 0.27; g3ball(b, s * 0.5, L.accent, { ol: 0, emis: 0.5 }); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + Math.PI / 2; g3tube(b, vadd(vadd(b, hf.F, Math.cos(a) * s), hf.U, Math.sin(a) * s), s * 0.42, 0.1, L.accent, { flat: 0.5, ol: 0.7, emis: 0.5 }); } }
+  g3face(hf, ex, { skin: L.skin, iris: L.main, brow: shade(L.hair, -0.3), r: 0.31 });
+  g3blush(at, hr, 0.6); g3blush(at, hr, -0.6);
+  arm(aF, shF, zs, true);
+};
+
+// ---------- TIC : automate à tête-écran, cadran d'horloge sur le torse, clé de remontoir dans le dos, pinces ----------
+SKIN3D.robot = function (c) {
+  const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, fr, shW, hipW } = c, { ax, px, zs, zh, tp3 } = g3body(c);
+  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, metal = { pat: ['plate', 0.22, 5.2], spec: 0.5 }, rod = shade(L.dark, 0.15), bz = shW * 0.42;
+  // clé de remontoir : elle tourne vraiment sur son axe
+  { const b = tp3(-shW * 0.5, 0.62, 0), e = vadd(vadd(b, px, -13), ax, 2), t = fr * 0.12, pp = vadd(vmul(ax, Math.cos(t)), [0, 0, 1], Math.sin(t)), nn = vcross(px, pp);
+    g3limb(b, e, 1.7, 1.7, shade(L.dark, 0.2));
+    for (const s of [-1, 1]) { const cc = vadd(vadd(e, px, -4), pp, s * 7.5); g3ell(cc, vmul(pp, 7), vmul(px, 5.4), vmul(nn, 1.5), L.skin, { spec: 0.8 }); g3ell(cc, vmul(pp, 3.6), vmul(px, 2.6), vmul(nn, 1.7), shade(L.skin, -0.4), { ol: 0 }); } }
+  // bras : tube, avant-bras en manchon, rotules, pince
+  const arm = (A, S0, z, front) => {
+    const k = front ? 0 : -0.14, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.9), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0], or = shade(L.skin, k);
+    g3limb(s0, el, th * 0.25, th * 0.25, shade(rod, k));
+    g3limb(vmix(el, hd, 0.12), vmix(el, hd, 0.84), th * 0.54, th * 0.54, shade(L.main, k), { spec: 0.5 });
+    g3tube(vmix(el, hd, 0.62), vmix(el, hd, 0.76), th * 0.6, th * 0.6, shade(L.accent, k), { ol: 0, emis: 0.3 });
+    g3ball(el, th * 0.5, or, { spec: 0.8 }); g3ball(s0, th * 0.62, or, { spec: 0.8 });
+    for (const s of [-1, 1]) { const p0 = vadd(hd, n, th * 0.25 * s), p1 = vadd(vadd(hd, u, th * 0.62), n, th * 0.78 * s), p2 = vadd(vadd(hd, u, th * 1.25), n, th * 0.32 * s); g3limb(p0, p1, th * 0.2, th * 0.19, or, { spec: 0.8 }); g3limb(p1, p2, th * 0.19, th * 0.15, or, { spec: 0.8 }); }
+  };
+  arm(aB, shB, -zs - th * 0.75, false);
+  // jambes : tubes, genoux à rotule, gros souliers
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.14, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05);
+    g3limb(h3, kn, th * 0.25, th * 0.25, shade(rod, k)); g3limb(kn, ft, th * 0.25, th * 0.25, shade(rod, k));
+    g3ball(kn, th * 0.46, shade(L.skin, k), { spec: 0.8 });
+    g3shoe(c, G, z, front, th * 1.1, shade(L.main, k - 0.04), shade(L.dark, k), 1.3);
+  }
+  // caisse rivetée, bassin, cadran dont les aiguilles tournent
+  g3box(tp3(0, -0.14, 0), vmul(px, hipW * 0.94), vmul(ax, T * 0.3), [0, 0, hipW * 0.76], shade(L.dark, 0.1));
+  g3box(tp3(0, 0.5, 0), vmul(px, shW * 1.08), vmul(ax, T * 1.12), [0, 0, bz * 2], L.main, metal);
+  g3box(tp3(0, 1.04, 0), vmul(px, shW * 0.72), vmul(ax, T * 0.1), [0, 0, bz * 1.5], shade(L.main, -0.1), { ol: 0.9 });
+  for (const [u, v] of [[-0.4, 0.92], [0.4, 0.92], [0.4, 0.1], [-0.4, 0.1]]) g3ball(tp3(shW * u, v, bz + 0.3), 1.6, shade(L.dark, 0.2), { ol: 0, spec: 0.8 });
+  { const e = tp3(shW * 0.1, 0.56, bz), r = th * 1.08, a = fr * 0.05, a2 = a * 0.1 + 1;
+    g3ell(e, [r + 1.6, 0, 0], [0, r + 1.6, 0], [0, 0, 1.0], L.skin, { spec: 0.8, ol: 1 }); g3ell(vadd(e, [0, 0, 0.5]), [r, 0, 0], [0, r, 0], [0, 0, 0.9], '#f8fafc', { ol: 0, emis: 0.5 });
+    g3limb(vadd(e, [0, 0, 1.5]), vadd(e, [Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74, 1.5]), 0.7, 0.5, INK, { ol: 0, emis: 1 });
+    g3limb(vadd(e, [0, 0, 1.5]), vadd(e, [Math.cos(a2) * r * 0.48, Math.sin(a2) * r * 0.48, 1.5]), 0.9, 0.7, INK, { ol: 0, emis: 1 });
+    g3ball(vadd(e, [0, 0, 1.7]), 1.3, L.skin, { ol: 0 });
+    for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2; g3ball(vadd(e, [Math.cos(q) * r * 0.82, Math.sin(q) * r * 0.82, 1.3]), 0.7, shade(L.dark, 0.2), { ol: 0, emis: 1 }); } }
+  // tête : boîtier, écran, yeux lumineux, antenne, boulons d'oreille
+  g3limb([sh.x, sh.y - 1, 0], vadd(hf.H, hf.U, -hr * 0.8), th * 0.3, th * 0.3, rod);
+  g3limb(at(-0.1, 0.9, 0), at(-0.2, 1.52, 0), 1.2, 1.2, shade(L.dark, 0.2), { ol: 0.9 });
+  g3ball(at(-0.2, 1.62, 0), hr * (0.2 + 0.03 * Math.sin(fr * 0.15)), L.accent, { emis: 0.7, ol: 1 });
+  for (const s of [1, -1]) g3ell(at(-0.05, -0.02, s * 0.9), vmul(hf.F, hr * 0.3), vmul(hf.U, hr * 0.3), vmul(hf.S, hr * 0.16), L.skin, { spec: 0.8 });
+  g3box(hf.H, vmul(hf.F, hr * 1.9), vmul(hf.U, hr * 1.72), vmul(hf.S, hr * 1.68), L.main, metal);
+  g3box(at(0, 0.9, 0), vmul(hf.F, hr * 1.5), vmul(hf.U, hr * 0.12), vmul(hf.S, hr * 1.3), shade(L.main, 0.3), { ol: 0.8 });
+  g3box(at(0.94, -0.04, 0), vmul(hf.F, hr * 0.1), vmul(hf.U, hr * 1.06), vmul(hf.S, hr * 1.34), '#0f172a', { ol: 0.9, spec: 0.4 });
+  const col = ex === 'hurt' || ex === 'dizzy' || ex === 'ko' || ex === 'angry' ? '#fca5a5' : L.accent, lit = { ol: 0, emis: 1 }, sp = (u, s) => at(1.0, u, s);
+  for (const s of [0.34, -0.34]) {
+    const y = 0.08, d = 0.17, ln = (u0, s0, u1, s1) => g3limb(sp(y + u0, s + s0), sp(y + u1, s + s1), hr * 0.05, hr * 0.05, col, lit);
+    if (ex === 'dizzy') { ln(d, -d, -d, d); ln(-d, -d, d, d); }
+    else if (ex === 'hurt') { ln(d, -d, 0, d * 0.8); ln(0, d * 0.8, -d, -d); }
+    else if (ex === 'ko' || ex === 'blink') ln(0, -d, 0, d);
+    else if (ex === 'happy') { ln(-d * 0.6, -d, d * 0.8, 0); ln(d * 0.8, 0, -d * 0.6, d); }
+    else if (ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry') { g3ell(sp(y - 0.04, s), vmul(hf.S, hr * 0.19), vmul(hf.U, hr * 0.15), vmul(hf.F, hr * 0.04), col, lit); ln(0.24, -d * (s > 0 ? -1 : 1), 0.1, d * (s > 0 ? -1 : 1)); }
+    else if (ex === 'smug') { ln(0.08, -d, 0.08, d); g3ell(sp(y - 0.1, s), vmul(hf.S, hr * 0.15), vmul(hf.U, hr * 0.09), vmul(hf.F, hr * 0.04), col, lit); }
+    else if (ex === 'worried') { g3ell(sp(y, s), vmul(hf.S, hr * 0.1), vmul(hf.U, hr * 0.12), vmul(hf.F, hr * 0.04), col, lit); ln(0.3, -d, 0.38, d); }
+    else g3ell(sp(y, s), vmul(hf.S, hr * 0.17), vmul(hf.U, hr * 0.24), vmul(hf.F, hr * 0.04), col, lit);
+  }
+  if (ex === 'shout' || ex === 'hurt') { const zz = [[-0.3, -0.24], [-0.38, -0.08], [-0.3, 0.08], [-0.38, 0.24]]; for (let i = 0; i < 3; i++) g3limb(sp(zz[i][0], zz[i][1]), sp(zz[i + 1][0], zz[i + 1][1]), hr * 0.04, hr * 0.04, col, lit); }
+  arm(aF, shF, zs + th * 0.75, true);
 };
 
 'use strict';

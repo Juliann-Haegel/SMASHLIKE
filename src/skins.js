@@ -474,6 +474,7 @@ SKIN.ape = {
 // ============ MIO — la médium : grand poncho étoilé, coupe au bol, deux talismans de papier qui lui tournent autour ============
 function talisman(c, ph, front) {
   const { ctx, L, h, w, fr } = c, a = fr * 0.05 + ph, z = Math.sin(a);
+  if (c.g3) return;                                    // en volume, les talismans sont de vrais objets
   if ((z > 0) !== front) return;
   const x = Math.cos(a) * w * 0.95, y = h * 0.52 + Math.sin(a * 2 + ph) * 5, s = 1 + z * 0.12;
   ctx.save(); ctx.translate(x, -y); ctx.rotate(Math.sin(a * 1.7) * 0.3); ctx.globalAlpha *= front ? 1 : 0.7;
