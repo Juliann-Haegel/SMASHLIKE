@@ -421,7 +421,7 @@ function g3drawModel(flash, R, cy) {
 // ---------- TONK : golem de pierre (modèle importé) ----------
 SKIN3D.brute = function (c) {
   const m = g3model('brute'); if (!m) return false;
-  g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 10, leanK: 0.8, look: [0.85, 1.55, 0.95] });
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 10, leanK: 0.8, look: [0.9, 1.42, 1.0], shade: 0.74, ol: 0.3 });
 };
 
 // ---------- KAEL : épéiste (modèle importé ; tant qu'il charge, le modèle construit dans le code le remplace) ----------
