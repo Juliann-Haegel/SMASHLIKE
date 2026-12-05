@@ -265,7 +265,7 @@ function computePose(f, fr) {
     default: U.stance(true);
   }
   if (P.face === 'idle' && ((fr + f.id * 53) % 190) < 7) P.face = 'blink';
-  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); else if (f.ch.look.kind === 'ape') beastPose(P, f, U, fr); }
+  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); else if (f.ch.look.kind === 'ape') beastPose(P, f, U, fr); else if (f.ch.look.kind === 'gorilla') gorPose(P, f, U, fr); else if (f.ch.look.kind === 'robot' && S === 'ground' && f.gm === 'walk' && !f.crouch) P.anim = { clip: 'Marche_lourde', f: f.x * f.facing / 96 * 50, loop: true, amp: 2.3 }; }
   if (S === 'attack') chargePose(P, f, fr);
   return P;
 }
@@ -1051,7 +1051,7 @@ function litEnd(ctx, lit, light) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LIT.cv, 0, 0, S, S, lit.x0, lit.y0, S, S); ctx.restore();
 }
 
-const BUILD = { psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
+const BUILD = { gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
 // Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
 function moodOf(g, f) {
@@ -1147,7 +1147,7 @@ function drawFighter(ctx, f, g, opts) {
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
   const use3 = !!(View.g3d && SKIN3D[kind] && g3init() && SKIN3D[kind](c) !== false);
-  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind !== 'blade' && kind !== 'brute') { c.g3 = true; skin.front(c); } }
+  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind !== 'blade' && kind !== 'brute' && kind !== 'gorilla') { c.g3 = true; skin.front(c); } }
   else {
   const main = ctx, lit = View.lit && g && typeof document !== 'undefined' ? litBegin(ctx, h, Math.max(h * 1.55, ch.range * 1.5 + 30)) : null;
   if (lit) { ctx = lit.ctx; c.ctx = ctx; }

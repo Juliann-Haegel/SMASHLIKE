@@ -337,7 +337,7 @@ SKIN3D.psy = function (c) {
 };
 
 // ---------- TIC : automate à tête-écran, cadran d'horloge sur le torse, clé de remontoir dans le dos, pinces ----------
-SKIN3D.robot = function (c) {
+function g3robotCode(c) {
   const { L, P, th, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, fr, shW, hipW } = c, { ax, px, zs, zh, tp3 } = g3body(c);
   const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, metal = { pat: ['plate', 0.22, 5.2], spec: 0.5 }, rod = shade(L.dark, 0.15), bz = shW * 0.42;
   // clé de remontoir : elle tourne vraiment sur son axe
@@ -394,4 +394,28 @@ SKIN3D.robot = function (c) {
   }
   if (ex === 'shout' || ex === 'hurt') { const zz = [[-0.3, -0.24], [-0.38, -0.08], [-0.3, 0.08], [-0.38, 0.24]]; for (let i = 0; i < 3; i++) g3limb(sp(zz[i][0], zz[i][1]), sp(zz[i + 1][0], zz[i + 1][1]), hr * 0.04, hr * 0.04, col, lit); }
   arm(aF, shF, zs + th * 0.75, true);
+}
+
+
+// ---------- TIC : la sentinelle du désert (modèle importé), posée sur le squelette du jeu ----------
+SKIN3D.robot = function (c) {
+  const m = g3model('robot'); if (!m) return g3robotCode(c);
+  const f = c.f, O = ROBOT3, dbg = f && f.dbgAnim, s = c.h / 1.7 * O.k, yaw = G3.dbgYaw !== undefined ? G3.dbgYaw : c.P.gth === undefined ? 1.05 : c.P.gth;
+  let A = dbg || c.P.anim, k = A ? 1 : 0, st = f ? O.st.get(f) : null; if (f && !st) O.st.set(f, st = { k: 0, fr: -9, A: null });
+  if (st && !dbg) {                                                         // fondu entre l'animation embarquée et les poses du jeu
+    const gap = c.fr - st.fr; st.k = gap > 3 || gap < 0 ? k : clamp(st.k + (A ? 1 : -1) * gap / 7, 0, 1); st.fr = c.fr; k = st.k;
+    if (A) st.A = A; else if (k > 0) A = st.A;
+  }
+  const mats = m.mats, ik = O.ik || (O.ik = new Float32Array(mats.length));
+  if (k < 1 || !A) { g3rigPose(c, m, Object.assign({ scale: s, yaw, noSkin: k > 0 && !!A }, O)); if (!(k > 0 && A)) return; ik.set(mats); }
+  // animation embarquée (marche lourde), amplifiée pour que la foulée suive la vitesse du jeu ; le pied d'appui reste au sol
+  const pose = g3pose(m, A.clip, A.f, O.tmp || (O.tmp = g3poseNew(m)), A.loop, 3), hip = m.an.tr[0] * 3, cl = m.an.clips[A.clip]; pose.t[hip] -= cl.t[0]; pose.t[hip + 2] -= cl.t[2];
+  if (A.amp) g3poseAmp(m, A.clip, pose, A.amp);
+  const G = gorG(c.h * O.k, { clip: A.clip, yaw: A.yaw === undefined ? yaw : A.yaw, ax: 0, az: 0 }, m);
+  g3poseApply(m, pose, G, { noSkin: true });
+  const fy = Math.min(g3jointAt(m, 'LeftFoot', G)[1], g3jointAt(m, 'RightFoot', G)[1]), dy = m.bind[m.id.LeftFoot * 3 + 1] * s - fy, e = easeIO(k);
+  for (let j = 0; j < m.names.length; j++) mats[j * 12 + 7] += dy;
+  if (k < 1) for (let i = 0; i < mats.length; i++) mats[i] = ik[i] + (mats[i] - ik[i]) * e;
+  g3skin(m); G3.model = { m, look: O.look, ol: O.ol, shade: O.shade, fur: 0 };
 };
+const ROBOT3 = { k: 1.1, fist: 0.1, foot: 1, armZ: 0.6, legZ: 0.7, hipUp: 4, lift: 12, look: [1, 1, 1], shade: 0.5, ol: 0.5, st: new WeakMap() };

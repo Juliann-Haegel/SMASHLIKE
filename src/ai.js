@@ -33,6 +33,10 @@ class AI {
       if (!full && (adx > 330 || oOff) && rnd() < p * 0.1) return sp(0, 0, 20);                                                      // charge le moulinet à distance
       if (adx < 100 && ady < 40 && o.grounded && rnd() < p * 0.07) return sp(dir, 0, 60);                                            // coup de boule
       if (adx > 50 && adx < 135 && ady < 30 && o.grounded && rnd() < p * 0.05) return sp(0, 1, 50);                                  // tambour
+    } else if (id === 'garok') {
+      if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 95 && ady < 50 && rnd() < p * 0.16) return sp(0, 1, 70);              // garde-contre face à une attaque
+      if (adx > 120 && adx < 280 && ady < 44 && rnd() < p * 0.06) return sp(0, 0, 45);                                               // onde de choc
+      if (adx > 110 && adx < 260 && ady < 36 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 80);                               // charge blindée
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé

@@ -403,6 +403,72 @@ defChar('plume', {
     hp(20, 24, zone(0, 36, 58, { magic: 1 }), 8, 60, 60, 86, { dir: 'away', g: 2 })], { pose: 'spin' }),
 }));
 
+// ---------- GAROK : gorille cuirassé — boxeur lourd. Tout son kit suit les animations de son modèle 3D (src/gorilla.js). ----------
+// Les zones de frappe sont relevées sur la trajectoire des poings et des pieds du modèle (test/track.js).
+defChar('garok', {
+  name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Onde de choc à distance, charge blindée tête baissée, garde qui renvoie les coups, uppercut vrillé.',
+  trait: 'Garde-contre',
+  weight: 136, walk: 5.2, initDash: 10.0, run: 9.7, dashLen: 12, traction: 0.58,
+  air: 5.3, airAdd: 0.34, airFric: 0.06, grav: 0.53, fall: 9.2, jump: 13.4, shorthop: 9.0, djump: 12.4,
+  h: 116, w: 62, range: 92, pow: 1.22,
+  sk: { hip: [0, 46], sh: [6, 86], headR: 18, headD: 18, armU: 30, armL: 32, legU: 22, legL: 24, th: 15 },
+  look: { kind: 'gorilla', pose: 'brute', main: '#6b6f7a', dark: '#23252c', accent: '#facc15', skin: '#3a3d46', hair: '#2a2c33',
+    alt: { main: '#7a6a5a', dark: '#2a2019', accent: '#38bdf8', skin: '#463c33', hair: '#2f2620' } },
+}, Object.assign(common('hand', 'handB', 92, 26, 8, 6), {
+  // Direct du gauche, puis rafale : droite, gauche, et une droite qui éjecte.
+  jab: move('jab', 22, [hp(4, 6, thrust('hand', 1, 24, 66, 22, { px: 28, py: 88 }), 4.5, 361, 28, 20)], { next: 'jab2', nextFrom: 9 }),
+  jab2: move('jab2', 36, [
+    hp(5, 7, thrust('handB', 2, 24, 68, 23, { px: 28, py: 88 }), 2.5, 80, 20, 5, { hl: 0.6 }),
+    hp(11, 13, thrust('hand', 2, 24, 69, 24, { px: 28, py: 90 }), 2.5, 80, 20, 5, { hl: 0.6, g: 1 }),
+    hp(17, 20, thrust('handB', 2, 24, 70, 26, { px: 28, py: 90 }), 7.5, 361, 55, 90, { g: 2 })]),
+  // Coup de pied frontal, haut et long.
+  ftilt: move('ftilt', 34, [hp(8, 11, thrust('foot', 16, 20, 56, 25, { px: 30, py: 72 }), 12.5, 38, 40, 88)], { armor: [5, 11] }),
+  // Les deux bras montent d'un bloc.
+  utilt: move('utilt', 34, [hp(7, 12, arc('hand', -30, 95, 62, 27, { px: 22, py: 88 }), 10, 92, 46, 80)]),
+  // Balayage bas, accroupi.
+  dtilt: move('dtilt', 28, [hp(7, 10, thrust('hand', 2, 18, 62, 21, { px: 12, py: 24 }), 8.5, 30, 36, 60)]),
+  // Glissade pieds en avant.
+  dash: move('dash', 46, [
+    hp(7, 24, zone(54, 20, 26), 12, 62, 70, 55), hp(7, 24, zone(18, 28, 26), 12, 62, 70, 55)], { vel: { s: 1, e: 24, vx: 7.8 }, armor: [5, 16] }),
+  // Marteau : le poing monte très haut puis s'abat devant.
+  fsmash: move('fsmash', 52, [hp(14, 18, arc('hand', 82, -32, 76, 28, { px: 10, py: 75 }), 20.5, 40, 32, 95)], { charge: 9, armor: [9, 18] }),
+  // Double uppercut : la droite arrache du sol, la gauche suit.
+  usmash: move('usmash', 50, [
+    hp(12, 17, arc('hand', -40, 112, 78, 28, { px: 20, py: 95 }), 17, 88, 34, 95),
+    hp(18, 23, zone(82, 104, 26), 12, 80, 32, 84)], { charge: 6, armor: [8, 17] }),
+  // Frappe au sol à deux poings ; l'onde part des deux côtés.
+  dsmash: move('dsmash', 54, [
+    hp(13, 14, zone(80, 62, 32), 18, 68, 40, 85),
+    hp(15, 18, zone(60, 16, 36), 16, 62, 40, 82, { dir: 'away' }),
+    hp(15, 18, zone(-42, 14, 30), 11, 62, 40, 72, { dir: 'away', groundOnly: true })], { charge: 8, armor: [9, 14] }),
+  // Tour complet : la droite hache, le revers gauche éjecte.
+  nair: move('nair', 46, [
+    hp(7, 11, arc('hand', 75, -40, 58, 26, { px: 26, py: 60 }), 6, 70, 30, 20),
+    hp(18, 25, thrust('handB', 0, 20, 64, 27, { px: 12, py: 56 }), 10, 361, 36, 88, { g: 1 })], { air: true, landLag: 9, ac: [4, 34] }),
+  // Crochet large.
+  fair: move('fair', 38, [hp(8, 12, thrust('hand', 15, 28, 82, 28, { px: 5, py: 80 }), 13.5, 361, 34, 90)], { air: true, landLag: 11, ac: [4, 32] }),
+  // Revers remontant dans le dos.
+  bair: move('bair', 38, [hp(8, 13, arc('handB', 205, 128, 66, 27, { px: -5, py: 72 }), 14.5, 38, 30, 95, { dir: 'back' })], { air: true, landLag: 10, ac: [4, 30] }),
+  // Poing levé droit au-dessus.
+  uair: move('uair', 34, [hp(6, 10, thrust('hand', 90, 34, 82, 26, { px: 5, py: 88 }), 12.5, 88, 30, 92)], { air: true, landLag: 9, ac: [3, 26] }),
+  // Coup de pied plongeant.
+  dair: move('dair', 48, [hp(12, 18, thrust('hand', -130, 6, 62, 28, { px: 96, py: 66 }), 15, 285, 30, 86)], { air: true, landLag: 16, ac: [5, 40] }),
+  // Onde de choc : un direct qui part devant lui.
+  nspecial: move('nspecial', 46, [], { proj: { at: 15, x: 88, y: 92, vx: 10.5, r: 24, life: 32, dmg: 10.5, ang: 42, bkb: 42, kbg: 62, kind: 'wave' } }),
+  // Charge blindée, tête baissée.
+  sspecial: move('sspecial', 56, [hp(10, 34, zone(42, 66, 36), 14.5, 42, 62, 80)], { armor: [5, 34], vel: { s: 8, e: 34, vx: 9.4 } }),
+  // Uppercut vrillé : monte en tournant, poing levé.
+  uspecial: move('uspecial', 62, [
+    hp(8, 10, zone(6, 110, 44), 5, 88, 70, 10, { dir: 'away' }),
+    hp(14, 15, zone(6, 124, 42), 1.5, 88, 40, 5, { hl: 0.5, g: 1 }), hp(19, 20, zone(6, 124, 42), 1.5, 88, 40, 5, { hl: 0.5, g: 2 }),
+    hp(24, 25, zone(6, 124, 42), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
+    hp(30, 34, zone(6, 140, 42), 6, 78, 60, 92, { g: 4 })],
+    { vel: [{ s: 8, e: 8, vy: -16.2 }, { s: 9, e: 36, drift: 4.5 }], armor: [4, 9], helpless: true, ledgeFrom: 18, once: 'up' }),
+  // Garde : s'il est frappé pendant qu'il la tient, il rend le coup d'un crochet.
+  dspecial: move('dspecial', 50, [], { counter: [4, 27] }),
+  counterAtk: move('counterAtk', 38, [hp(4, 10, thrust('hand', 15, 24, 84, 30, { px: 5, py: 80 }), 11, 361, 55, 94)], { noClank: true }),
+}));
+
 // ---------- BAKO (identifiant « brak ») : mandrill — bras immenses, poing gardé en réserve, coup de boule qui plante, portage ----------
 defChar('brak', {
   name: 'Bako', title: 'Le singe', desc: 'Moulinet à charger et garder en réserve (bouclier), coup de boule qui plante au sol, porte sa prise (saisie puis avant), toupie, tambour.',
@@ -505,7 +571,7 @@ defChar('mio', {
 
 // ---------- TIC : automate — repère temporel où revenir, grappin qui ramène, passerelle éphémère, ressort ----------
 defChar('tic', {
-  name: 'Tic', title: "L'automate", desc: 'Pose un repère et y revient d\'une seconde pression (spécial neutre), ramène l\'adversaire au grappin, fait apparaître une passerelle sous ses pieds, bondit sur ressort.',
+  name: 'Tic', title: "La sentinelle", desc: 'Pose un repère et y revient d\'une seconde pression (spécial neutre), ramène l\'adversaire au grappin, fait apparaître une passerelle sous ses pieds, bondit sur ressort.',
   trait: 'Retour dans le temps',
   weight: 105, walk: 5.4, initDash: 9.8, run: 9.6, dashLen: 11, traction: 0.6,
   air: 5.8, airAdd: 0.4, airFric: 0.06, grav: 0.5, fall: 8.4, jump: 12.8, shorthop: 8.6, djump: 12.2,
@@ -577,7 +643,10 @@ const PERSO = {
   mio: { bio: 'Médium timide qui s\'excuse tout le temps. Voit des esprits partout, en a peur… mais ne lâche jamais.',
     intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
     win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
-  tic: { bio: 'Automate poli et très littéral. Obsédé par l\'heure, ne comprend pas les blagues et le dit.',
+  garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Sa garde est aussi sa meilleure attaque.',
+    intro: ['Hmf. Approche.', 'Garok attend.'], ko: ['Hmf.', 'Suivant.', 'Trop léger.'], ouch: ['Grrrh.', 'Rayé mon armure.'], taunt: ['Garok fort.'],
+    win: 'Garok debout. Toi, non.', onKo: 'smug', onHit: 'angry', fear: 0 },
+  tic: { bio: 'Sentinelle du désert, polie et très littérale. Obsédée par l\'heure, ne comprend pas les blagues et le dit.',
     intro: ['Bip. Début du combat : à l\'heure.', 'Analyse : adversaire en retard.'], ko: ['Retard : éliminé.', 'Tic. Tac. Fini.', 'Erreur corrigée.'], ouch: ['Choc non prévu.', 'Bip ?!'], taunt: ['Ceci est une moquerie.'],
     win: 'Durée du combat : acceptable.', onKo: 'smug', onHit: 'worried', fear: 0 },
 };

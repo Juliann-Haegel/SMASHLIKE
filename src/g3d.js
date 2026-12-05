@@ -127,7 +127,7 @@ function g3box(c, X, Y, Z, col, o) { g3push(G3.mesh.box, c, X, Y, Z, col, 1, 1, 
 function g3flush(ctx, R, cy, flash) {
   const gl = G3.gl, u = G3.u, m = ctx.getTransform(), sc = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
   const px = Math.min(G3.size, Math.max(128, Math.ceil(2 * R * sc * 1.5 / 32) * 32));
-  gl.viewport(0, 0, px, px); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, px, px); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+  gl.viewport(0, 0, px, px); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, px + 2, px + 2); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy);
   g3drawModel(flash, R, cy);
   const ink = g3col(OUTLINE);
@@ -356,6 +356,10 @@ function g3model(kind) {
   m.ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
   m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(raw(src.idx).buffer), gl.STATIC_DRAW);
   m.mats = new Float32Array(src.names.length * 12);
+  if (src.anim) {                                                           // animations embarquées : rotations locales par image
+    const A = src.anim, an = m.an = { fps: A.fps, order: A.order, restT: new Float32Array(A.restT), restQ: new Float32Array(A.restQ), ibm: new Float32Array(A.ibm), rot: A.rot, tr: A.tr, clips: {}, W: new Float32Array(src.names.length * 12) };
+    for (const k in A.clips) { const c = A.clips[k]; an.clips[k] = { n: c.n, q: new Int16Array(raw(c.q).buffer), t: new Float32Array(raw(c.t).buffer) }; }
+  }
   if (src.fur) { m.fur = true; m.rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW); }
   if (!G3.prog2) {
     const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -428,11 +432,11 @@ function g3rigPose(c, m, o) {
   const ap = (M, v) => { const p = m3v(M.L, v); return [p[0] + M.t[0], p[1] + M.t[1], p[2] + M.t[2]]; };
   // tronc
   const bH = B('Hips'), shY = (B('LeftArm')[1] + B('RightArm')[1]) / 2 - (o.shDrop || 0), up = [0, 1, 0], axv = [(sh.x - hip.x - sk.sh[0]) * (o.leanK || 1), sh.y - hip.y - (o.hipUp || 0), 0], tl = vlen(axv), ax = vmul(axv, 1 / tl);
-  const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
+  const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0) + (o.lift || 0), 0]);
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
-  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || P.noLook || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
-  const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
+  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || P.noLook || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); if (m.id.Neck !== undefined) set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0) + (o.lift || 0), 0]);
   const bone = (name, next, from, to, kmin) => {
     const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));
     set[name] = mk(R, dm, Math.max(kmin || 0.3, tlen / (s * len)), b0, from); return R;
@@ -497,7 +501,13 @@ function g3rigPose(c, m, o) {
     let M = set[m.names[i]], j = i; while (!M && m.parent[j] >= 0) { j = m.parent[j]; M = set[m.names[j]]; } if (!M) M = MT; set[m.names[i]] = M;
     for (let r = 0; r < 3; r++) { mats[i * 12 + r * 4] = M.L[r * 3]; mats[i * 12 + r * 4 + 1] = M.L[r * 3 + 1]; mats[i * 12 + r * 4 + 2] = M.L[r * 3 + 2]; mats[i * 12 + r * 4 + 3] = M.t[r]; }
   }
-  // déformation du maillage
+  if (o.noSkin) return;
+  g3skin(m);
+  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol, shade: o.shade === undefined ? 0.2 : o.shade, fur: m.fur ? (o.fur === undefined ? 1 : o.fur) : 0 };
+}
+// Déformation du maillage par les matrices d'os (m.mats : 3×4 par os, de la pose de repos vers l'espace du jeu).
+function g3skin(m) {
+  const mats = m.mats;
   const pos = m.pos, nrm = m.nrm, jn = m.jn, wt = m.wt, out = m.out;
   for (let i = 0; i < m.nv; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
@@ -509,8 +519,92 @@ function g3rigPose(c, m, o) {
     }
     const o6 = i * 6; out[o6] = px; out[o6 + 1] = py; out[o6 + 2] = pz; out[o6 + 3] = qx; out[o6 + 4] = qy; out[o6 + 5] = qz;
   }
-  G3.model = { m, look: o.look || [1, 1, 1], ol: o.ol === undefined ? 1.5 : o.ol, shade: o.shade === undefined ? 0.2 : o.shade, fur: m.fur ? (o.fur === undefined ? 1 : o.fur) : 0 };
 }
+
+// ================= Animations embarquées : pose d'une image, mélange de poses, déformation =================
+// Une pose = rotations locales (quaternions) et positions locales de tous les os.
+function g3poseNew(m) { return { q: new Float32Array(m.an.restQ), t: new Float32Array(m.an.restT) }; }
+// Pose de l'animation « name » à l'image fpos (30 images/s, fractionnaire) ; loop : la dernière image rejoint la première.
+function g3pose(m, name, fpos, out, loop, ramp) {
+  const an = m.an, c = an.clips[name]; out = out || g3poseNew(m); out.q.set(an.restQ); out.t.set(an.restT); if (!c) return out;
+  const last = c.n - 1, f = loop ? ((fpos % last) + last) % last : clamp(fpos, 0, last), i0 = Math.min(last - 1, Math.floor(f)), k = f - i0, A = an.rot.length, T = an.tr.length, q = out.q, t = out.t;
+  for (let a = 0; a < A; a++) {
+    const j = an.rot[a] * 4, o0 = (i0 * A + a) * 4, o1 = o0 + A * 4;
+    const x = c.q[o0] + (c.q[o1] - c.q[o0]) * k, y = c.q[o0 + 1] + (c.q[o1 + 1] - c.q[o0 + 1]) * k, z = c.q[o0 + 2] + (c.q[o1 + 2] - c.q[o0 + 2]) * k, w = c.q[o0 + 3] + (c.q[o1 + 3] - c.q[o0 + 3]) * k, l = Math.hypot(x, y, z, w) || 1;
+    q[j] = x / l; q[j + 1] = y / l; q[j + 2] = z / l; q[j + 3] = w / l;
+  }
+  for (let a = 0; a < T; a++) { const j = an.tr[a] * 3, o0 = (i0 * T + a) * 3, o1 = o0 + T * 3; for (let e = 0; e < 3; e++) t[j + e] = c.t[o0 + e] + (c.t[o1 + e] - c.t[o0 + e]) * k;
+    if (ramp === 3) { t[j] = c.t[a * 3]; t[j + 2] = c.t[a * 3 + 2]; }                                  // ramp 3 : l'os reste à l'aplomb de sa première image
+    else if (ramp) { const oe = (last * T + a) * 3, u = f / last; t[j] -= (c.t[oe] - c.t[a * 3]) * (ramp === 2 ? 1 : u) ; t[j + 2] -= (c.t[oe + 2] - c.t[a * 3 + 2]) * (ramp === 2 ? 1 : u); } }   // ramp : le déplacement d'ensemble est retiré (1 : au fil de l'animation, 2 : d'un bloc)
+  return out;
+}
+// Amplifie une pose autour de la pose moyenne de son animation (amp > 1 : gestes plus amples), pour allonger une foulée par exemple.
+function g3poseAmp(m, name, pose, amp) {
+  const an = m.an, c = an.clips[name], A = an.rot.length, T = an.tr.length; if (!c) return;
+  if (!c.mq) {                                                             // pose moyenne, calculée une fois
+    c.mq = new Float32Array(A * 4); c.mt = new Float32Array(T * 3);
+    for (let a = 0; a < A; a++) { let sx = 0, sy = 0, sz = 0, sw = 0; for (let i = 0; i < c.n; i++) { const o = (i * A + a) * 4, sg = c.q[o] * c.q[a * 4] + c.q[o + 1] * c.q[a * 4 + 1] + c.q[o + 2] * c.q[a * 4 + 2] + c.q[o + 3] * c.q[a * 4 + 3] < 0 ? -1 : 1; sx += sg * c.q[o]; sy += sg * c.q[o + 1]; sz += sg * c.q[o + 2]; sw += sg * c.q[o + 3]; }
+      const l = Math.hypot(sx, sy, sz, sw) || 1; c.mq[a * 4] = sx / l; c.mq[a * 4 + 1] = sy / l; c.mq[a * 4 + 2] = sz / l; c.mq[a * 4 + 3] = sw / l; }
+    for (let a = 0; a < T * 3; a++) { let sm = 0; for (let i = 0; i < c.n; i++) sm += c.t[i * T * 3 + a]; c.mt[a] = sm / c.n; }
+  }
+  const q = pose.q, t = pose.t, mq = c.mq;
+  for (let a = 0; a < A; a++) {
+    const j = an.rot[a] * 4, o = a * 4, sg = q[j] * mq[o] + q[j + 1] * mq[o + 1] + q[j + 2] * mq[o + 2] + q[j + 3] * mq[o + 3] < 0 ? -1 : 1;
+    const x = mq[o] + amp * (sg * q[j] - mq[o]), y = mq[o + 1] + amp * (sg * q[j + 1] - mq[o + 1]), z = mq[o + 2] + amp * (sg * q[j + 2] - mq[o + 2]), w = mq[o + 3] + amp * (sg * q[j + 3] - mq[o + 3]), l = Math.hypot(x, y, z, w) || 1;
+    q[j] = x / l; q[j + 1] = y / l; q[j + 2] = z / l; q[j + 3] = w / l;
+  }
+  for (let a = 0; a < T; a++) { const j = an.tr[a] * 3 + 1; t[j] = c.mt[a * 3 + 1] + amp * (t[j] - c.mt[a * 3 + 1]); }
+}
+// Mélange de deux poses (k = 0 : a, k = 1 : b), rangé dans out (qui peut être a ou b).
+function g3poseMix(a, b, k, out) {
+  const n = a.q.length / 4, qa = a.q, qb = b.q, q = out.q;
+  for (let i = 0; i < n; i++) {
+    const o = i * 4, d = qa[o] * qb[o] + qa[o + 1] * qb[o + 1] + qa[o + 2] * qb[o + 2] + qa[o + 3] * qb[o + 3], sg = d < 0 ? -k : k;
+    const x = qa[o] * (1 - k) + qb[o] * sg, y = qa[o + 1] * (1 - k) + qb[o + 1] * sg, z = qa[o + 2] * (1 - k) + qb[o + 2] * sg, w = qa[o + 3] * (1 - k) + qb[o + 3] * sg, l = Math.hypot(x, y, z, w) || 1;
+    q[o] = x / l; q[o + 1] = y / l; q[o + 2] = z / l; q[o + 3] = w / l;
+  }
+  for (let i = 0; i < a.t.length; i++) out.t[i] = a.t[i] + (b.t[i] - a.t[i]) * k;
+  return out;
+}
+// Rotation supplémentaire d'un os, dans le repère de son parent : axe (unité) et angle.
+function g3poseTurn(m, pose, name, ax, ang) {
+  const j = m.id[name]; if (j === undefined || !ang) return; const o = j * 4, q = pose.q, s = Math.sin(ang / 2), ax_ = ax[0] * s, ay = ax[1] * s, az = ax[2] * s, aw = Math.cos(ang / 2), bx = q[o], by = q[o + 1], bz = q[o + 2], bw = q[o + 3];
+  q[o] = aw * bx + ax_ * bw + ay * bz - az * by; q[o + 1] = aw * by - ax_ * bz + ay * bw + az * bx; q[o + 2] = aw * bz + ax_ * by - ay * bx + az * bw; q[o + 3] = aw * bw - ax_ * bx - ay * by - az * bz;
+}
+// Matrices d'os d'une pose : monde (repère du modèle) dans m.an.W, puis vers le jeu par G = { L : 3×3 par lignes, t } et déformation.
+function g3poseApply(m, pose, G, o) {
+  const an = m.an, W = an.W, q = pose.q, t = pose.t, ord = an.order, par = m.parent, ib = an.ibm, mats = m.mats, L = G.L, gt = G.t;
+  for (let n = 0; n < ord.length; n++) {
+    const j = ord[n], o4 = j * 4, x = q[o4], y = q[o4 + 1], z = q[o4 + 2], w = q[o4 + 3], a = j * 12, p = par[j];
+    const r0 = 1 - 2 * (y * y + z * z), r1 = 2 * (x * y - z * w), r2 = 2 * (x * z + y * w), r3 = 2 * (x * y + z * w), r4 = 1 - 2 * (x * x + z * z), r5 = 2 * (y * z - x * w), r6 = 2 * (x * z - y * w), r7 = 2 * (y * z + x * w), r8 = 1 - 2 * (x * x + y * y);
+    const tx = t[j * 3], ty = t[j * 3 + 1], tz = t[j * 3 + 2];
+    if (p < 0) { W[a] = r0; W[a + 1] = r1; W[a + 2] = r2; W[a + 3] = tx; W[a + 4] = r3; W[a + 5] = r4; W[a + 6] = r5; W[a + 7] = ty; W[a + 8] = r6; W[a + 9] = r7; W[a + 10] = r8; W[a + 11] = tz; continue; }
+    const b = p * 12;
+    for (let r = 0; r < 3; r++) {
+      const m0 = W[b + r * 4], m1 = W[b + r * 4 + 1], m2 = W[b + r * 4 + 2];
+      W[a + r * 4] = m0 * r0 + m1 * r3 + m2 * r6; W[a + r * 4 + 1] = m0 * r1 + m1 * r4 + m2 * r7; W[a + r * 4 + 2] = m0 * r2 + m1 * r5 + m2 * r8; W[a + r * 4 + 3] = m0 * tx + m1 * ty + m2 * tz + W[b + r * 4 + 3];
+    }
+  }
+  if (o && o.fix) o.fix(W);
+  const S = g3poseApply.tmp || (g3poseApply.tmp = new Float32Array(12));
+  for (let j = 0; j < m.names.length; j++) {
+    const a = j * 12;
+    for (let r = 0; r < 3; r++) {                                            // S = W · matrice de repos inverse
+      const m0 = W[a + r * 4], m1 = W[a + r * 4 + 1], m2 = W[a + r * 4 + 2];
+      S[r * 4] = m0 * ib[a] + m1 * ib[a + 4] + m2 * ib[a + 8]; S[r * 4 + 1] = m0 * ib[a + 1] + m1 * ib[a + 5] + m2 * ib[a + 9]; S[r * 4 + 2] = m0 * ib[a + 2] + m1 * ib[a + 6] + m2 * ib[a + 10]; S[r * 4 + 3] = m0 * ib[a + 3] + m1 * ib[a + 7] + m2 * ib[a + 11] + W[a + r * 4 + 3];
+    }
+    for (let r = 0; r < 3; r++) {
+      const l0 = L[r * 3], l1 = L[r * 3 + 1], l2 = L[r * 3 + 2];
+      mats[a + r * 4] = l0 * S[0] + l1 * S[4] + l2 * S[8]; mats[a + r * 4 + 1] = l0 * S[1] + l1 * S[5] + l2 * S[9]; mats[a + r * 4 + 2] = l0 * S[2] + l1 * S[6] + l2 * S[10]; mats[a + r * 4 + 3] = l0 * S[3] + l1 * S[7] + l2 * S[11] + gt[r];
+    }
+  }
+  if (o && o.noSkin) return;
+  g3skin(m);
+  G3.model = { m, look: (o && o.look) || [1, 1, 1], ol: !o || o.ol === undefined ? 1.5 : o.ol, shade: !o || o.shade === undefined ? 0.2 : o.shade, fur: 0 };
+}
+// Position d'un os (repère du jeu) après g3poseApply.
+function g3jointAt(m, name, G) { const a = m.id[name] * 12, W = m.an.W, x = W[a + 3], y = W[a + 7], z = W[a + 11], L = G.L; return [L[0] * x + L[1] * y + L[2] * z + G.t[0], L[3] * x + L[4] * y + L[5] * z + G.t[1], L[6] * x + L[7] * y + L[8] * z + G.t[2]]; }
+
 function g3drawModel(flash, R, cy) {
   const q = G3.model; if (!q) return; G3.model = null;
   const gl = G3.gl, u = G3.u2, m = q.m;
