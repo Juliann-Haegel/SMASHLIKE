@@ -24,7 +24,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -72,6 +72,9 @@ const Snd = {
         case 'taunt': [523, 659, 784].forEach((f, i) => this.tone('square', f, f, 0.09, 0.1, i * 0.08)); break;
         case 'clank': this.tone('square', 1900, 1300, 0.07, 0.14); this.tone('triangle', 2600, 2100, 0.12, 0.1, 0.01); this.noise(0.05, 0.2, 6000); break;
         case 'parry': this.tone('square', 1500, 2400, 0.12, 0.14); this.tone('triangle', 900, 1800, 0.18, 0.16, 0.03); break;
+        case 'curse': this.tone('sawtooth', 220, 110, 0.35, 0.12); this.tone('sine', 660, 330, 0.3, 0.1, 0.03); break;
+        case 'tickc': this.tone('sine', 330, 250, 0.08, 0.06); break;
+        case 'leech': this.tone('triangle', 520, 880, 0.1, 0.1); this.tone('sine', 780, 1180, 0.1, 0.07, 0.05); break;
         case 'tick': this.tone('square', 660, 660, 0.03, 0.07); break;
         case 'ok': this.tone('triangle', 520, 1040, 0.12, 0.15); break;
         case 'count': this.tone('square', 440, 440, 0.12, 0.14); break;

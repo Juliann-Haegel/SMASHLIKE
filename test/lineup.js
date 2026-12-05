@@ -7,7 +7,7 @@ const OUT = process.argv[2] || '.', SC = +process.argv[3] || 1.25;
   const page = await browser.newPage({ viewport: { width: 1760, height: 500 }, deviceScaleFactor: 1 });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '../index.html')); await page.waitForTimeout(300);
-  await page.evaluate(() => { for (const k of ['brute', 'blade', 'ape', 'gorilla', 'robot', 'pantin']) window.__dbg.g3model(k); }); await page.waitForTimeout(1200);
+  await page.evaluate(() => { for (const k of Object.keys(window.__dbg.MODELS)) window.__dbg.g3model(k); }); await page.waitForTimeout(1200);
   const url = await page.evaluate(sc => {
     const D = window.__dbg, cv = document.createElement('canvas'); cv.width = 1760; cv.height = 500;
     const ctx = cv.getContext('2d'); ctx.fillStyle = '#2a3350'; ctx.fillRect(0, 0, 1760, 500); D.View.debug = false; D.View.g3d = true;

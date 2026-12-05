@@ -4,6 +4,11 @@
 #   fit      ramène le modèle à 1,7 de haut, pieds à 0    tex=768   taille de la texture
 #   more=a.glb,b.glb   animations prises aussi dans d'autres fichiers du même squelette (os appariés par leur nom)
 #   clips=Nom1,Nom2    ne garde que ces animations        texfile=image.png   texture fournie à part
+#   rig=genre          même squelette qu'un modèle déjà converti : ses os, son échelle et ses animations sont repris tels quels
+#   prop=a.gltf@os     accessoire rigide (hache, bouclier…) posé sur un os ; plusieurs séparés par des virgules
+#   retarget=a.glb     animations d'un autre squelette aux mêmes noms d'os mais aux proportions différentes (reportées os par os)
+#   skip=regex         os laissés au repos (doigts…)      grip=Anim:image   ces os gardent la pose de cette image (poing fermé)
+#   alt=a.png,b.png    textures de rechange (tenues)      emis=image.png    lueurs ajoutées par-dessus la texture
 import sys, json, struct, base64, io, os, re
 import numpy as np
 from PIL import Image
@@ -13,7 +18,9 @@ OPT = sys.argv[3:]; WANT_ANIM = 'anim' in OPT; FIT = 'fit' in OPT
 tex_size = next((int(a[4:]) for a in OPT if a.startswith('tex=')), 1024)
 opt = lambda k: next((a[len(k) + 1:] for a in OPT if a.startswith(k + '=')), None)
 MORE = [x for x in (opt('more') or '').split(',') if x]; CLIPS = set(x for x in (opt('clips') or '').split(',') if x); TEXFILE = opt('texfile')
-OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile='))]
+RIG = opt('rig'); PROPS = [x.split('@') for x in (opt('prop') or '').split(',') if x]; RETARGET = opt('retarget'); SKIP = re.compile(opt('skip')) if opt('skip') else None; GRIP = opt('grip')
+ALT = [x for x in (opt('alt') or '').split(',') if x]; EMIS = opt('emis'); SCALE = float(opt('scale') or 0)
+OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile=', 'rig=', 'prop=', 'retarget=', 'skip=', 'grip=', 'alt=', 'emis=', 'scale='))]
 b = open(path, 'rb').read()
 jl = struct.unpack_from('<I', b, 12)[0]
 j = json.loads(b[20:20 + jl]); bo = 20 + jl + 8
@@ -32,21 +39,53 @@ skin = j['skins'][0]; joints = skin['joints']; ibm = acc(skin['inverseBindMatric
 bind = np.array([np.linalg.inv(m)[:3, 3] for m in ibm])                       # position de chaque articulation en pose de repos
 rawnames = [j['nodes'][n].get('name', '') for n in joints]
 P, N, U, J, W, I = [], [], [], [], [], []; base = 0; palette = []; texmat = None
-for node in j['nodes']:
+BW = np.array([np.linalg.inv(m) for m in ibm])                              # matrices de repos des os (monde)
+def qmat(q):
+    x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+def rigid(p, n, bone, node):                                                # pièce rigide enfant d'un os : repos de l'os × transformation du nœud
+    R = qmat(node.get('rotation', [0, 0, 0, 1])) * np.array(node.get('scale', [1, 1, 1]))[None, :]; M = BW[bone][:3, :3] @ R
+    return (p @ M.T + BW[bone][:3, :3] @ np.array(node.get('translation', [0, 0, 0])) + BW[bone][:3, 3]).astype(np.float32), (n @ (BW[bone][:3, :3] @ qmat(node.get('rotation', [0, 0, 0, 1]))).T).astype(np.float32)
+node_parent = {c: i for i, nd in enumerate(j['nodes']) for c in nd.get('children', [])}
+for ni_, node in enumerate(j['nodes']):
     if 'mesh' not in node: continue
     mesh = j['meshes'][node['mesh']]
     for prim in mesh['primitives']:
         at = prim['attributes']; p = acc(at['POSITION']).astype(np.float32); n = acc(at['NORMAL']).astype(np.float32); mat = j['materials'][prim['material']]
-        if 'JOINTS_0' in at:
+        if 'JOINTS_0' in at and 'skin' in node:
             w = acc(at['WEIGHTS_0']); w = w.astype(np.float32) / (1 if w.dtype == np.float32 else np.iinfo(w.dtype).max); jn_ = acc(at['JOINTS_0']).astype(np.int32)
         else:                                                               # pièce rigide : posée sur son os, à 100 %
-            bone = rawnames.index(attach[mesh['name']]); p = p + bind[bone]; jn_ = np.zeros((len(p), 4), np.int32); jn_[:, 0] = bone; w = np.zeros((len(p), 4), np.float32); w[:, 0] = 1
+            if mesh['name'] in attach: bone = rawnames.index(attach[mesh['name']]); p = p + bind[bone]
+            else: bone = joints.index(node_parent[ni_]); p, n = rigid(p, n, bone, node)
+            jn_ = np.zeros((len(p), 4), np.int32); jn_[:, 0] = bone; w = np.zeros((len(p), 4), np.float32); w[:, 0] = 1
         if 'TEXCOORD_0' in at and ('baseColorTexture' in mat['pbrMetallicRoughness'] or TEXFILE): u = acc(at['TEXCOORD_0']).astype(np.float32); texmat = mat; u = u - np.floor(u.min(0)); assert u.max() <= 1.0001
         else:                                                               # couleur unie : une pastille dans la bande de palette, sous la texture
-            col = tuple(int(round(255 * (c ** (1 / 2.2)))) for c in mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1])[:3])
+            col = tuple(int(round(255 * (c ** (1 / 2.2)))) for c in (mat['emissiveFactor'] if max(mat.get('emissiveFactor', [0])) > 0 else mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3])
             if col not in palette: palette.append(col)
             u = np.full((len(p), 2), -1 - palette.index(col), np.float32)
         P.append(p); N.append(n); U.append(u); J.append(jn_); W.append(w); I.append(acc(prim['indices']).astype(np.uint32).reshape(-1) + base); base += len(p)
+def load(path):                                                            # .glb ou .gltf (+ .bin) : JSON et lecteur d'accesseurs
+    raw_ = open(path, 'rb').read()
+    if raw_[:4] == b'glTF':
+        l2 = struct.unpack_from('<I', raw_, 12)[0]; j2 = json.loads(raw_[20:20 + l2]); bufs = [raw_[20 + l2 + 8:]]
+    else:
+        j2 = json.loads(raw_); bufs = [base64.b64decode(bf['uri'].split(',', 1)[1]) if bf['uri'].startswith('data:') else open(os.path.join(os.path.dirname(path), bf['uri']), 'rb').read() for bf in j2['buffers']]
+    def acc2(i):
+        a = j2['accessors'][i]; bv = j2['bufferViews'][a['bufferView']]; n = NC[a['type']]; dt = np.dtype(CT[a['componentType']]); b2 = bufs[bv.get('buffer', 0)]
+        off = bv.get('byteOffset', 0) + a.get('byteOffset', 0); stride = bv.get('byteStride', 0)
+        if stride and stride != dt.itemsize * n: return np.array([np.frombuffer(b2, dt, n, off + k * stride) for k in range(a['count'])])
+        return np.frombuffer(b2, dt, a['count'] * n, off).reshape(a['count'], n)
+    return j2, acc2
+for pr in PROPS:                                                            # accessoire : son origine est la prise en main, posée sur l'os
+    j2, acc2 = load(pr[0]); bone = rawnames.index(pr[1]); extra = {'translation': [float(x) for x in pr[2].split('/')]} if len(pr) > 2 else {}
+    if len(pr) > 3: a_ = [float(x) * np.pi / 180 for x in pr[3].split('/')]; cx, cy, cz = [np.cos(v / 2) for v in a_]; sx, sy, sz = [np.sin(v / 2) for v in a_]; extra['rotation'] = [sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz, cx * cy * cz + sx * sy * sz]
+    if len(pr) > 4: extra['scale'] = [float(pr[4])] * 3
+    for node in j2['nodes']:
+        if 'mesh' not in node: continue
+        for prim in j2['meshes'][node['mesh']]['primitives']:
+            at = prim['attributes']; p = acc2(at['POSITION']).astype(np.float32); n = acc2(at['NORMAL']).astype(np.float32)
+            p, n = rigid(p, n, bone, extra); u = acc2(at['TEXCOORD_0']).astype(np.float32); u = u - np.floor(u.min(0))
+            jn_ = np.zeros((len(p), 4), np.int32); jn_[:, 0] = bone; w = np.zeros((len(p), 4), np.float32); w[:, 0] = 1
+            P.append(p); N.append(n); U.append(u); J.append(jn_); W.append(w); I.append(acc2(prim['indices']).astype(np.uint32).reshape(-1) + base); base += len(p)
 pos, nrm, uv, jn, wt, idx = [np.concatenate(x) for x in (P, N, U, J, W, I)]
 TEXH = 960 if palette else 1024                                             # avec palette : texture dans les 960 lignes du haut, pastilles de 64 px dessous
 sw = uv[:, 0] < 0; k = (-uv[sw, 0] - 1); uv[~sw, 1] *= TEXH / 1024; uv[sw, 1] = (960 + 32) / 1024; uv[sw, 0] = (k * 64 + 32) / 1024
@@ -58,6 +97,7 @@ if 'Neck' not in bare: ALIAS['Head'] = 'Neck'
 for a, bn in (('L', 'Left'), ('R', 'Right')):
     ALIAS.update({'Bras.' + a: bn + 'Arm', 'AvantBras.' + a: bn + 'ForeArm', 'Main.' + a: bn + 'Hand', 'Cuisse.' + a: bn + 'UpLeg', 'Tibia.' + a: bn + 'Leg', 'Pied.' + a: bn + 'Foot'})
     ALIAS.update({'UpperArm.' + a: bn + 'Arm', 'Forearm.' + a: bn + 'ForeArm', 'Palm.' + a: bn + 'Hand', 'Hand.' + a: bn + 'Hand', 'Thigh.' + a: bn + 'UpLeg', 'Shin.' + a: bn + 'Leg', 'Foot.' + a: bn + 'Foot'})
+if RIG or RETARGET: ALIAS = {}
 names = [re.sub(r'^mixamorig:?', '', j['nodes'][n]['name']) for n in joints]; names = [ALIAS.get(n, n) for n in names]
 parent = [-1] * len(joints)
 for k, n in enumerate(joints):
@@ -67,7 +107,17 @@ assert len(pos) < 65536 and len(joints) < 256
 b64 = lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 # mise à l'échelle : p' = K (p - OFF)
 K, OFF = 1.0, np.zeros(3)
-if FIT: OFF = np.array([0, pos[:, 1].min(), 0]); K = 1.7 / (pos[:, 1].max() - pos[:, 1].min()); pos = ((pos - OFF) * K).astype(np.float32); bind = (bind - OFF) * K
+OUT = os.path.join(os.path.dirname(__file__), '../src/models.js')
+def stored():
+    if not os.path.exists(OUT): return {}
+    m = re.search(r'const MODELS = (\{.*\});', open(OUT).read(), re.S); return json.loads(m.group(1)) if m else {}
+if RIG:                                                                     # squelette d'un modèle déjà converti : mêmes os dans le même ordre, même échelle
+    ref = stored()[RIG]; rn = ref['names']; rb = np.array(ref['bind']).reshape(-1, 3); assert sorted(rn) == sorted(names), 'os différents'
+    mp = np.array([rn.index(n) for n in names]); hi_, lo_ = int(np.argmax(bind[:, 1])), int(np.argmin(bind[:, 1]))
+    K = np.linalg.norm(rb[mp[hi_]] - rb[mp[lo_]]) / np.linalg.norm(bind[hi_] - bind[lo_]); OFF = bind[hi_] - rb[mp[hi_]] / K
+    assert np.abs((bind - OFF) * K - rb[mp]).max() < 2e-3, 'pose de repos différente'
+    jn = mp[jn]; names = rn; parent = ref['parent']; bind = rb; pos = ((pos - OFF) * K).astype(np.float32); WANT_ANIM = False
+elif FIT: OFF = np.array([0, pos[:, 1].min(), 0]); K = 1.7 / (pos[:, 1].max() - pos[:, 1].min()); pos = ((pos - OFF) * K).astype(np.float32); bind = (bind - OFF) * K
 
 def reader(path):                                                          # un autre .glb : son JSON et un lecteur d'accesseurs
     b2 = open(path, 'rb').read(); l2 = struct.unpack_from('<I', b2, 12)[0]; j2 = json.loads(b2[20:20 + l2]); o2 = 20 + l2 + 8
@@ -128,6 +178,51 @@ if WANT_ANIM:
                 tr = fixT(k, sample(t, v, times, False))
                 if np.abs(tr - restT[k]).max() > 1e-4 * max(1, K): T[k] = tr
         rotJ |= set(R); trJ |= set(T); raw.append((a['name'], n, R, T))
+    if RETARGET:
+        # Les deux squelettes ont les mêmes noms d'os et la même pose de repos (bras en croix), mais pas les mêmes proportions ni les mêmes axes :
+        # on reporte, os par os, la rotation « monde » depuis le repos, puis on revient aux rotations locales du squelette d'arrivée.
+        j2, acc2 = load(RETARGET); n2 = j2['nodes']; sk2 = j2['skins'][0]['joints']; par2 = {c: i for i, nd in enumerate(n2) for c in nd.get('children', [])}; name2 = {n2[i]['name']: i for i in sk2}
+        def qmul(a, b):
+            ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0)
+            return np.stack([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz], -1)
+        qconj = lambda a: a * np.array([-1, -1, -1, 1.0])
+        rq = lambda nd: np.array(nd.get('rotation', [0, 0, 0, 1]), float)
+        def worlds(nds, par, local):                                        # rotations monde de tous les nœuds, à partir des rotations locales
+            W_ = {}
+            def get(i):
+                if i not in W_: W_[i] = qmul(get(par[i]), local(i)) if i in par else local(i)
+                return W_[i]
+            return get
+        ws_rest = worlds(n2, par2, lambda i: rq(n2[i])); wt_rest = worlds(nodes, par_node, lambda i: rq(nodes[i]))
+        ibm2 = acc2(j2['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); y2 = {n2[i]['name']: np.linalg.inv(ibm2[k])[1, 3] for k, i in enumerate(sk2)}
+        tall = BW[:, 1, 3].max() / max(y2.values())
+        def carry(a, times, skip):
+            n = len(times); L2 = {}; T2 = {}
+            for c in a['channels']:
+                s_ = a['samplers'][c['sampler']]; t = acc2(s_['input'])[:, 0].astype(float); v = acc2(s_['output']).astype(float)
+                if len(t) == 1: t = np.array([0, 1.0]); v = np.vstack([v, v])
+                if c['target']['path'] == 'rotation': L2[c['target']['node']] = sample(t, v, times, True)
+                elif c['target']['path'] == 'translation': T2[c['target']['node']] = sample(t, v, times, False)
+            ws = worlds(n2, par2, lambda i: L2[i] if i in L2 else np.repeat(rq(n2[i])[None], n, 0)); Wt = {}; R = {}; T = {}
+            for k in order:
+                nm = rawnames[k]; src = name2.get(nm); up = Wt[parent[k]] if parent[k] >= 0 else (np.repeat(wt_rest(par_node[joints[k]])[None], n, 0) if joints[k] in par_node else np.repeat(np.array([[0, 0, 0, 1.0]]), n, 0))
+                if src is None or (skip and SKIP and SKIP.search(nm)): Wt[k] = qmul(up, np.repeat(restQ[k][None], n, 0))
+                else: Wt[k] = qmul(qmul(ws(src), qconj(ws_rest(src))), np.repeat(wt_rest(joints[k])[None], n, 0))
+                q = qmul(qconj(up), Wt[k]); q /= np.linalg.norm(q, axis=-1, keepdims=True)
+                if np.abs(np.abs((q * restQ[k]).sum(1)) - 1).max() > 1e-5: R[k] = q
+                if src in T2:
+                    d = T2[src] - np.array(n2[src].get('translation', [0, 0, 0]), float); ratio = BW[k][1, 3] / y2[nm] if y2[nm] > 0.2 else tall
+                    if np.abs(d).max() > 1e-4: T[k] = fixT(k, trs(nodes[joints[k]])[0] + d * ratio)
+            return R, T
+        anims2 = {a['name']: a for a in j2.get('animations', [])}
+        if GRIP:                                                            # les os laissés de côté (doigts) gardent la pose d'une image donnée
+            gname, gf = GRIP.split(':'); Rg, _ = carry(anims2[gname], np.array([float(gf) / FPS, float(gf) / FPS + 1e-3]), False)
+            for k in Rg:
+                if SKIP and SKIP.search(rawnames[k]): restQ[k] = Rg[k][0]
+        for name, a in anims2.items():
+            if name in done or (CLIPS and name not in CLIPS): continue
+            done.add(name); tmax = max(float(acc2(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
+            R, T = carry(a, np.arange(n) / FPS, True); rotJ |= set(R); trJ |= set(T); raw.append((name, n, R, T))
     assert not CLIPS or CLIPS <= done, CLIPS - done
     rotJ = sorted(rotJ); trJ = sorted(trJ); clips = {}
     for name, n, R, T in raw:
@@ -138,6 +233,9 @@ if WANT_ANIM:
         print('  animation', name, n, 'images')
     r5 = lambda a: [round(float(x), 5) for x in np.asarray(a).reshape(-1)]
     anim = {'fps': FPS, 'order': order, 'restT': r5(restT), 'restQ': r5(restQ), 'ibm': r5(np.array(IB)), 'rot': rotJ, 'tr': trJ, 'clips': clips}
+    if trJ and parent[trJ[0]] >= 0:                                         # squelette dont la racine est couchée (Z vers le haut) : axe vertical des déplacements du bassin
+        up = int(np.argmax(np.abs(BW[parent[trJ[0]]][1, :3])))
+        if up != 1: anim['up'] = up
 # quantification
 lo, hi = pos.min(0), pos.max(0)
 qp = np.round((pos - lo) / (hi - lo) * 65535).astype(np.uint16)
@@ -149,23 +247,27 @@ if TEXFILE: im = Image.open(TEXFILE).convert('RGB')
 else:
     img = j['images'][j['textures'][texmat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
     bv = j['bufferViews'][img['bufferView']]; im = Image.open(io.BytesIO(b[bo + bv.get('byteOffset', 0): bo + bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')
-im = im.resize((1024, TEXH), Image.LANCZOS)
-if tex_size != 1024 and not palette: im = im.resize((tex_size, tex_size), Image.LANCZOS)
+from PIL import ImageChops
+def prep(im):
+    im = im.resize((1024, TEXH), Image.LANCZOS)
+    if EMIS: im = ImageChops.add(im, Image.open(EMIS).convert('RGB').resize(im.size, Image.LANCZOS))
+    if tex_size != 1024 and not palette: im = im.resize((tex_size, tex_size), Image.LANCZOS)
+    return im
+im = prep(im)
 if palette:
     full = Image.new('RGB', (1024, 1024)); full.paste(im, (0, 0))
     for i, c in enumerate(palette): full.paste(c, (i * 64, 960, i * 64 + 64, 1024))
     im = full
-buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88, optimize=True)
+def jpeg(im): buf = io.BytesIO(); im.save(buf, 'JPEG', quality=88, optimize=True); return buf
+buf = jpeg(im)
 entry = {'lo': [round(float(x), 5) for x in lo], 'hi': [round(float(x), 5) for x in hi], 'nv': int(len(pos)), 'ni': int(len(idx)),
          'names': names, 'parent': parent, 'bind': [round(float(x), 5) for x in bind.reshape(-1)],
          'pos': b64(qp), 'nrm': b64(qn), 'uv': b64(quv), 'jn': b64(jn.astype(np.uint8)), 'wt': b64(qw), 'idx': b64(idx.astype(np.uint16)),
          'tex': 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()}
-out = os.path.join(os.path.dirname(__file__), '../src/models.js')
-cur = {}
-if os.path.exists(out):
-    m = re.search(r'const MODELS = (\{.*\});', open(out).read(), re.S)
-    if m: cur = json.loads(m.group(1))
+out = OUT; cur = stored()
 if anim: entry['anim'] = anim
+if RIG: entry['anim'] = {'from': RIG}
+if ALT: entry['texs'] = ['data:image/jpeg;base64,' + base64.b64encode(jpeg(prep(Image.open(a).convert('RGB'))).getvalue()).decode() for a in ALT]
 cur[kind] = entry
 open(out, 'w').write('// Fichier généré par tools/model.py et tools/beast.py — ne pas modifier à la main.\nconst MODELS = ' + json.dumps(cur, separators=(',', ':')) + ';\n')
 print(kind, 'sommets', len(pos), 'triangles', len(idx) // 3, 'os', len(joints), 'texture', im.size, len(buf.getvalue()) // 1024, 'Ko', '→ models.js', os.path.getsize(out) // 1024, 'Ko')

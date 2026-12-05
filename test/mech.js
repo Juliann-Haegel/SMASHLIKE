@@ -444,5 +444,63 @@ console.log('Mio et Tic');
   g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -100); f.jumps = 0; const y0 = f.y;
   run(g, 30, i => ({ ly: -1, special: i < 2 ? 1 : 0 })); ok('rotin : l’hélice le fait monter', f.y < y0 - 120, (y0 - f.y).toFixed(0));
 }
+const sgn0 = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
+{ // ---------- OSGAR ----------
+  let g = mk('osgar', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = -260; v.x = 40; f.facing = 1;
+  run(g, 90, i => ({ special: i < 2 ? 1 : 0 }));
+  ok('osgar : la hache lancée en cloche touche à distance', v.pct > 0, v.pct.toFixed(1));
+  // bouclier frontal : l'étincelle de Mio s'écrase dessus de face, passe de dos
+  const shot = facing => { g = mk('osgar', 'mio', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 240; f.facing = facing; v.facing = -1; seen = []; run(g, 80, null, i => ({ lx: -1, special: i < 2 ? 1 : 0 })); return f.pct; };
+  const pf = shot(1), gf = seen.includes('guard'), pb = shot(-1);
+  ok('osgar : le bouclier arrête un projectile venu de face', pf === 0 && gf, pf.toFixed(1) + ' %');
+  ok('osgar : mais pas un projectile dans le dos', pb > 0, pb.toFixed(1) + ' %');
+  // tas d'os : intangible au sol, puis frappe en se relevant
+  g = mk('osgar', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 66; f.facing = 1; v.facing = -1;
+  run(g, 30, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), i => ({ attack: i >= 6 && i < 8 ? 1 : 0 })); const p0 = f.pct;
+  run(g, 30); ok('osgar : le tas d’os esquive le coup puis frappe en se relevant', p0 === 0 && v.pct > 0, `${p0.toFixed(1)} % / ${v.pct.toFixed(1)} %`);
+}
+{ // ---------- MORVANE ----------
+  let g = mk('morvane', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = -200; v.x = 120; f.facing = 1; seen = [];
+  run(g, 160, i => ({ special: i < 2 ? 1 : 0 })); const p1 = v.pct, c1 = v.curse;
+  ok('morvane : le feu follet rejoint sa cible et la maudit', p1 > 0 && c1 > 0, `${p1.toFixed(1)} %, malédiction ${c1}`);
+  run(g, 240); ok('morvane : la malédiction ronge puis s’éteint', v.pct > p1 + 3 && v.curse === 0, `${p1.toFixed(1)} → ${v.pct.toFixed(1)} %`);
+  // main d'os : surgit à distance, et seulement s'il y a un sol
+  g = mk('morvane', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 180; f.facing = 1;
+  run(g, 50, i => ({ lx: 1, special: i < 2 ? 1 : 0 })); ok('morvane : la main d’os frappe à distance', v.pct > 0 && f.x < 30, v.pct.toFixed(1));
+  g = mk('morvane', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = g.main.x2 - 40; v.x = -300; f.facing = 1; seen = [];
+  run(g, 40, i => ({ lx: 1, special: i < 2 ? 1 : 0 })); ok('morvane : pas de main d’os au-dessus du vide', seen.includes('fizz') && !g.projs.some(q => q.kind === 'bonehand'));
+  // crâne veilleur : reste en place, se déclenche au passage
+  g = mk('morvane', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -100; v.x = 300; f.facing = 1;
+  run(g, 60, i => ({ ly: 1, special: i < 2 ? 1 : 0 })); const sk = g.projs.find(q => q.kind === 'skull'); const sx = sk ? sk.x : NaN;
+  run(g, 90, null, () => ({ lx: -1 })); ok('morvane : le crâne veille sur place et maudit qui le touche', sk && v.pct > 0 && v.curse > 0, sk ? `posé à ${sx.toFixed(0)}, ${v.pct.toFixed(1)} %` : 'pas de crâne');
+  // lévitation
+  g = mk('morvane', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -100); f.jumps = 0; const y0 = f.y;
+  run(g, 50, i => ({ ly: -1, special: i < 2 ? 1 : 0 })); ok('morvane : la lévitation le fait monter', f.y < y0 - 150, (y0 - f.y).toFixed(0));
+}
+{ // ---------- ZIG ----------
+  let g = mk('zig', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = 0; v.x = 60; f.facing = 1; f.pct = 50;
+  run(g, 30, i => ({ attack: i < 2 ? 1 : 0 })); ok('zig : chaque coup lui rend des forces', v.pct > 0 && f.pct < 50, `${f.pct.toFixed(1)} % après ${v.pct.toFixed(1)} % infligés`);
+  // morsure : passe la garde
+  g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 50; f.facing = 1; f.pct = 50;
+  run(g, 60, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), () => ({ shield: 1 }));
+  ok('zig : la morsure passe la garde et soigne beaucoup', v.pct > 8 && f.pct < 43, `${f.pct.toFixed(1)} % / ${v.pct.toFixed(1)} %`);
+  // glissade : passe sous un projectile tiré à hauteur de buste
+  g = mk('zig', 'mio', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 330; f.facing = 1; v.facing = -1;
+  run(g, 20, null, i => ({ lx: -1, special: i < 2 ? 1 : 0 }));
+  run(g, 50, i => ({ lx: 1, special: i < 2 ? 1 : 0 })); ok('zig : la glissade passe sous le projectile', f.pct === 0 && f.x > 120, `${f.pct.toFixed(1)} %, x ${f.x.toFixed(0)}`);
+}
+{ // ---------- GROÏK ----------
+  let g = mk('groik', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = -300; v.x = 60; f.facing = 1; seen = []; let lands = 0;
+  for (let i = 0; i < 110; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); }
+  ok('groik : le caillou ricoche jusqu’à sa cible', v.pct > 0 && seen.filter(e => e === 'land').length >= 1, `${v.pct.toFixed(1)} %, ${seen.filter(e => e === 'land').length} rebond(s)`);
+  // terrier : caché et intouchable, guidé au stick, ressort sous l'adversaire
+  g = mk('groik', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -150; v.x = 60; f.facing = 1; let hid = 0;
+  for (let i = 0; i < 52; i++) { run(g, 1, () => ({ lx: Math.abs(v.x - f.x) > 12 ? sgn0(v.x - f.x) : 0, ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 }), () => ({ attack: i % 14 === 0 ? 1 : 0, lx: -0.2 })); if (f.hidden) hid++; }
+  const pm = f.pct, dxm = Math.abs(v.x - f.x); run(g, 30);
+  ok('groik : sous terre il est caché et intouchable', hid > 30 && pm === 0, `${hid} images caché, ${pm.toFixed(1)} %`);
+  ok('groik : il file sous l’adversaire et l’éjecte en ressortant', dxm < 40 && v.pct > 0, `écart ${dxm.toFixed(0)}, ${v.pct.toFixed(1)} %`);
+  g = mk('groik', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = g.main.x2 - 60; v.x = -300; f.facing = 1;
+  run(g, 60, i => ({ lx: 1, ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 })); ok('groik : le terrier s’arrête au bord du terrain', f.grounded && f.x <= g.main.x2 + 1, `x ${f.x.toFixed(0)} / bord ${g.main.x2}`);
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

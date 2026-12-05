@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3];
   const errors = []; page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));
   await page.goto('file://' + path.resolve(__dirname, '../index.html'));
   await page.waitForTimeout(300);
-  await page.evaluate(() => { for (const k of ['brute', 'blade', 'ape', 'gorilla', 'robot', 'pantin']) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { for (const k of Object.keys(window.__dbg.MODELS)) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
   const ids = (await page.evaluate(() => window.__dbg.CHAR_IDS)).filter(i => !ONLY || i === ONLY);
   for (const id of ids) {
     const url = await page.evaluate(({ id, PICK }) => {

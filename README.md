@@ -2,7 +2,7 @@
 
 Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec une manette), en un seul fichier `index.html` autonome.
 
-- 11 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin
+- 15 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk
 - Terrains « compétitifs », sans objets
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 
@@ -27,8 +27,9 @@ node build.js
 | `src/g3d.js`, `src/g3chars.js` | Personnages en volume (WebGL) : pose des modèles sur le squelette du jeu, lecture des animations embarquées |
 | `src/gorilla.js` | Garok : chaque état et chaque coup lit un passage d'une animation du modèle `models/GORILLE.glb` |
 | `src/pantin.js` | Rotin : mannequin et animations du pack `models/KayKit_Character_Animations_1.1.zip` (Kay Lousberg, CC0), bâton dessiné dans sa main, tenues obtenues en recolorant la palette de sa texture |
+| `src/clipchars.js` | Osgar et Morvane (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette) : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
-| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part) |
+| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté) |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests
@@ -55,6 +56,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/track.js <perso> <animation> <début> <fin>` | trajectoire des mains et des pieds, en unités du jeu |
 | `test/overview.js <dossier> <perso> [filtre] [lacet]` | huit instants de chaque animation embarquée (`KIND=genre` pour essayer un modèle sur un autre combattant) |
 | `test/staff.js <coup[:air]>` ou `@<animation> <début> <fin>` | Rotin : main, pointe et angle du bâton image par image |
+| `test/tip.js <perso> <coup[:air]> [pas]` ou `<perso> @<animation> <début> <fin> [pas]` | n'importe quel combattant animé : bassin, main, bout de l'arme et encombrement, image par image (`OS=os1,os2` pour suivre d'autres os) |
 | `test/strip.js <dossier> <perso> <coup[:air]>…` | huit instants de chaque coup |
 | `test/hits.js <dossier> <perso>` | zones de frappe superposées au dessin |
 | `test/states.js <dossier> <perso>` | états hors attaque (marche, saut, rebord, projections…) |
@@ -62,4 +64,15 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/tenues.js <dossier> <perso>` | toutes les tenues côte à côte |
 | `test/duel.js <dossier> <p1> <p2> [secondes]` | vrai combat ordinateur contre ordinateur dans la page, avec captures |
 | `test/apercu.js <fichier.png> <perso>` | planche de présentation d’un combattant (tenues et coups marquants) |
+| `test/apercu35.js <fichier.png>` | planche de présentation d'Osgar, Morvane, Zig et Groïk |
+| `test/neufs.js <dossier>` | leurs coups spéciaux en combat (projectiles, malédiction, terrier) |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
+
+## Crédits des modèles et animations
+
+| Élément | Auteur | Licence |
+|---|---|---|
+| Rotin, animations des squelettes — « KayKit Character Animations » | Kay Lousberg | CC0 |
+| Osgar, Morvane — « KayKit Skeletons » | Kay Lousberg | CC0 |
+| Animations de Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
+| Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |
