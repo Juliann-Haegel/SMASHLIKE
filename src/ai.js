@@ -5,7 +5,7 @@
 class AI {
   constructor(level) {
     this.lv = level; this.raw = blankRaw(); this.cd = 0; this.shieldT = 0; this.jumpHold = 0;
-    this.seen = -1; this.rollNext = 0; this.ledgeDelay = 20; this.spHold = 0;
+    this.seen = -1; this.rollNext = 0; this.ledgeDelay = 20; this.spHold = 0; this.egT = 0; this.egSide = 0;
   }
   // Coups propres à chaque personnage. Renvoie true si une action a été choisie.
   kit(g, f, o, r, adx, dy, dir, p, oOff) {
@@ -85,6 +85,7 @@ class AI {
       const d = Math.abs(q.x - f.x) + Math.abs(q.y - f.y);
       if (d < bd) { bd = d; o = q; }
     }
+    if (!o) o = g.fighters.find(q => q !== f) || null;        // adversaire à terre : il faut quand même revenir sur le terrain
     if (!o || g.over || g.intro > 0) { r.lx = 0; return r; }
     const m = g.main, S = f.state, ch = f.ch;
     const dx = o.x - f.x, dy = o.y - f.y, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
@@ -169,10 +170,17 @@ class AI {
       const toward = offX !== 0 ? -offX : (f.x < (m.x1 + m.x2) / 2 ? -1 : 1);
       r.lx = toward;
       const edgeX = offX < 0 ? m.x1 : m.x2, hdist = offX ? Math.abs(f.x - edgeX) : 0;
+      // sorti exprès pour gêner un retour : il poursuit un instant, tant qu'il peut encore revenir lui-même
+      const chase = this.egT > 0 && S === 'air' && hdist < 150 && f.y < 70 && (f.jumps > 0 || f.y < 10) && o.state !== 'ledge' && o.state !== 'dead';
+      if (this.egT > 0) this.egT--;
+      if (chase) r.lx = adx > 24 ? dir : 0; else this.egT = 0;
       if (S === 'air' && this.cd <= 0) {
         const sm = ch.moves.sspecial;
-        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && f.y < 120 && rnd() < p * 0.5) {
+        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && !o.intang && o.state !== 'ledge' && o.state !== 'ledgeroll' && o.state !== 'ledgeup' && o.state !== 'dead' && f.y < (f.jumps > 0 ? 90 : 10) && rnd() < p * (chase ? 0.9 : 0.5)) {
           r.lx = dir; r.attack = true; this.cd = 16;
+          if (dy < -46 && adx < 54) { r.lx = dir * 0.2; r.ly = -1; }           // (jamais de coup vers le bas hors du terrain : la chute rapide l'emporterait)
+        } else if (chase && f.jumps > 0 && dy < -40 && f.vy >= 0 && f.y < 40) {   // l'adversaire passe au-dessus : il saute vers lui
+          r.jump = true; this.cd = 10;
         } else if (f.y > -10 && f.vy >= 0) {
           if (f.jumps > 0) { r.jump = true; this.cd = 10; }
           else if (ch.glide && f.glideT < 140 && hdist > 90 && f.y < 0) { this.jumpHold = 12; r.jump = true; }   // plane vers le terrain
@@ -189,7 +197,7 @@ class AI {
     const oOff = o.x < m.x1 - 10 || o.x > m.x2 + 10 || o.y > 40;
     const untouch = o.state === 'respawn' || (o.invuln > 30 && o.state !== 'ledge');
     let tx = o.x;
-    if (oOff) tx = clamp(o.x, m.x1 + 70, m.x2 - 70);
+    if (oOff) tx = clamp(o.x, m.x1 + (lv >= 4 ? 34 : 70), m.x2 - (lv >= 4 ? 34 : 70));
     if (untouch) tx = clamp(f.x - dir * 220, m.x1 + 90, m.x2 - 90);
 
     // ---------- défense
@@ -230,7 +238,7 @@ class AI {
       if (S === 'air' && this.cd <= 0) {
         if (!untouch && adx < range + 40 && Math.abs(dy) < 130 && rnd() < p) {
           if (dy < -55 && adx < 70) { r.ly = -1; r.lx *= 0.3; }
-          else if (dy > 60 && adx < 60) { r.ly = 1; r.lx = 0; }
+          else if (dy > 60 && adx < 60 && o.x > m.x1 + 24 && o.x < m.x2 - 24) { r.ly = 1; r.lx = 0; }      // coup vers le bas seulement s'il y a du sol dessous
           else if (adx < 45 && Math.abs(dy) < 50) { r.lx = 0; }
           else r.lx = dir;
           r.attack = true; this.cd = 14;
@@ -239,7 +247,7 @@ class AI {
       return r;
     }
     if (S !== 'ground') {
-      r.lx = 0;
+      r.lx = this.egT > 0 && S === 'air' ? this.egSide : 0;
       if (S === 'attack' && f.move && f.move.next && f.mt >= f.move.nextFrom && rnd() < 0.5) r.attack = true;
       return r;
     }
@@ -257,6 +265,16 @@ class AI {
     if (this.cd > 0) return r;
     const canHit = !untouch && o.state !== 'dead';
     if (canHit && this.kit(g, f, o, r, adx, dy, dir, p, oOff)) return r;
+    // ---------- l'adversaire revient de loin : il sort du terrain pour lui couper la route
+    if (this.egT > 0) { if (!oOff) this.egT = 0; else { r.lx = this.egSide; return r; } }
+    if (oOff && canHit && lv >= 4 && f.plat === g.main && o.state !== 'ledge' && o.state !== 'ledgeup' && o.state !== 'ledgeroll' && f.pct < 130) {
+      const side = o.x < (m.x1 + m.x2) / 2 ? -1 : 1, ex = side < 0 ? m.x1 : m.x2, out = (o.x - ex) * side;
+      if (Math.abs(f.x - ex) < 170 && out > 16 && out < 250 && o.y > -150 && o.y < 160 && rnd() < 0.015 + lv * 0.012) {
+        r.lx = side; this.egSide = side; this.egT = 46; this.cd = 4;
+        if (o.y < 20) { r.jump = true; this.jumpHold = o.y < -70 ? 10 : 2; }      // sinon il se laisse tomber du bord pour frapper plus bas
+        return r;
+      }
+    }
     if (!canHit && untouch && o.state === 'respawn' && o.t < 30 && lv >= 4 && rnd() < 0.03) { r.lx = 0; r.taunt = true; this.cd = 70; return r; }
 
     if (canHit && adx < range + 10 && Math.abs(dy) < 45) {
@@ -265,7 +283,7 @@ class AI {
         const lagging = o.state === 'lag' || o.state === 'stun' || o.state === 'helpless' || (o.state === 'attack' && o.mt > 12);
         r.lx = dir * 0.3;
         if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
-        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 18 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
+        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 20 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
         else if (k < 0.5) { r.attack = true; this.cd = 8; }
         else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
         else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }

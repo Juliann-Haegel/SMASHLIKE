@@ -9,6 +9,8 @@
 #   retarget=a.glb     animations d'un autre squelette aux mêmes noms d'os mais aux proportions différentes (reportées os par os)
 #   skip=regex         os laissés au repos (doigts…)      grip=Anim:image   ces os gardent la pose de cette image (poing fermé)
 #   alt=a.png,b.png    textures de rechange (tenues)      emis=image.png    lueurs ajoutées par-dessus la texture
+#   gamma=0.75         éclaircit les textures (les tons sombres surtout)
+#   borrow=a.glb bclips=Nom1,Nom2 bmap=os=os_source,…   animations empruntées à un squelette aux noms d'os différents (même pose de repos, bras en croix)
 import sys, json, struct, base64, io, os, re
 import numpy as np
 from PIL import Image
@@ -19,8 +21,9 @@ tex_size = next((int(a[4:]) for a in OPT if a.startswith('tex=')), 1024)
 opt = lambda k: next((a[len(k) + 1:] for a in OPT if a.startswith(k + '=')), None)
 MORE = [x for x in (opt('more') or '').split(',') if x]; CLIPS = set(x for x in (opt('clips') or '').split(',') if x); TEXFILE = opt('texfile')
 RIG = opt('rig'); PROPS = [x.split('@') for x in (opt('prop') or '').split(',') if x]; RETARGET = opt('retarget'); SKIP = re.compile(opt('skip')) if opt('skip') else None; GRIP = opt('grip')
-ALT = [x for x in (opt('alt') or '').split(',') if x]; EMIS = opt('emis'); SCALE = float(opt('scale') or 0)
-OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile=', 'rig=', 'prop=', 'retarget=', 'skip=', 'grip=', 'alt=', 'emis=', 'scale='))]
+ALT = [x for x in (opt('alt') or '').split(',') if x]; EMIS = opt('emis'); SCALE = float(opt('scale') or 0); GAMMA = float(opt('gamma') or 0)
+BORROW = opt('borrow'); BCLIPS = [x for x in (opt('bclips') or '').split(',') if x]; BMAP = dict(x.split('=') for x in (opt('bmap') or '').split(',') if x)
+OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile=', 'rig=', 'prop=', 'retarget=', 'skip=', 'grip=', 'alt=', 'emis=', 'scale=', 'gamma=', 'borrow=', 'bclips=', 'bmap='))]
 b = open(path, 'rb').read()
 jl = struct.unpack_from('<I', b, 12)[0]
 j = json.loads(b[20:20 + jl]); bo = 20 + jl + 8
@@ -181,7 +184,6 @@ if WANT_ANIM:
     if RETARGET:
         # Les deux squelettes ont les mêmes noms d'os et la même pose de repos (bras en croix), mais pas les mêmes proportions ni les mêmes axes :
         # on reporte, os par os, la rotation « monde » depuis le repos, puis on revient aux rotations locales du squelette d'arrivée.
-        j2, acc2 = load(RETARGET); n2 = j2['nodes']; sk2 = j2['skins'][0]['joints']; par2 = {c: i for i, nd in enumerate(n2) for c in nd.get('children', [])}; name2 = {n2[i]['name']: i for i in sk2}
         def qmul(a, b):
             ax, ay, az, aw = np.moveaxis(a, -1, 0); bx, by, bz, bw = np.moveaxis(b, -1, 0)
             return np.stack([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz], -1)
@@ -193,28 +195,39 @@ if WANT_ANIM:
                 if i not in W_: W_[i] = qmul(get(par[i]), local(i)) if i in par else local(i)
                 return W_[i]
             return get
-        ws_rest = worlds(n2, par2, lambda i: rq(n2[i])); wt_rest = worlds(nodes, par_node, lambda i: rq(nodes[i]))
-        ibm2 = acc2(j2['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); y2 = {n2[i]['name']: np.linalg.inv(ibm2[k])[1, 3] for k, i in enumerate(sk2)}
-        tall = BW[:, 1, 3].max() / max(y2.values())
-        def carry(a, times, skip):
-            n = len(times); L2 = {}; T2 = {}
-            for c in a['channels']:
-                s_ = a['samplers'][c['sampler']]; t = acc2(s_['input'])[:, 0].astype(float); v = acc2(s_['output']).astype(float)
-                if len(t) == 1: t = np.array([0, 1.0]); v = np.vstack([v, v])
-                if c['target']['path'] == 'rotation': L2[c['target']['node']] = sample(t, v, times, True)
-                elif c['target']['path'] == 'translation': T2[c['target']['node']] = sample(t, v, times, False)
-            ws = worlds(n2, par2, lambda i: L2[i] if i in L2 else np.repeat(rq(n2[i])[None], n, 0)); Wt = {}; R = {}; T = {}
-            for k in order:
-                nm = rawnames[k]; src = name2.get(nm); up = Wt[parent[k]] if parent[k] >= 0 else (np.repeat(wt_rest(par_node[joints[k]])[None], n, 0) if joints[k] in par_node else np.repeat(np.array([[0, 0, 0, 1.0]]), n, 0))
-                if src is None or (skip and SKIP and SKIP.search(nm)): Wt[k] = qmul(up, np.repeat(restQ[k][None], n, 0))
-                else: Wt[k] = qmul(qmul(ws(src), qconj(ws_rest(src))), np.repeat(wt_rest(joints[k])[None], n, 0))
-                q = qmul(qconj(up), Wt[k]); q /= np.linalg.norm(q, axis=-1, keepdims=True)
-                if np.abs(np.abs((q * restQ[k]).sum(1)) - 1).max() > 1e-5: R[k] = q
-                if src in T2:
-                    d = T2[src] - np.array(n2[src].get('translation', [0, 0, 0]), float); ratio = BW[k][1, 3] / y2[nm] if y2[nm] > 0.2 else tall
-                    if np.abs(d).max() > 1e-4: T[k] = fixT(k, trs(nodes[joints[k]])[0] + d * ratio)
-            return R, T
-        anims2 = {a['name']: a for a in j2.get('animations', [])}
+        def qrot(q, v): return qmul(qmul(q, np.concatenate([v, np.zeros(v.shape[:-1] + (1,))], -1)), qconj(q))[..., :3]
+        wt_rest = worlds(nodes, par_node, lambda i: rq(nodes[i]))
+        def source(path2, bmap):                                            # bmap : os d'arrivée → os de la source, quand les noms diffèrent
+          j2, acc2 = load(path2); n2 = j2['nodes']; sk2 = j2['skins'][0]['joints']; par2 = {c: i for i, nd in enumerate(n2) for c in nd.get('children', [])}; name2 = {n2[i]['name']: i for i in sk2}
+          ws_rest = worlds(n2, par2, lambda i: rq(n2[i]))
+          ibm2 = acc2(j2['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); y2 = {n2[i]['name']: np.linalg.inv(ibm2[k])[1, 3] for k, i in enumerate(sk2)}
+          tall = BW[:, 1, 3].max() / max(y2.values())
+          if bmap:                                                          # proportions différentes : on compare la hauteur des hanches
+              legs = [(BW[k][1, 3], y2[bmap[nm]]) for k, nm in enumerate(rawnames) if nm in bmap and re.search('thigh|upperleg', nm)]
+              if legs: tall = legs[0][0] / legs[0][1]
+          def carry(a, times, skip):
+              n = len(times); L2 = {}; T2 = {}
+              for c in a['channels']:
+                  s_ = a['samplers'][c['sampler']]; t = acc2(s_['input'])[:, 0].astype(float); v = acc2(s_['output']).astype(float)
+                  if len(t) == 1: t = np.array([0, 1.0]); v = np.vstack([v, v])
+                  if c['target']['path'] == 'rotation': L2[c['target']['node']] = sample(t, v, times, True)
+                  elif c['target']['path'] == 'translation': T2[c['target']['node']] = sample(t, v, times, False)
+              ws = worlds(n2, par2, lambda i: L2[i] if i in L2 else np.repeat(rq(n2[i])[None], n, 0)); Wt = {}; R = {}; T = {}
+              for k in order:
+                  nm = rawnames[k]; sn = bmap.get(nm, None if bmap else nm); src = name2.get(sn); up = Wt[parent[k]] if parent[k] >= 0 else (np.repeat(wt_rest(par_node[joints[k]])[None], n, 0) if joints[k] in par_node else np.repeat(np.array([[0, 0, 0, 1.0]]), n, 0))
+                  if src is None or (skip and SKIP and SKIP.search(nm)): Wt[k] = qmul(up, np.repeat(restQ[k][None], n, 0))
+                  else: Wt[k] = qmul(qmul(ws(src), qconj(ws_rest(src))), np.repeat(wt_rest(joints[k])[None], n, 0))
+                  q = qmul(qconj(up), Wt[k]); q /= np.linalg.norm(q, axis=-1, keepdims=True)
+                  if np.abs(np.abs((q * restQ[k]).sum(1)) - 1).max() > 1e-5: R[k] = q
+                  if src in T2:
+                      d = T2[src] - np.array(n2[src].get('translation', [0, 0, 0]), float); ratio = tall if bmap else BW[k][1, 3] / y2[nm] if y2[nm] > 0.2 else tall
+                      if bmap:                                              # repères parents différents : on passe par le monde
+                          d = qrot(ws_rest(par2[src]), d) if src in par2 else d
+                          if joints[k] in par_node: d = qrot(qconj(wt_rest(par_node[joints[k]])), d)
+                      if np.abs(d).max() > 1e-4: T[k] = fixT(k, trs(nodes[joints[k]])[0] + d * ratio)
+              return R, T
+          return carry, {a['name']: a for a in j2.get('animations', [])}, acc2
+        carry, anims2, acc2 = source(RETARGET, {})
         if GRIP:                                                            # les os laissés de côté (doigts) gardent la pose d'une image donnée
             gname, gf = GRIP.split(':'); Rg, _ = carry(anims2[gname], np.array([float(gf) / FPS, float(gf) / FPS + 1e-3]), False)
             for k in Rg:
@@ -223,6 +236,11 @@ if WANT_ANIM:
             if name in done or (CLIPS and name not in CLIPS): continue
             done.add(name); tmax = max(float(acc2(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
             R, T = carry(a, np.arange(n) / FPS, True); rotJ |= set(R); trJ |= set(T); raw.append((name, n, R, T))
+        if BORROW:
+            carry, anims3, acc3 = source(BORROW, BMAP)
+            for name in BCLIPS:
+                a = anims3[name]; done.add(name); tmax = max(float(acc3(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
+                R, T = carry(a, np.arange(n) / FPS, True); rotJ |= set(R); trJ |= set(T); raw.append((name, n, R, T))
     assert not CLIPS or CLIPS <= done, CLIPS - done
     rotJ = sorted(rotJ); trJ = sorted(trJ); clips = {}
     for name, n, R, T in raw:
@@ -250,6 +268,7 @@ else:
 from PIL import ImageChops
 def prep(im):
     im = im.resize((1024, TEXH), Image.LANCZOS)
+    if GAMMA: im = im.point(lambda v: int(round(255 * (v / 255) ** GAMMA)))
     if EMIS: im = ImageChops.add(im, Image.open(EMIS).convert('RGB').resize(im.size, Image.LANCZOS))
     if tex_size != 1024 and not palette: im = im.resize((tex_size, tex_size), Image.LANCZOS)
     return im

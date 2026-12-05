@@ -105,10 +105,10 @@ function heavyKit(moves, k, dk, skip, rec) {
 function defChar(id, o, moves) {
   const c = Object.assign({ id, airJumps: 1, squat: 3, zoner: 0, airBase: 0.05, pow: 1, tipper: 0, heat: 0, glide: 0 }, o);
   c.initDash *= 0.8; c.run *= 0.76;          // sprint un peu moins rapide (réglage global)
-  // attaques puissantes : élan plus long pour tout le monde (+35 %, entre 4 et 6 images) ; la frappe et la récupération ne changent pas
+  // attaques puissantes : élan plus long pour tout le monde (+35 % et 2 images, soit entre 6 et 8 images) ; la frappe et la récupération ne changent pas
   for (const n of ['fsmash', 'usmash', 'dsmash']) {
     const m = moves[n]; if (!m || !m.parts.length) continue;
-    const d = Math.max(4, Math.min(6, Math.round(m.parts[0].s * 0.35)));
+    const d = Math.max(4, Math.min(6, Math.round(m.parts[0].s * 0.35))) + 2;
     for (const p of m.parts) { p.s += d; p.e += d; }
     m.total += d; if (typeof m.charge === 'number') m.charge += d;
     for (const key of ['armor', 'intang']) if (Array.isArray(m[key])) m[key] = [m[key][0] + d, m[key][1] + d];
@@ -392,7 +392,7 @@ defChar('plume', {
   nair: move('nair', 38, [
     hp(4, 7, zone(0, 36, 40), 7, 361, 30, 85, { dir: 'away' }),
     hp(8, 22, zone(0, 36, 33), 4, 361, 20, 55, { dir: 'away' })], { air: true, landLag: 6, ac: [3, 28], pose: 'spin' }),
-  fair: move('fair', 32, [hp(6, 9, thrust('foot', -15, 16, 50, 18), 9.5, 18, 32, 95)], { air: true, landLag: 8, ac: [3, 24] }),
+  fair: move('fair', 32, [hp(6, 9, thrust('foot', -15, 16, 50, 18), 9, 18, 32, 87)], { air: true, landLag: 9, ac: [3, 24] }),
   bair: move('bair', 34, [hp(7, 10, arc('handB', 115, 225, 52, 19), 10, 26, 30, 86, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
   uair: move('uair', 30, [hp(5, 9, thrust('hand', 90, 16, 54, 18), 8, 96, 25, 88)], { air: true, landLag: 7, ac: [2, 22] }),
   // Pic : elle se retourne et plonge bec en avant. Le début du plongeon pique vers le bas, la suite repousse ; toucher la fait rebondir.
@@ -413,8 +413,8 @@ defChar('plume', {
 defChar('garok', {
   name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Onde de choc à distance, charge blindée tête baissée, garde qui renvoie les coups, uppercut vrillé.',
   trait: 'Garde-contre',
-  weight: 140, walk: 5.6, initDash: 10.6, run: 10.6, dashLen: 12, traction: 0.58,
-  air: 5.8, airAdd: 0.34, airFric: 0.06, grav: 0.53, fall: 9.2, jump: 13.4, shorthop: 9.0, djump: 12.4,
+  weight: 138, walk: 5.5, initDash: 10.4, run: 10.4, dashLen: 12, traction: 0.58,
+  air: 5.6, airAdd: 0.34, airFric: 0.06, grav: 0.53, fall: 9.2, jump: 13.4, shorthop: 9.0, djump: 12.4,
   h: 116, w: 62, range: 92, pow: 1.26,
   sk: { hip: [0, 46], sh: [6, 86], headR: 18, headD: 18, armU: 30, armL: 32, legU: 22, legL: 24, th: 15 },
   look: { kind: 'gorilla', pose: 'brute', main: '#6b6f7a', dark: '#23252c', accent: '#facc15', skin: '#3a3d46', hair: '#2a2c33',
@@ -825,8 +825,8 @@ defChar('zig', {
 defChar('groik', {
   name: 'Groïk', title: 'Le fouisseur', desc: 'Petit, lourd, difficile à toucher et à éjecter, mais court sur pattes. Gourdin, coup de groin qui soulève, caillou qui ricoche. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
   trait: 'Terrier', blunt: true,
-  weight: 106, walk: 4.6, initDash: 9.8, run: 9.2, dashLen: 11, traction: 0.7,
-  air: 4.6, airAdd: 0.34, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.4, shorthop: 8.6, djump: 12.0,
+  weight: 112, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
+  air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
   h: 68, w: 50, range: 60,
   sk: { hip: [0, 22], sh: [2, 40], headR: 18, headD: 18, armU: 12, armL: 12, legU: 10, legL: 10, th: 12, blade: 34 },
   look: { kind: 'puglin', pose: 'blade', main: '#7c8a1e', dark: '#3f4a12', accent: '#f472b6', skin: '#7c8a1e', hair: '#7c2d12',
@@ -862,7 +862,7 @@ defChar('groik', {
     hp(7, 10, zone(0, 36, 36), 4, 88, 70, 10, { dir: 'away' }),
     hp(14, 15, zone(4, 60, 34), 2, 88, 40, 5, { hl: 0.5, g: 1 }),
     hp(22, 27, zone(4, 62, 36), 6, 80, 58, 92, { g: 2 })],
-    { vel: [{ s: 7, e: 7, vy: -18.6 }, { s: 8, e: 56, drift: 5.2 }], helpless: true, ledgeFrom: 14, once: 'up' }),
+    { vel: [{ s: 7, e: 7, vy: -19.6 }, { s: 8, e: 56, drift: 5.8 }], helpless: true, ledgeFrom: 14, once: 'up' }),
   // Terrier : il s'enfonce, file sous terre au stick, puis rejaillit.
   dspecial: move('dspecial', 84, [hp(56, 60, zone(0, 40, 44), 13, 85, 72, 78, { dir: 'away' })],
     { hidden: [14, 52], intang: [10, 54], vel: { s: 14, e: 52, drift: 6.2, keep: true }, burrow: [14, 52], airVersion: 'dspecialAir' }),

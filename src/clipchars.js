@@ -31,7 +31,8 @@ const QTS = {
   hold: ['Melee_Hook', 9], held: ['Idle_Shield_Break', 6], stun: ['Idle_Shield_Break', 9], taunt: ['Idle_Rail_Call', 0, 75], rebound: ['Idle_Shield_Break', 5], helpless: ['Hit_Knockback', 4],
   throwf: ['Melee_Hook', 3, 10], throwb: ['Sword_Regular_B', 4, 14], throwu: ['Sword_Regular_A', 3, 11], throwd: ['TreeChopping_Loop', 17, 29],
 };
-IMP.S = QTS; PUG.S = Object.assign({}, QTS, { walk: ['Walk_Carry_Loop', 70, 60], run: ['Zombie_Walk_Fwd_Loop', 110, 40, -0.2] });
+// La bibliothèque n'a pas de course : celle de Rotin (« KayKit Character Animations ») est reportée sur leur squelette par le convertisseur.
+IMP.S = Object.assign({}, QTS, { run: ['Running_A', 190, 24] }); PUG.S = Object.assign({}, QTS, { walk: ['Walk_Carry_Loop', 70, 60], run: ['Running_A', 130, 24] });
 
 // ---------- État du jeu → pose (commun à tous ces combattants) ----------
 function clipPose(P, f, U, fr, O) {
