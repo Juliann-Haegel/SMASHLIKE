@@ -27,7 +27,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3];
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(x - cw / 2 + 6, y); ctx.lineTo(x + cw / 2 - 6, y); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 18);
         ctx.translate(x, y); ctx.scale(sc, sc);
-        Object.assign(f, base, o); f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
+        g.frame += 10; Object.assign(f, base, o); f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
         D.drawFighter(ctx, f, g, { noTag: true }); ctx.restore();
       });
       return cv.toDataURL('image/png');

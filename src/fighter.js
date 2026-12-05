@@ -347,14 +347,14 @@ function chargePose(P, f, fr) {
   const g3 = View.g3d && (ch.look.kind === 'brute' || ch.look.kind === 'blade');
   if (ch.look.kind === 'brute' && View.g3d) {                    // golem : postures écrites dans le repère du corps
     if (dir === 'f') return;                                     // le grand clap a déjà sa propre charge, bras écartés
-    const th = lerp(P.gth, dir === 'u' ? 0.5 : 0.14, k), c = Math.cos(th), s = Math.sin(th); P.gth = th;
+    const th = lerp(P.gth, 0, k), c = Math.cos(th), s = Math.sin(th); P.gth = th; { const e = P.elbowP || [0.75, -0.7, -0.6]; P.elbowP = [lerp(e[0], 0.85, k), lerp(e[1], -0.7, k), lerp(e[2], 0.5, k)]; }
     const put = (key, xm, y, zm) => { pt(key, P.hx + c * xm + s * zm, y); const zk = key === 'hF' ? 'zF' : 'zB'; P[zk] = lerp(P[zk] || 0, -s * xm + c * zm, k); };
     if (dir === 'u') {                                           // accroupi, le poing traîne au ras du sol derrière lui, l'autre bras en garde
       num('hy', H * 0.76); num('lean', 0.22); num('head', -0.3); P.kneeOut = 1.1;
-      put('hF', -w * 0.8, H * 0.34 + tr, -w * 0.4); put('hB', w * 0.5, P.hy + T * 0.8, w * 0.5);
+      put('hB', w * 0.86, H * 0.34 + tr, w * 0.3); put('hF', -w * 0.62, P.hy + T * 0.62, w * 0.6);
     } else {                                                     // face à nous, les deux poings levés au-dessus de la tête
       num('hy', H * 1.0); num('lean', -0.1); num('head', 0.2);
-      put('hF', -w * 0.42, P.hy + T * 1.95 + tr, w * 0.02); put('hB', w * 0.42, P.hy + T * 1.95 - tr, w * 0.02);
+      put('hF', -w * 0.42, P.hy + T * 1.95 + tr, w * 0.5); put('hB', w * 0.42, P.hy + T * 1.95 - tr, w * 0.5);
     }
     return;
   }
@@ -445,7 +445,7 @@ function golemPose(P, f, U, fr) {
       if (P.gth !== undefined) { th = P.gth; place = () => { if (!air && !P.spinK) { if (m.pose === 'clapUp') feet(0.3, w * 0.5, w * 0.04); else depth(0.3); } }; }
       else if (m.pose === 'slam') {                                   // face à nous, les deux poings s'abattent de chaque côté
         const k = mt < s0 ? 0 : easeOut(clamp((mt - s0 + 3) / 4, 0, 1)), X = Math.abs(m.parts[0].sw.x) - 4, live = 1 - back;
-        th = 0.8 - 0.68 * Math.min(1, wind * 1.6) * live;
+        th = 0.8 - 0.8 * Math.min(1, wind * 1.6) * live;
         place = (c, s) => { feet(0.3, w * 0.56, w * 0.05); const lat = lerp(w * 0.4, X, k) * live + w * 0.62 * back, y = lerp(P.hy + T * (0.3 + 1.5 * wind), 8, k) * live + (P.hy + T * 0.05) * back; hands(c, s, lat, y, w * 0.25); P.st.hF = P.st.hB = k > 0.5 && live > 0.5; };
       } else if (m.pose === 'plunge') {                                 // il ramène les genoux puis détend les jambes d'un coup
         const k = mt < s0 ? 0 : easeOut(clamp((mt - s0 + 2) / 5, 0, 1)), tuck = Math.min(1, wind * 1.4) * (1 - k); th = 0.8 - 0.5 * wind * (1 - back); P.kneeOut = 0.4 + 0.9 * tuck;
@@ -456,6 +456,21 @@ function golemPose(P, f, U, fr) {
         const cl = mt < s0 ? 0 : easeOut(clamp((mt - s0) / 6, 0, 1)); th = 1.42;
         place = (c, s) => { depth(0.3); hands(c, s, lerp(w * 0.8, w * 0.16, cl) * (1 - back) + w * 0.6 * back, P.hy + T * 0.6, w * (0.35 + 0.45 * wind) * (1 - back) + w * 0.2 * back); };
       } else if (m.pose === 'ball') th = 1.3;
+      else if (!air && (m.name === 'usmash' || m.name === 'dtilt')) {  // de face : c'est le membre du côté de l'adversaire qui frappe, l'autre reste bien visible
+        const fk = Math.min(1, wind * 1.6) * (1 - back), tipH = P.hF, tipF = P.fF, stH = P.st.hF, stF = P.st.fF; th = 0.8 * (1 - fk);
+        place = (c, s) => {
+          if (m.name === 'usmash') {
+            feet(0.3 * fk + 0.75 * (1 - fk), w * 0.56, w * 0.05);
+            const rest = { x: P.hx - c * w * 0.72, y: P.hy + T * (0.5 - 0.22 * Math.max(0, d)) };
+            P.hB = lerp2(P.hB, tipH, fk); P.zB = lerp(-s * w * 0.6 + c * w * 0.2, w * 0.34, fk); P.hF = lerp2(tipH, rest, fk); P.zF = lerp(s * w * 0.6 + c * w * 0.2, w * 0.3, fk);
+            P.st.hB = stH && fk > 0.5; P.st.hF = stH && fk <= 0.5;
+          } else {
+            P.fB = lerp2(P.fB, tipF, fk); P.zfB = w * 0.12 * fk - w * 0.3 * (1 - fk); P.fF = lerp2(tipF, { x: -w * 0.5, y: 0 }, fk); P.zfF = w * 0.3 * (1 - fk);
+            P.st.fB = stF && fk > 0.5; P.st.fF = stF && fk <= 0.5; P.kneeOut = 1.0;
+            hands(c, s, w * 0.66, P.hy + T * (0.42 + 0.12 * Math.max(0, d)), w * 0.34, 3 * d);
+          }
+        };
+      }
       else {                                                          // coups portés par un membre : le buste tourne avec la frappe
         const mp = m.parts.find(q => q.sw.limb !== 'fx'), L = mp ? mp.sw.limb : 'hand';
         const SW = { ftilt: [0.3, 2.05], usmash: [0.25, 2.3], fair: [0.35, 2.0], uair: [0.45, 1.95], bair: [1.2, 2.6] }[m.name] || { hand: [0.55, 1.85], handB: [1.85, 0.45], foot: [0.9, 1.45], footB: [1.3, 2.3] }[L] || [0.8, 1.3];
@@ -476,6 +491,8 @@ function golemPose(P, f, U, fr) {
   th = rigTurn(P, f, fr, th, key);
   P.gth = th; P.zK = 1;
   if (place) place(Math.cos(th), Math.sin(th));
+  // de face, les bras viennent vers nous : l'épaule derrière le coude, le coude derrière l'avant-bras
+  { const fk = clamp((Math.cos(th) - 0.35) / 0.45, 0, 1); P.elbowP = [lerp(0.75, 0.85, fk), -0.7, lerp(-0.6, 0.5, fk)]; if (P.zF !== undefined) P.zF += w * 0.3 * fk; if (P.zB !== undefined) P.zB += w * 0.3 * fk; }
 }
 
 function attackPose(P, f, U) {
@@ -520,8 +537,8 @@ function attackPose(P, f, U) {
       own = true;
       const wk = easeOut(Math.min(1, u / 0.5)), k = t < s0 ? easeIn(clamp((u - 0.5) / 0.5, 0, 1)) : 1, back = t > e1 ? easeIO((t - e1) / Math.max(1, m.total - e1)) : 0, live = 1 - back;
       const r0 = P.hF, r1 = P.hB, R = 57, al = lerp(lerp(-1.15, -0.7, wk), Math.PI / 2, k);
-      P.gth = 0.8 - 0.68 * Math.min(1, wk * 1.4) * live; P.hy += -H * 0.09 * wk * (1 - k) + 3 * k * live; P.lean = 0.02;
-      const c = Math.cos(P.gth), sn = Math.sin(P.gth), lat = R * Math.cos(al) + 3, y = P.hy + T + R * Math.sin(al), fw = w * 0.12;
+      P.gth = 0.8 - 0.8 * Math.min(1, wk * 1.4) * live; P.hy += -H * 0.09 * wk * (1 - k) + 3 * k * live; P.lean = 0.02;
+      const c = Math.cos(P.gth), sn = Math.sin(P.gth), lat = R * Math.cos(al) + 3, y = P.hy + T + R * Math.sin(al), fw = w * 0.3;
       P.hF = lerp2({ x: P.hx - c * lat + sn * fw, y }, r0, back); P.hB = lerp2({ x: P.hx + c * lat + sn * fw, y }, r1, back);
       P.zF = sn * lat + c * fw; P.zB = -sn * lat + c * fw; P.zK = live; P.st.hF = P.st.hB = k > 0.6 && !back;
       if (t >= s0 && t < s0 + 8) P.fx = { type: 'clap', x: 6, y: 140, k: (t - s0) / 8, r: 40 };

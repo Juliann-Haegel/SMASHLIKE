@@ -348,7 +348,7 @@ function g3rigPose(c, m, o) {
     if (side === 'Right') handR = fist;
     if (K > 0) { const R = (sk.armU + sk.armL) * 1.05; fist = mix(fist, [pS[0] + dr * cy * R, pS[1] - R * 0.08, pS[2] - dr * sy * R], K); }
     const tf = vsub(fist, pS), df = vlen(tf) || 1, fl = Math.min(o.fist * s, df * 0.5), wr = [fist[0] - tf[0] / df * fl, fist[1] - tf[1] / df * fl, fist[2] - tf[2] / df * fl];
-    const el = ik(pS, wr, blen(side + 'Arm', side + 'ForeArm'), blen(side + 'ForeArm', side + 'Hand'), m3v(RY, [dr * 0.75, -0.7, -0.6]));
+    const el = ik(pS, wr, blen(side + 'Arm', side + 'ForeArm'), blen(side + 'ForeArm', side + 'Hand'), m3v(RY, P.elbowP ? [dr * P.elbowP[0], P.elbowP[1], P.elbowP[2]] : [dr * 0.75, -0.7, -0.6]));
     bone(side + 'Arm', side + 'ForeArm', pS, el);
     const Rf = bone(side + 'ForeArm', side + 'Hand', el, wr);
     set[side + 'Hand'] = mk(Rf, null, 1, B(side + 'Hand'), wr);
