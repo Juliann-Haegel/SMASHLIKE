@@ -4974,7 +4974,7 @@ function g3rigPose(c, m, o) {
     // jambes : hanche fixée au tronc, cheville posée pour que la semelle touche le sol, genou vers l'avant du corps
     const pH = ap(MT, B(side + 'UpLeg')), ankY = footY + s * B(side + 'Foot')[1] * o.foot; let an = [G.e.x, ankY, zf !== undefined ? zf : zOf(side + 'Foot', o.legZ)];
     if (K > 0) an = mix(an, ap(MR, B(side + 'Foot')), K);
-    const kn = ik(pH, an, blen(side + 'UpLeg', side + 'Leg'), blen(side + 'Leg', side + 'Foot'), m3v(RY, [dr * (P.kneeOut === undefined ? 0.35 : P.kneeOut), 0.1, 1]));
+    const kn = ik(pH, an, blen(side + 'UpLeg', side + 'Leg') * (o.legK || 1), blen(side + 'Leg', side + 'Foot') * (o.legK || 1), m3v(RY, [dr * (P.kneeOut === undefined ? 0.35 : P.kneeOut), 0.1, 1]));
     bone(side + 'UpLeg', side + 'Leg', pH, kn);
     const Rl = bone(side + 'Leg', side + 'Foot', kn, an);
     const flat = flat0 && K < 0.5;
@@ -5047,7 +5047,7 @@ SKIN3D.brute = function (c) {
 const g3bladeCode = SKIN3D.blade;
 SKIN3D.blade = function (c) {
   const m = g3model('blade'); if (!m) return g3bladeCode(c);
-  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 6, leanK: 0.7, look: [1, 1.06, 1.02], shade: 0.74, ol: 0.3, weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
+  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 2, legK: 1.2, leanK: 0.7, look: [1, 1.06, 1.02], shade: 0.74, ol: 0.3, weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
 };
 
 'use strict';

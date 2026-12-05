@@ -26,7 +26,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3];
         ['nspecial', atk('nspecial', mid(M.nspecial))], ['sspecial', atk('sspecial', mid(M.sspecial))], ['uspecial', atk('uspecial', mid(M.uspecial), 1)], ['dspecial', atk('dspecial', mid(M.dspecial))],
         ['saut', { state: 'air', grounded: false, vy: -9 }], ['double saut', { state: 'air', grounded: false, vy: -6, fxJ: 9 }], ['touché', { state: 'hitstun', grounded: false, t: 3, lvx: -8 }], ['bouclier', { state: 'shield', shield: 50 }], ['repoussé', { state: 'rebound', t: 2, lag: 16 }], ['sonné', { state: 'stun', t: 20 }],
       ];
-      const cols = 2, cw = 800, chh = 900, sc = 5; cells.splice(0, cells.length, ...cells.filter((q, i) => PICK.includes(i)));
+      const cols = 4, cw = 400, chh = 900, sc = 4.4; cells.splice(0, cells.length, ...cells.filter((q, i) => PICK.includes(i)));
       cells.forEach(([label, o], i) => {
         const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * chh + chh * 0.82;
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(x - cw / 2 + 6, y); ctx.lineTo(x + cw / 2 - 6, y); ctx.stroke();
