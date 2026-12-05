@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3], MOVES = process.argv
   const errors = []; page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));
   await page.goto('file://' + path.resolve(__dirname, '../index.html'));
   await page.waitForTimeout(300);
-  await page.evaluate(() => { for (const k of ['brute', 'blade', 'ape']) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { for (const k of ['brute', 'blade', 'ape', 'gorilla', 'robot']) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
   const ids = (await page.evaluate(() => window.__dbg.CHAR_IDS)).filter(i => !ONLY || i === ONLY);
   for (const id of ids) {
     const url = await page.evaluate(({ id, moves, rows, face }) => {
@@ -20,14 +20,14 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3], MOVES = process.argv
       const base = { vx: 0, vy: 0, lvx: 0, lvy: 0, facing: 1, grounded: true, state: 'ground', gm: 'stand', move: null, t: 0, crouch: false, tumble: false, lying: false, hidden: false, flash: 0, charge: 0, fxJ: 0, frozen: false };
       const atk = (name, t, air) => ({ state: 'attack', move: M[name], mt: t, t, grounded: !air });
       const cells = [], N = 8 * rows, FACE = face;
-      for (const spec of moves) { const [name, air] = spec.split(':'), m = M[name]; for (let i = 0; i < N; i++) { const t = Math.round(1 + i * (m.total - 2) / (N - 1)); const o = atk(name, t, air); if (m.charge !== undefined && t === m.charge) o.charge = 20; cells.push([name + ' ' + t, o]); } }
+      for (const spec of moves) { const [name, air] = spec.split(':'), m = M[name]; for (let i = 0; i < N; i++) { const t = Math.round(1 + i * (m.total - 2) / (N - 1)); const o = atk(name, t, air); if (m.charge !== undefined && t === m.charge) o.charge = 20; if (name === 'nspecial') o.store = i * 9; cells.push([name + ' ' + t, o]); } }
       const cols = 8, cw = 1600 / cols, chh = 300, sc = 1.55;
       cells.forEach(([label, o], i) => {
         const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * chh + chh * 0.82;
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(x - cw / 2 + 6, y); ctx.lineTo(x + cw / 2 - 6, y); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 18);
         ctx.translate(x, y); ctx.scale(sc, sc);
-        Object.assign(f, base, o); f.facing = FACE; f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
+        Object.assign(f, base, o); g.frame = 40 + i * 5; f.facing = FACE; f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
         D.drawFighter(ctx, f, g, { noTag: true }); ctx.restore();
       });
       return cv.toDataURL('image/png');
