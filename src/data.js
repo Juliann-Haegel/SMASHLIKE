@@ -70,7 +70,7 @@ function throwsFor(P) {
 const SKINS_EXTRA = {
   kael: [{ main: '#b91c1c', dark: '#450a0a', accent: '#f8fafc', hair: '#fbbf24' }, { main: '#15803d', dark: '#14342b', accent: '#a78bfa', hair: '#7c2d12' }],
   tonk: [{ main: '#1d4ed8', dark: '#172554', accent: '#e2e8f0', hair: '#0f172a', skin: '#d6d3d1' }, { main: '#52525b', dark: '#18181b', accent: '#a3e635', hair: '#27272a', skin: '#78716c' }],
-  vif: [{ main: '#7c3aed', dark: '#2e1065', accent: '#fde047', hair: '#2e1065' }, { main: '#e5e7eb', dark: '#374151', accent: '#ef4444', hair: '#111827' }],
+  vif: [{ main: '#7c3aed', dark: '#2e1065', accent: '#fde047', skin: '#e9e2f5', hair: '#a78bfa' }, { main: '#1f2937', dark: '#0b0f17', accent: '#ef4444', skin: '#d6d3d1', hair: '#64748b' }],
   nova: [{ main: '#0d9488', dark: '#134e4a', accent: '#fca5a5', hair: '#fef3c7' }, { main: '#1f2937', dark: '#030712', accent: '#c084fc', hair: '#e5e7eb' }],
   braise: [{ main: '#7c3aed', dark: '#1e1b4b', accent: '#f472b6', hair: '#fdf4ff' }, { main: '#f59e0b', dark: '#292524', accent: '#ef4444', hair: '#1c1917', skin: '#c68a5e' }],
   plume: [{ main: '#fde68a', dark: '#92400e', accent: '#16a34a', hair: '#16a34a' }, { main: '#fbcfe8', dark: '#9d174d', accent: '#7c3aed', hair: '#7c3aed' }],
@@ -211,48 +211,58 @@ defChar('tonk', {
     hp(1, 4, zone(-64, 12, 44), 8, 70, 65, 55, { dir: 'away' })], { pose: 'slam' }),
 }), 1.22, 1.22, { quake: 1, sspecial: 1 }, 1.0));
 
-// ---------- VIF : voltigeur — très rapide, coups de pied, enchaînements ----------
+// ---------- VIF : squelette voleuse — très rapide, fragile, frappe dans le dos, pose des pièges ----------
+// Modèle et dagues : « KayKit Skeletons » de Kay Lousberg (CC0).
 defChar('vif', {
-  name: 'Vif', title: 'Le voltigeur', desc: 'Très rapide et fragile. Éclat boomerang qui revient, piège au sol, voltige par-dessus l\'adversaire, vrille en l\'air.',
-  trait: 'Pièges',
+  name: 'Vif', title: 'La coupe-jarret', desc: 'Très rapide et fragile, deux dagues. Ses coups portés dans le dos font 25 % de dégâts en plus. Pas de l\'ombre (spécial côté) : elle disparaît, traverse l\'adversaire et le poignarde par-derrière. Piège à mâchoires qui retient sur place, dague boomerang, vrille en l\'air.',
+  trait: 'Coup dans le dos', backstab: 1.25,
   weight: 74, walk: 6.4, initDash: 9.6, run: 10.1, dashLen: 10, traction: 0.65,
   air: 5.3, airAdd: 0.38, airFric: 0.08, grav: 0.66, fall: 9.3, jump: 15.0, shorthop: 10.3, djump: 15.4,
-  h: 78, w: 32, range: 58, pow: 0.9, wallJump: true,
-  sk: { hip: [0, 32], sh: [2, 56], headR: 12.5, headD: 12.5, armU: 14, armL: 15, legU: 18, legL: 19, th: 7 },
-  look: { kind: 'scarf', main: '#0f9f77', dark: '#0b3b33', accent: '#f472b6', skin: '#fde9c4', hair: '#0b3b33',
-    alt: { main: '#d97706', dark: '#451a03', accent: '#67e8f9', hair: '#451a03' } },
-}, Object.assign(common('foot', 'footB', 60, 18, 6, 9), {
-  jab: move('jab', 15, [hp(2, 3, thrust('hand', 0, 14, 42, 14), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 6 }),
-  jab2: move('jab2', 17, [hp(2, 3, thrust('handB', 0, 14, 44, 14), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 6 }),
-  jab3: move('jab3', 30, [hp(4, 6, thrust('foot', 20, 18, 54, 17), 4.5, 361, 55, 80)]),
-  ftilt: move('ftilt', 26, [hp(5, 8, arc('foot', 70, -10, 52, 17), 7, 361, 35, 88)]),
-  utilt: move('utilt', 24, [hp(4, 10, arc('foot', 0, 150, 54, 17), 6, 96, 35, 78)]),
-  dtilt: move('dtilt', 18, [hp(4, 6, thrust('foot', -3, 18, 56, 14, { py: 12 }), 5, 75, 35, 60)], { pose: 'crouch' }),
-  dash: move('dash', 34, [hp(5, 12, zone(26, 34, 26), 8, 65, 60, 50)], { vel: { s: 1, e: 13, vx: 11 }, pose: 'tackle' }),
-  fsmash: move('fsmash', 44, [hp(12, 15, arc('foot', 100, -15, 60, 21), 14, 361, 35, 100)], { charge: 5, vel: { s: 8, e: 12, vx: 4 } }),
-  usmash: move('usmash', 44, [hp(7, 13, arc('foot', -5, 170, 60, 21), 13, 85, 35, 100)], { charge: 4, pose: 'flip' }),
+  h: 80, w: 34, range: 60, pow: 0.9, wallJump: true,
+  sk: { hip: [0, 32], sh: [2, 56], headR: 14, headD: 14, armU: 14, armL: 15, legU: 17, legL: 18, th: 8, blade: 24 },
+  look: { kind: 'rogue', pose: 'scarf', main: '#0f9f77', dark: '#3f3f46', accent: '#f472b6', skin: '#efe6cf', hair: '#8a93a3',
+    alt: { main: '#d97706', dark: '#451a03', accent: '#67e8f9', skin: '#fef3c7', hair: '#a8a29e' } },
+}, Object.assign(common('wpn', 'wpn', 58, 14, 6, 9, { py: 36 }), {
+  // Pique de la droite, revers, puis les deux dagues ensemble.
+  jab: move('jab', 15, [hp(2, 3, thrust('wpn', 0, 14, 46, 13, { py: 38 }), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 6 }),
+  jab2: move('jab2', 17, [hp(2, 3, thrust('wpn', 0, 14, 48, 13, { py: 38 }), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 6 }),
+  jab3: move('jab3', 30, [hp(4, 6, thrust('wpn', 0, 18, 56, 15, { py: 36 }), 4.5, 361, 55, 80)]),
+  ftilt: move('ftilt', 26, [hp(5, 8, arc('wpn', 55, -20, 54, 15, { px: 6, py: 38 }), 7, 361, 35, 88)]),
+  utilt: move('utilt', 24, [hp(4, 10, arc('wpn', 25, 140, 52, 15, { px: 2, py: 44 }), 6, 96, 35, 78)]),
+  dtilt: move('dtilt', 18, [hp(4, 6, thrust('wpn', -4, 16, 56, 12, { py: 12 }), 5, 75, 35, 60)]),
+  // Fente : elle se jette en avant, dagues pointées.
+  dash: move('dash', 34, [hp(5, 12, zone(28, 32, 24), 8, 65, 60, 50)], { vel: { s: 1, e: 13, vx: 11 } }),
+  // Les deux dagues s'abattent l'une après l'autre.
+  fsmash: move('fsmash', 44, [hp(12, 15, arc('wpn', 95, -15, 58, 19, { px: 12, py: 34 }), 14, 361, 35, 100)], { charge: 5, vel: { s: 8, e: 12, vx: 4 } }),
+  usmash: move('usmash', 44, [hp(7, 13, arc('wpn', 15, 160, 58, 19, { px: 2, py: 44 }), 13, 85, 35, 100)], { charge: 4 }),
+  // Bras en croix : une dague devant, l'autre derrière.
   dsmash: move('dsmash', 44, [
-    hp(6, 9, thrust('foot', 0, 18, 62, 18, { py: 12 }), 12, 28, 35, 90, { dir: 'away' }),
-    hp(6, 9, thrust('footB', 180, 18, 62, 18, { py: 12 }), 12, 28, 35, 90, { dir: 'away' })], { charge: 3, pose: 'crouch' }),
+    hp(6, 8, thrust('wpn', 0, 18, 60, 17, { py: 34 }), 12, 28, 35, 90),
+    hp(10, 12, thrust('wpn', 180, 18, 60, 17, { py: 34 }), 12, 28, 35, 90, { dir: 'back', g: 1 })], { charge: 3 }),
+  // Toupie, lames écartées.
   nair: move('nair', 40, [
-    hp(3, 6, thrust('foot', -12, 18, 50, 20), 8, 361, 30, 90, { dir: 'away' }),
-    hp(7, 24, thrust('foot', -12, 50, 50, 17), 5, 361, 20, 60, { dir: 'away' })], { air: true, landLag: 6, ac: [2, 30] }),
-  fair: move('fair', 34, [hp(6, 9, arc('foot', 85, -40, 56, 18), 8, 66, 30, 90)], { air: true, landLag: 9, ac: [3, 26] }),
-  bair: move('bair', 32, [hp(4, 6, thrust('footB', 180, 18, 58, 19), 10.5, 24, 30, 98, { dir: 'back' })], { air: true, landLag: 8, ac: [2, 22] }),
-  uair: move('uair', 30, [hp(4, 8, arc('foot', 20, 160, 56, 18), 7, 96, 25, 90)], { air: true, landLag: 7, ac: [2, 22] }),
+    hp(3, 6, zone(0, 38, 33), 7.5, 361, 30, 90, { dir: 'away' }),
+    hp(7, 24, zone(0, 38, 29), 4.5, 361, 20, 60, { dir: 'away' })], { air: true, landLag: 6, ac: [2, 30] }),
+  fair: move('fair', 34, [hp(6, 9, arc('wpn', 85, -40, 54, 17, { px: 6, py: 42 }), 8, 66, 30, 90)], { air: true, landLag: 9, ac: [3, 26] }),
+  bair: move('bair', 32, [hp(4, 6, thrust('wpn', 180, 16, 58, 18, { py: 40 }), 10.5, 24, 30, 98, { dir: 'back' })], { air: true, landLag: 8, ac: [2, 22] }),
+  uair: move('uair', 30, [hp(4, 8, arc('wpn', 25, 155, 54, 17, { px: 2, py: 48 }), 7, 96, 25, 90)], { air: true, landLag: 7, ac: [2, 22] }),
+  // Vrille : elle pique en tournant sur elle-même, trois entailles puis un coup qui éjecte.
   dair: move('dair', 42, [
-    hp(5, 6, thrust('foot', -86, 18, 56, 17), 2, 270, 22, 4, { hl: 0.5 }),
-    hp(9, 10, thrust('foot', -86, 18, 56, 17), 2, 270, 22, 4, { hl: 0.5, g: 1 }),
-    hp(13, 14, thrust('foot', -86, 18, 56, 17), 2, 270, 22, 4, { hl: 0.5, g: 2 }),
-    hp(19, 21, thrust('foot', -86, 18, 58, 19), 4, 62, 45, 85, { g: 3 })], { air: true, landLag: 12, ac: [3, 34] }),
-  nspecial: move('nspecial', 30, [], { proj: { at: 10, x: 30, y: 44, vx: 14, r: 13, life: 90, dmg: 3, ang: 72, bkb: 26, kbg: 12, kind: 'shard', boom: 12, pierce: true, uniq: true }, pose: 'cast' }),
-  // Voltige : saut périlleux par-dessus l'adversaire, puis talon piqué vers le bas.
-  sspecial: move('sspecial', 46, [hp(17, 30, thrust('foot', -62, 20, 56, 19), 8, 300, 42, 55)], { vel: { s: 5, e: 5, vx: 8, vy: -11.5 }, intang: [4, 12], once: 'side', turn: true, pose: 'flip' }),
-  uspecial: move('uspecial', 40, [hp(8, 18, zone(0, 40, 30), 6, 70, 55, 50)], { aim: { at: 8, speed: 17, dur: 12 }, helpless: true, ledgeFrom: 14, once: 'up', pose: 'ball' }),
-  // Chausse-trape : un piège qui reste au sol 8 s (un seul à la fois) et projette qui marche dessus.
-  dspecial: move('dspecial', 36, [], { proj: { at: 12, x: 24, y: 30, vx: 5.5, vy: -5, grav: 0.6, stick: true, arm: 18, uniq: true, r: 16, life: 480, dmg: 9, ang: 82, bkb: 70, kbg: 46, kind: 'mine' },
-    airVersion: 'dspecialAir', pose: 'crouch' }),
-  dspecialAir: move('dspecialAir', 60, [hp(8, 60, thrust('foot', -52, 50, 54, 20), 8, 60, 55, 60)],
+    hp(5, 6, thrust('wpn', -86, 14, 56, 16, { py: 34 }), 2, 270, 22, 4, { hl: 0.5 }),
+    hp(9, 10, thrust('wpn', -86, 14, 56, 16, { py: 34 }), 2, 270, 22, 4, { hl: 0.5, g: 1 }),
+    hp(13, 14, thrust('wpn', -86, 14, 56, 16, { py: 34 }), 2, 270, 22, 4, { hl: 0.5, g: 2 }),
+    hp(19, 21, thrust('wpn', -86, 14, 58, 18, { py: 34 }), 4, 62, 45, 85, { g: 3 })], { air: true, landLag: 12, ac: [3, 34] }),
+  // Dague boomerang : elle traverse, ralentit, puis revient dans sa main (une seule à la fois).
+  nspecial: move('nspecial', 30, [], { proj: { at: 10, x: 30, y: 46, vx: 14, r: 13, life: 90, dmg: 3, ang: 72, bkb: 26, kbg: 12, kind: 'dagger', boom: 12, pierce: true, uniq: true, held: true } }),
+  // Pas de l'ombre : elle s'évanouit, file tout droit à travers l'adversaire, ressort retournée et poignarde — donc dans le dos de qui s'est fait traverser.
+  sspecial: move('sspecial', 46, [hp(21, 24, thrust('wpn', 0, 14, 62, 17, { py: 38 }), 8, 361, 42, 70)],
+    { vel: [{ s: 7, e: 15, vx: 18, vy: 0, keep: true }, { s: 16, e: 16, vx: 0 }], flip: 16, intang: [5, 17], hidden: [7, 15], fxAt: [[7, 'shade'], [16, 'shade']], once: 'side', turn: true }),
+  uspecial: move('uspecial', 40, [hp(8, 18, zone(0, 40, 30), 6, 70, 55, 50)], { aim: { at: 8, speed: 17, dur: 12 }, helpless: true, ledgeFrom: 14, once: 'up' }),
+  // Piège à mâchoires : posé au sol 8 s (un seul à la fois), il se referme sur qui marche dessus et le retient sur place — le temps de passer dans son dos.
+  dspecial: move('dspecial', 36, [], { proj: { at: 12, x: 24, y: 30, vx: 5.5, vy: -5, grav: 0.6, stick: true, arm: 18, uniq: true, r: 16, life: 480, dmg: 5, ang: 80, bkb: 50, kbg: 30, kind: 'trap', snare: 30 },
+    airVersion: 'dspecialAir' }),
+  // Piqué : en l'air, elle plonge en biais, dagues en avant, et rebondit si elle touche.
+  dspecialAir: move('dspecialAir', 60, [hp(8, 60, thrust('wpn', -52, 38, 58, 18, { py: 34 }), 8, 60, 55, 60)],
     { air: true, vel: { s: 8, e: 60, vx: 13, vy: 16 }, landLag: 14, bounceOnHit: -12, once: 'down' }),
 }));
 
@@ -879,7 +889,7 @@ const PERSO = {
   tonk: { bio: 'Chevalier tout rond, doux et gourmand. Déteste se battre, s\'excuse à chaque coup… et tape très fort.',
     intro: ['Pardon d\'avance.', 'On fait doucement, hein ?'], ko: ['Oh ! Désolé !', 'Ça va, là-bas ?', 'Pardon, pardon.'], ouch: ['Aïe aïe aïe.', 'Mon armure !'], taunt: ['J\'ai un petit creux.'],
     win: 'C\'est fini ? On mange quoi ?', onKo: 'worried', onHit: 'worried', fear: 130 },
-  vif: { bio: 'Ninja pressée et insolente. Ne tient pas en place, finit tes phrases et déteste attendre.',
+  vif: { bio: 'Voleuse d\'outre-tombe, pressée et insolente. Ne tient pas en place, finit tes phrases et déteste attendre.',
     intro: ['Trop lent. Déjà.', 'On y va, on y va !'], ko: ['T\'as cligné ?', 'Raté.', 'Allez, plus vite !'], ouch: ['Même pas mal.', 'Pff.'], taunt: ['Je m\'ennuie.'],
     win: 'C\'était l\'échauffement, non ?', onKo: 'smug', onHit: 'angry', fear: 0 },
   nova: { bio: 'Astronome brillante et tête en l\'air. Hautaine, distraite, elle parle davantage aux étoiles qu\'aux gens.',

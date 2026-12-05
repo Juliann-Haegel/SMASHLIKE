@@ -1051,7 +1051,7 @@ function litEnd(ctx, lit, light) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LIT.cv, 0, 0, S, S, lit.x0, lit.y0, S, S); ctx.restore();
 }
 
-const BUILD = { squel: [0.7, 0.52], necro: [0.66, 0.5], imp: [0.62, 0.5], puglin: [0.9, 0.62], pantin: [0.66, 0.5], gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
+const BUILD = { squel: [0.7, 0.52], necro: [0.66, 0.5], rogue: [0.64, 0.5], imp: [0.62, 0.5], puglin: [0.9, 0.62], pantin: [0.66, 0.5], gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
 // Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
 function moodOf(g, f) {
@@ -1235,7 +1235,8 @@ function drawFighter(ctx, f, g, opts) {
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(f.x - r * 0.3, f.y - h * 0.5 - r * 0.3, r * 0.3, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
   }
-  if (S === 'stun') {
+  if (S === 'stun' && f.snare) { ctx.save(); ctx.translate(f.x, f.y + 1); trapJaws(ctx, 0.12 + 0.05 * Math.sin(fr * 0.5), '#f472b6', 0); ctx.restore(); }   // pris au piège : les mâchoires serrent la cheville
+  else if (S === 'stun') {
     ctx.fillStyle = '#ffe066';
     for (let i = 0; i < 3; i++) { const a = fr * 0.12 + i * TAU / 3; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * w * 0.7, f.y - h * 1.12 + Math.sin(a) * 6, 5, 0, TAU); ctx.fill(); }
   }

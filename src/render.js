@@ -154,6 +154,18 @@ function consumeEvents(g, snd) {
         if ((e.a || 0) >= 3) addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#86efac', size: 36 });
         snd && snd.play('leech'); break;
       }
+      case 'backstab': {                                // coup dans le dos : entaille violette en croix
+        addPart({ kind: 'slash', x: e.x, y: e.y, rot: 0.7, life: 12, max: 12, col: '#e879f9', size: 110 }); addPart({ kind: 'slash', x: e.x, y: e.y, rot: -0.7, life: 12, max: 12, col: '#ffffff', size: 90 });
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#e879f9', size: 54 });
+        for (let i = 0; i < 8; i++) { const a = rnd(-0.9, 0.9) + ((e.b || 1) > 0 ? 0 : Math.PI), sp = rnd(3, 8); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: rnd(8, 16), max: 16, col: i % 2 ? '#f5d0fe' : '#e879f9', size: rnd(2, 4.5) }); }
+        View.shake = Math.max(View.shake, 5); snd && snd.play('backstab'); break;
+      }
+      case 'shade':                                     // pas de l'ombre : bouffée de fumée sombre
+        for (let i = 0; i < 10; i++) addPart({ kind: 'smoke', x: e.x + rnd(-16, 16), y: e.y + rnd(-30, 30), vx: rnd(-1.2, 1.2) - (e.a || 0) * 0.8, vy: rnd(-1.2, 0.2), life: rnd(14, 22), max: 22, col: i % 3 ? '#3b3152' : '#7c6aa6', size: rnd(8, 15) });
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#a78bfa', size: 40 }); snd && snd.play('shade'); break;
+      case 'snap': case 'snare':                        // piège à mâchoires : il claque
+        for (let i = 0; i < 8; i++) { const a = rnd(-Math.PI, 0), sp = rnd(2, 6); addPart({ kind: 'spark', x: e.x, y: e.y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#cbd5e1', size: rnd(2, 4) }); }
+        addPart({ kind: 'ring', x: e.x, y: e.y - 6, life: 10, max: 10, col: '#e2e8f0', size: 30 }); View.shake = Math.max(View.shake, 4); snd && snd.play('snap'); break;
       case 'fizz':
         for (let i = 0; i < 6; i++) addPart({ kind: 'smoke', x: e.x + rnd(-10, 10), y: e.y + rnd(-8, 8), vx: rnd(-0.8, 0.8), vy: rnd(-1.4, -0.4), life: 16, max: 16, col: '#c4b5fd', size: rnd(5, 9) });
         snd && snd.play('dash'); break;
@@ -590,6 +602,18 @@ function drawProj(ctx, p, g) {
     [[1, 0.1], [0.6, 0.8], [-0.2, 1], [-0.95, 0.45], [-0.85, -0.5], [-0.1, -1], [0.75, -0.7]].forEach((q, i) => (i ? ctx.lineTo(q[0] * r, q[1] * r) : ctx.moveTo(q[0] * r, q[1] * r))); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(-0.1 * r, -1 * r); ctx.lineTo(0.75 * r, -0.7 * r); ctx.lineTo(0.2 * r, -0.2 * r); ctx.lineTo(-0.5 * r, -0.4 * r); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-0.5 * r, 0.1 * r); ctx.lineTo(0, 0.3 * r); ctx.lineTo(0.3 * r, 0.05 * r); ctx.stroke();
+  } else if (p.kind === 'dagger') {             // dague boomerang : elle tournoie, un sillage clair derrière elle
+    ctx.rotate(p.t * 0.75); const r = p.r;
+    ctx.globalAlpha = 0.28; ctx.strokeStyle = L.accent; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, r * 1.25, -2.4, -0.3); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0.75, 2.85); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#dbe2ea'; ctx.beginPath(); ctx.moveTo(r * 1.7, 0); ctx.lineTo(r * 0.5, r * 0.42); ctx.lineTo(-r * 0.15, r * 0.3); ctx.lineTo(-r * 0.15, -r * 0.3); ctx.lineTo(r * 0.5, -r * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(r * 1.5, 0); ctx.lineTo(r * 0.5, -r * 0.26); ctx.lineTo(0, -r * 0.16); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8a8f98'; ctx.fillRect(-r * 0.3, -r * 0.62, r * 0.2, r * 1.24); ctx.strokeRect(-r * 0.3, -r * 0.62, r * 0.2, r * 1.24);
+    ctx.fillStyle = L.main; ctx.fillRect(-r * 1.15, -r * 0.2, r * 0.85, r * 0.4); ctx.strokeRect(-r * 1.15, -r * 0.2, r * 0.85, r * 0.4);
+  } else if (p.kind === 'trap') {               // piège à mâchoires : ouvert et armé, il brille par à-coups
+    const armed = p.t >= p.arm, last = p.life < 90 && p.life % 12 < 6, gl = armed ? 0.5 + 0.5 * Math.sin(p.t * 0.2) : 0;
+    if (!p.stuck) ctx.rotate(p.t * 0.45);
+    trapJaws(ctx, p.stuck ? (armed ? 1 : clamp(p.t / p.arm, 0.2, 1)) : 0.25, last ? '#ffffff' : L.accent, gl);
   } else if (p.kind === 'shard') {
     ctx.rotate(p.t * 0.6); ctx.fillStyle = L.accent; ctx.beginPath(); ctx.moveTo(p.r * 1.3, 0); ctx.lineTo(0, p.r * 0.5); ctx.lineTo(-p.r * 1.3, 0); ctx.lineTo(0, -p.r * 0.5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.3, 0, TAU); ctx.fill();
@@ -757,6 +781,21 @@ function drawAmbient(ctx, g) {
     }
   }
   ctx.restore();
+}
+
+// Piège à mâchoires, posé au point (0, 0) : open = 1 grand ouvert, 0 refermé.
+function trapJaws(ctx, open, col, glow) {
+  const w = 20, a = lerp(1.25, 0.2, open);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (glow) { ctx.globalAlpha = 0.22 * glow; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -2, w + 9, 7, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.fillStyle = '#2b303b'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -2, w * 0.55, 3.2, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  for (const sd of [-1, 1]) {
+    ctx.save(); ctx.scale(sd, 1); ctx.translate(0, -2); ctx.rotate(-a);
+    ctx.fillStyle = '#aab2bf'; ctx.beginPath(); ctx.moveTo(0, 1.6); ctx.lineTo(w, 1.6);
+    for (let i = 4; i >= 0; i--) { const x = i * w / 4.5 + 1; ctx.lineTo(x + w / 9, -1.6); ctx.lineTo(x, -7.5); ctx.lineTo(x - w / 9, -1.6); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -2.5, 2.6, 0, TAU); ctx.fill();
 }
 
 // Ombre portée sur la surface située sous chaque combattant : elle rétrécit avec la hauteur.

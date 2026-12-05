@@ -18,8 +18,10 @@ class AI {
       if (adx > 60 && adx < 230 && ady < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.05)) return sp(dir, 0, 50);   // étau
       if (adx > 190 && adx < 470 && dy > -90 && dy < 60 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50, 22 + Math.round(clamp((adx - 225) / 250, 0, 1) * 45));                           // rocher en cloche
     } else if (id === 'vif') {
-      if (adx > 230 && !own('mine') && rnd() < p * 0.07) return sp(0, 1, 30);                                                         // piège posé à distance
-      if (adx > 110 && adx < 300 && ady < 60 && !own('shard') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                      // éclat boomerang
+      const front = (f.x - o.x) * o.facing > 0;                                                                                       // l'adversaire la regarde
+      if (f.grounded && o.grounded && adx > 95 && adx < 150 && ady < 30 && front && (o.snare ? rnd() < p * 0.8 : o.state !== 'shield' && rnd() < p * 0.09)) return sp(dir, 0, 46);   // pas de l'ombre : ressort dans son dos
+      if (f.grounded && adx > 230 && !own('trap') && rnd() < p * 0.07) return sp(0, 1, 30);                                           // piège posé à distance
+      if (adx > 110 && adx < 300 && ady < 60 && !own('dagger') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                     // dague boomerang
     } else if (id === 'nova') {
       if (adx > 80 && adx < 200 && ady < 80 && !oOff && rnd() < p * 0.1) return sp(dir * 0.3, 1, 50);                                 // puits
     } else if (id === 'braise') {

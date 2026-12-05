@@ -1,6 +1,6 @@
 // ============================================================
 //  Combattants joués par des animations de bibliothèque (voir clipSkin dans gorilla.js) :
-//   - Osgar et Morvane, squelettes « KayKit Skeletons » (Kay Lousberg, CC0), sur le squelette et les animations de Rotin ;
+//   - Osgar, Morvane et Vif, squelettes « KayKit Skeletons » (Kay Lousberg, CC0), sur le squelette et les animations de Rotin ;
 //   - Zig le diablotin et Groïk le puglin, « Bestiary - Dungeon Monsters » (Quaternius), animés par « Universal Animation Library 2 » (Quaternius, CC0).
 // ============================================================
 const KK = { hips: 'hips', hand: 'hand.r', legs: { clip: 'Jump_Idle', f: 8 }, legRe: /leg|foot|toes/, armRe: /arm|wrist|hand/ };
@@ -9,7 +9,8 @@ const SQU = Object.assign({ model: 'squel', look: [1, 1, 1], shade: 0.55, ol: 0.
 const NEC = Object.assign({ model: 'necro', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
 const IMP = Object.assign({ model: 'imp', k: 1.08, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const PUG = Object.assign({ model: 'puglin', k: 1.08, look: [1.35, 1.35, 1.3], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
-const CLIPCHAR = { squel: SQU, necro: NEC, imp: IMP, puglin: PUG };
+const ROG = Object.assign({ model: 'rogue', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
+const CLIPCHAR = { squel: SQU, necro: NEC, rogue: ROG, imp: IMP, puglin: PUG };
 for (const k in CLIPCHAR) { const O = CLIPCHAR[k]; SKIN3D[k] = function (c) { const m = g3model(O.model); if (!m) return false; clipSkin(c, m, O); }; SKIN[k] = SKIN.robot; }
 
 // ---------- Animations de chaque état du jeu ----------
@@ -23,6 +24,8 @@ const KKS = {
   throwf: ['Melee_1H_Attack_Slice_Horizontal', 12, 22], throwb: ['Melee_2H_Attack_Spin', 21, 32], throwu: ['Melee_Dualwield_Attack_Slice', 5, 15], throwd: ['Melee_1H_Attack_Chop', 8, 18],
 };
 SQU.S = KKS; NEC.S = KKS;
+// Vif : en garde, dagues levées ; elle court penchée, les bras repliés.
+ROG.S = Object.assign({}, KKS, { idle: ['Melee_Unarmed_Idle', 0.35], run: ['Running_B', 150, 24, -0.14], hold: ['Melee_1H_Attack_Stab', 13], taunt: ['Cheering', 0, 40] });
 const QTS = {
   idle: ['Idle_No_Loop', 0.3], crouch: ['Farm_Harvest', 30, 0], walk: ['Zombie_Walk_Fwd_Loop', 100, 40], run: ['Zombie_Walk_Fwd_Loop', 150, 40, -0.22], brake: ['Slide_Exit', 9],
   squat: ['NinjaJump_Start', 1], land: ['NinjaJump_Land', 5, 22], rise: ['NinjaJump_Start', 5, 12], fall: ['NinjaJump_Idle_Loop', 0.5], ball: ['NinjaJump_Idle_Loop', 0],
@@ -165,6 +168,44 @@ NEC.custom = {
   // lévitation : assis en tailleur, il monte en se balançant
   uspecial: (f, m, X) => ({ A: X.an('Sit_Floor_Idle', X.fr * 0.4, { loop: true, pitch: Math.sin(X.mt * 0.12) * 0.1, py: X.h * 0.3, blend: 6, oy: X.mt < 8 ? 0 : -6 }), key: 'levit' }),
 };
+ROG.k = 1.0;
+ROG.moves = {
+  jab: { clip: 'Melee_1H_Attack_Stab', blend: 2, out: 5, k: [[0, 9], [2, 12.5], [3.9, 14.5], [15, 22]] },
+  jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 2, out: 6, k: [[0, 5], [2, 7.5], [4, 10], [17, 18]] },
+  jab3: { clip: 'Melee_Dualwield_Attack_Stab', blend: 3, out: 8, lunge: [[0, 0], [4, 8], [7, 10], [30, 0]], k: [[0, 6], [4, 11], [6.9, 14], [16, 20], [30, 40]] },
+  ftilt: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 5], [5, 10.5], [8.5, 13], [16, 17], [26, 22]] },
+  utilt: { clip: 'Melee_Dualwield_Attack_Slice', blend: 3, out: 8, k: [[0, 3], [4, 6.5], [10, 14], [16, 15.5], [24, 4]] },
+  dtilt: { clip: 'PickUp', blend: 3, out: 6, k: [[0, 5], [4, 12], [6.5, 16], [12, 22], [18, 32]] },
+  dash: { clip: 'Melee_2H_Attack_Stab', blend: 3, out: 8, pitch: -0.22, k: [[0, 6], [5, 13], [12, 16], [22, 24], [34, 44]] },
+  fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 12, out: 10, lunge: [[0, 0], [9, -3], [12, 8], [15.5, 12], [44, 0]], k: [[0, 2], [9, 10], [12, 13], [15.5, 17.5], [26, 28], [44, 38]] },
+  usmash: { clip: 'Melee_Dualwield_Attack_Slice', s0: 7, out: 12, rise: [[0, 0], [13, 3], [19, -16], [32, 0], [50, 0]], k: [[0, 1], [7, 5.5], [13, 15], [24, 16], [44, 5]] },
+  dsmash: { clip: 'Melee_Dualwield_Attack_Slice', s0: 6, out: 10, k: [[0, 14], [6, 18.5], [8.5, 22], [10, 24], [12.5, 27], [24, 31], [44, 36]] },
+  nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [3, 1], [24, 23], [40, 27]] },
+  fair: { clip: 'Melee_1H_Attack_Chop', legs: 1, out: 8, k: [[0, 2], [6, 6], [9.5, 13.5], [16, 16], [34, 24]] },
+  bair: { clip: 'Melee_1H_Attack_Slice_Horizontal', legs: 1, out: 10, yawk: [[0, 0], [3.5, 2.7], [9, 2.7], [24, 0], [32, 0]], k: [[0, 4], [4, 7], [6.5, 10], [14, 16], [32, 30]] },
+  uair: { clip: 'Melee_Dualwield_Attack_Slice', legs: 1, out: 8, k: [[0, 3], [4, 6], [8.5, 14.5], [16, 16], [30, 6]] },
+  dair: { clip: 'Melee_Dualwield_Attack_Slice', legs: 1, out: 10, pitch: -Math.PI, spin: [4, 24, 3], k: [[0, 5], [5, 11], [21, 13], [30, 14], [42, 8]] },   // tête en bas, dagues tendues vers le sol, elle tourne sur elle-même
+  nspecial: { clip: 'Throw', out: 6, k: [[0, 10], [6, 17], [10, 24], [16, 30], [30, 41]] },
+  dspecial: { clip: 'PickUp', blend: 3, out: 8, k: [[0, 3], [8, 12], [12, 16], [22, 24], [36, 36]] },
+  dspecialAir: { clip: 'Melee_2H_Attack_Stab', legs: 1, ramp: 3, pitch: -0.75, k: [[0, 5], [8, 14], [60, 16]] },
+  grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [6, 16], [9, 18], [34, 34]] },
+  dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [9, 16], [13, 18], [42, 34]] },
+  ledgeAtk: { clip: 'Melee_1H_Attack_Slice_Horizontal', k: [[0, 3], [22, 6.5], [26, 10], [54, 30]] },
+  getupAtk: { clip: 'Melee_2H_Attack_Spin', k: [[0, 14], [18, 21.5], [23, 30], [46, 34]] },
+};
+ROG.custom = {
+  // pas de l'ombre : elle se ramasse et disparaît ; ressortie retournée, elle poignarde
+  sspecial: (f, m, X) => { const t = X.mt;
+    if (t < 16) return { A: X.an('Dodge_Forward', lerp(0, 8, t / 16), { blend: 3, pitch: -0.3 * clamp(t / 6, 0, 1) }), key: 'shadeIn' };
+    return { A: X.an('Melee_1H_Attack_Stab', gorTime({ k: [[0, 8], [16, 8], [21, 12.5], [24.5, 14.5], [36, 22], [46, 24]] }, m, t), { blend: 2, legs: X.air ? 1 : 0 }), snap: true, key: 'shadeOut' }; },
+  // vrille : détente, deux tours groupée, puis elle se déplie
+  uspecial: (f, m, X) => { const t = X.mt;
+    if (t < 8) return { A: X.an('Jump_Start', lerp(0, 10, t / 8), { blend: 3 }) };
+    if (t < 22) return { A: X.an('Jump_Land', 6, { hy: 0.42, pitch: -TAU * 2 * (t - 8) / 14 * (f.aimX * f.facing < -0.3 ? -1 : 1), py: X.h * 0.42, blend: 3 }), key: 'vrille' };
+    return { A: X.fall(), key: 'vrilleOut' }; },
+};
+// la dague lancée n'est plus dans sa main tant qu'elle vole
+ROG.tweak = (f, A) => { if (f.heldP && f.heldP.life > 0 && !(f.state === 'attack' && f.move && f.move.name === 'nspecial' && f.mt < 10)) A.hide = (A.hide || []).concat(['handslot.r']); };
 IMP.moves = {
   jab: { clip: 'Sword_Regular_A', blend: 2, out: 5, k: [[0, 3], [3, 6.3], [5, 8], [16, 13]] },
   jab2: { clip: 'Sword_Regular_B', blend: 2, out: 5, k: [[0, 2], [4, 6.4], [6, 8], [18, 12]] },
@@ -252,8 +293,8 @@ function clipTex(m, key, paint) {
 }
 // Squelettes : la texture est une palette de 8 × 4 pastilles en dégradé ; on repeint celles du tissu, des os et du métal.
 const KKPAL = { main: [[2, 2, 1.15, 0.5]], dark: [[1, 2, 1.3, 0.6]], skin: [[1, 1, 1.3, 0.62]], hair: [[3, 0, 1.25, 0.45], [3, 1, 1.25, 0.45]] };
-function kkTex(c, m) {
-  const L = c.L; if (!clipAlt(L)) return m.tex;
+function kkTex(c, m, always) {
+  const L = c.L; if (!always && !clipAlt(L)) return m.tex;
   return clipTex(m, L.main + L.dark + L.skin + L.hair, (x, S) => {
     const u = S / 8, v = S / 4, rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
     for (const k in KKPAL) for (const [cx, cy, top, bot] of KKPAL[k]) {
@@ -263,6 +304,7 @@ function kkTex(c, m) {
   });
 }
 SQU.after = NEC.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m); };
+ROG.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m, true); };   // Vif : capuche toujours repeinte à sa couleur
 // Diablotin et puglin : deux textures de rechange livrées avec le modèle, la dernière tenue est une version cendrée de l'originale.
 function qtTex(c, m, O) {
   const n = clipAlt(c.L); if (!n) return m.tex;
