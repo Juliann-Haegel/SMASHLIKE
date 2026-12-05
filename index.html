@@ -5370,52 +5370,75 @@ SKIN3D.ember = function (c) {
   arm(aF, shF, zs, true);
 };
 
-// ---------- BAKO : singe aux bras immenses, grandes oreilles, frimousse claire, queue en spirale, collier de perles ----------
+// ---------- BAKO : bête velue et voûtée — pelage sombre hirsute, plastron clair, longs bras, griffes, crocs ----------
 SKIN3D.ape = function (c) {
-  const { L, P, th, w, T, hr, hip, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW } = c, { ax, px, zs, zh, tp3 } = g3body(c);
-  const hf = g3headFrame(c, 0.62), at = hf.at, ex = P.face, fur = { pat: ['fur', 0.12, 16] }, furS = { pat: ['spots', 0.1, 7] };
-  // queue qui s'enroule
-  { let x = hip.x - 5, y = hip.y + 2, a = 2.5 + D.x * 0.25, p = [x, y, -1.5]; const n = 9;
-    for (let i = 0; i < n; i++) { const q = i / n; a -= 0.1 + q * q * 1.25 + Math.sin(fr * 0.07 + i * 0.5) * 0.04; x += Math.cos(a) * th * 0.95; y += Math.sin(a) * th * 0.95; const p1 = [x, y, -1.5 + i * 0.3]; g3limb(p, p1, th * 0.33, th * 0.31, shade(L.main, -0.1), fur); p = p1; } }
-  // bras immenses, grandes mains claires
+  const { L, P, th, w, T, hr, sh, shF, shB, hipF, hipB, aF, aB, lF, lB, D, fr, shW } = c, { ax, px, tp3 } = g3body(c);
+  const ex = P.face, zs = w * 0.36, zh = w * 0.2;
+  const fur = g3mixc(L.main, '#2b190d', 0.86), furD = shade(fur, -0.22), furL = shade(fur, 0.14), pale = g3mixc(L.skin, '#b3a590', 0.6), hide = g3mixc(pale, fur, 0.45), claw = '#d9c9a3';
+  const fp = { pat: ['fur', 0.2, 16] }, sway = [D.x * 0.3, (D.y + 1) * 0.3, 0];
+  // touffe : une pointe de poil qui pend (ou suit l'élan)
+  const tuft = (p, dir, len, r, col) => g3tube(p, vadd(p, vnorm(vadd(vadd(dir, [0, -0.9, 0]), sway)), len), r, 0.15, col, { ol: 0.7, pat: ['fur', 0.2, 12] });
+  // bras : longs, épais, avant-bras hirsute, main pâle à trois griffes
   const arm = (A, S0, z, front) => {
-    const k = front ? 0 : -0.14, s0 = v3(S0, z), el = v3(A.j, z * 1.1), hd = v3(A.e, z * 0.95), u = vnorm(vsub(hd, el)), n = [-u[1], u[0], 0], col = shade(L.main, k);
-    g3ball(vadd(s0, [-1, -1, 0]), th * 0.86, shade(L.main, k + 0.03), fur);
-    g3limb(s0, el, th * 0.5, th * 0.56, col, fur); g3limb(el, hd, th * 0.56, th * 0.64, col, fur);
-    g3tube(vmix(el, hd, 0.62), vmix(el, hd, 0.84), th * 0.72, th * 0.74, shade(L.accent, k), { pat: ['bands', 0.2, 3] });
-    g3ball(hd, th * 1.02, shade(L.skin, k - 0.04));
-    for (const o of [-0.6, 0, 0.6]) g3ell(vadd(vadd(hd, u, th * 0.85), n, th * o), vmul(u, th * 0.5), vmul(n, th * 0.27), [0, 0, th * 0.5], shade(L.skin, k - 0.1), { ol: 0.9 });
-    g3ball(vadd(vadd(hd, n, -th * 0.2), [0, 0, (front ? 1 : -1) * th * 1.02]), th * 0.38, shade(L.skin, k - 0.14), { ol: 0 });
+    const k = front ? 0 : -0.16, s0 = v3(S0, z), el = v3(A.j, z * 1.08), hd = v3(A.e, z * 0.95), u = vnorm(vsub(hd, el)), v = vnorm(vsub(el, s0)), zo = front ? 1 : -1;
+    let n = [u[1], -u[0], 0]; if (n[1] > 0) n = vmul(n, -1); let nv = [v[1], -v[0], 0]; if (nv[0] > 0) nv = vmul(nv, -1);
+    const col = shade(fur, k), cd = shade(furD, k);
+    for (const q of [0.35, 0.7]) tuft(vadd(vmix(s0, el, q), nv, th * 0.35), vadd(nv, v, 0.4), th * 1.0, th * 0.4, cd);
+    for (const q of [0.0, 0.25, 0.5, 0.74]) tuft(vadd(vmix(el, hd, q), n, th * 0.32), vadd(n, u, 0.5), th * (1.25 - q * 0.4), th * 0.4, cd);
+    g3ball(vadd(s0, [-1, 1, 0]), th * 0.98, shade(furL, k - 0.06), Object.assign({ ol: 1 }, fp));
+    g3limb(s0, el, th * 0.8, th * 0.72, col, fp); g3limb(el, hd, th * 0.74, th * 0.6, col, fp);
+    const g = vadd(hd, u, th * 0.34);
+    g3ell(g, vmul(u, th * 0.8), vmul(n, th * 0.66), [0, 0, th * 0.74], shade(pale, k - 0.06));
+    for (const zz of [-0.62, 0, 0.62]) {
+      const f0 = vadd(vadd(g, u, th * 0.45), [0, 0, zz * th * 0.7]), f1 = vadd(vadd(f0, u, th * 0.72), n, th * 0.3), f2 = vadd(vadd(f1, u, th * 0.42), n, th * 0.6);
+      g3limb(f0, f1, th * 0.3, th * 0.26, shade(pale, k - 0.1), { ol: 1 }); g3tube(f1, f2, th * 0.24, 0.05, shade(claw, k), { ol: 1 });
+    }
+    { const t0 = vadd(vadd(g, n, th * 0.35), [0, 0, zo * th * 0.6]); g3tube(t0, vadd(vadd(t0, u, th * 0.55), n, th * 0.8), th * 0.24, 0.05, shade(claw, k), { ol: 1 }); }
   };
-  arm(aB, shB, -zs * 1.15, false);
-  // jambes courtes, grands pieds
-  for (const [G, H0, z, front] of [[lB, hipB, -zh * 1.3, false], [lF, hipF, zh * 1.3, true]]) {
-    const k = front ? 0 : -0.14, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(L.main, k - 0.05);
-    g3limb(h3, kn, th * 0.52, th * 0.44, col, fur); g3limb(kn, ft, th * 0.44, th * 0.4, col, fur);
-    g3shoe(c, G, z, front, th * 0.88, shade(L.skin, k - 0.04), shade(L.skin, k - 0.3), 1.4);
+  arm(aB, shB, -zs, false);
+  // jambes : cuisses massives, jarrets hirsutes, pieds pâles griffus
+  for (const [G, H0, z, front] of [[lB, hipB, -zh, false], [lF, hipF, zh, true]]) {
+    const k = front ? 0 : -0.16, h3 = v3(H0, z * 0.8), kn = v3(G.j, z), ft = v3(G.e, z * 1.05), col = shade(fur, k - 0.04), flat = front ? c.flatF : c.flatB;
+    const sd = vnorm(vsub(ft, kn)), fw = flat ? [1, 0, 0] : vnorm([-sd[1], sd[0], 0]), fu = flat ? [0, 1, 0] : vmul(sd, -1), R = th * 1.0;
+    for (const q of [0.1, 0.4, 0.68]) tuft(vadd(vmix(kn, ft, q), fw, -th * 0.34), vmul(fw, -0.6), th * 0.95, th * 0.38, shade(furD, k));
+    for (const q of [0.4, 0.75]) tuft(vadd(vmix(h3, kn, q), [-th * 0.5, 0, 0]), [-0.6, 0, 0], th * 0.95, th * 0.4, shade(furD, k));
+    g3limb(h3, kn, th * 0.98, th * 0.74, col, fp); g3limb(kn, ft, th * 0.72, th * 0.58, col, fp);
+    const fc = vadd(vadd(ft, fw, R * 0.42), fu, -R * 0.02);
+    g3ell(fc, vmul(fw, R * 0.98), vmul(fu, R * 0.46), [0, 0, R * 0.7], shade(pale, k - 0.06));
+    for (const zz of [-0.52, 0, 0.52]) { const b0 = vadd(vadd(vadd(fc, fw, R * 0.7), fu, -R * 0.08), [0, 0, zz * R]); g3tube(b0, vadd(vadd(b0, fw, R * 0.6), fu, -R * 0.3), R * 0.24, 0.05, shade(claw, k), { ol: 1 }); }
   }
-  // corps rond, ventre clair, poils du dos, collier et croc en pendentif
-  const bc = tp3(0, 0.5, 0), RX = w * 0.5, RY = T * 0.68, RZ = w * 0.42;
-  const onB = (u, v, out) => { const q = 1 - (u / RX) * (u / RX) - ((v - 0.5) * T / RY) * ((v - 0.5) * T / RY); return tp3(u, v, Math.sqrt(Math.max(0, q)) * RZ + (out || 0)); };
-  for (const q of [0.56, 0.4, 0.24]) { const p = tp3(-RX * 0.9, q, 0); g3tube(p, vadd(vadd(p, px, -6.5), ax, -3), 3, 0.2, shade(L.main, -0.14), { ol: 0.9 }); }
-  g3ell(bc, vmul(px, RX), vmul(ax, RY), [0, 0, RZ], L.main, furS);
-  g3ell(vadd(vadd(vadd(bc, px, w * 0.13), ax, -T * 0.06), [0, 0, w * 0.1]), vmul(px, w * 0.39), vmul(ax, T * 0.47), [0, 0, w * 0.35], L.skin, { ol: 0 });
-  g3ball(onB(shW * 0.26, 0.3, w * 0.035), 1.4, shade(L.skin, -0.35), { ol: 0 });
-  for (const [u, v] of [[-0.3, 0.92], [-0.1, 0.84], [0.1, 0.78], [0.28, 0.78], [0.44, 0.84], [0.56, 0.93]]) g3ball(onB(shW * u * 0.8, v, 1.6), 3.1, L.accent, { spec: 0.8, ol: 1 });
-  { const p = onB(shW * 0.16, 0.7, 2.6); g3tube(vadd(p, [0, 3, 0]), vadd(p, [0, -7, 0.5]), 3.3, 0.2, '#fff7ed', { ol: 1 }); }
-  // tête : oreilles, houppette, frimousse et museau clairs
-  g3ball(hf.H, hr, L.main, furS);
-  for (const s of [1, -1]) { g3ell(at(-0.2, 0.14, s * 0.98), vmul(hf.F, hr * 0.42), vmul(hf.U, hr * 0.5), vmul(hf.S, hr * 0.2), shade(L.skin, -0.14)); g3ell(at(-0.2, 0.14, s * 1.1), vmul(hf.F, hr * 0.24), vmul(hf.U, hr * 0.3), vmul(hf.S, hr * 0.12), shade(L.skin, -0.38), { ol: 0 }); }
-  for (const [f, q] of [[-0.42, 1.0], [-0.05, 1.25], [0.32, 1.0]]) g3tube(at(f * 0.85, 0.78, 0), at(f * 1.3, 0.92 + 0.36 * q, 0), hr * 0.26, 0, shade(L.main, -0.14), fur);
-  g3ell(at(0.46, 0.14, 0), vmul(hf.F, hr * 0.56), vmul(hf.U, hr * 0.44), vmul(hf.S, hr * 0.8), L.skin, { ol: 0 });
-  const MZ = [0.62, -0.42, 0.62, 0.42, 0.66], mz = (u, s, out) => at(MZ[0] + MZ[2] * Math.sqrt(Math.max(0, 1 - ((u - MZ[1]) / MZ[3]) * ((u - MZ[1]) / MZ[3]) - (s / MZ[4]) * (s / MZ[4]))) + (out || 0.03), u, s);
-  g3ell(at(MZ[0], MZ[1], 0), vmul(hf.F, hr * MZ[2]), vmul(hf.U, hr * MZ[3]), vmul(hf.S, hr * MZ[4]), L.skin, { ol: 0.9 });
-  for (const s of [-0.12, 0.12]) g3ball(mz(-0.24, s, 0.01), hr * 0.05, INK, { ol: 0, emis: 1 });
-  if (ex === 'shout' || ex === 'hurt') { g3ell(mz(-0.58, 0.05, 0), vmul(hf.S, hr * 0.26), vmul(hf.U, hr * 0.2), vmul(hf.F, hr * 0.06), '#5b1620', { ol: 0.8, emis: 1 }); for (const s of [-0.08, 0.16]) g3tube(mz(-0.46, s, 0.05), mz(-0.6, s, 0.05), hr * 0.06, 0.1, '#ffffff', { ol: 0, emis: 1 }); }
-  else { const up = ex === 'atk' || ex === 'focus' || ex === 'angry' ? 0.04 : -0.06, pts = [mz(-0.5, -0.4), mz(-0.56 + up, -0.14), mz(-0.6 + up, 0.12), mz(-0.5, 0.42)]; for (let i = 0; i < 3; i++) g3limb(pts[i], pts[i + 1], hr * 0.05, hr * 0.05, INK, { ol: 0, emis: 1 }); }
-  { const h2 = Object.assign({}, hf, { at: (f, u, s) => at(f * 1.06, u + 0.12, s) }); g3face(h2, ex, { noMouth: true, noBrow: !(ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry'), brow: L.dark, skin: L.skin, iris: '#5b3413', r: 0.27 }); }
-  g3blush(at, hr * 1.06, 0.7);
-  arm(aF, shF, zs * 1.15, true);
+  // tronc : bassin, grand poitrail, bosse des épaules, plastron clair, poils du dos et des hanches
+  const bc = tp3(0, 0.52, 0), RX = w * 0.47, RY = T * 0.7, RZ = w * 0.42;
+  for (const [v0, zz] of [[1.0, 0.5], [0.84, -0.4], [0.66, 0.45], [0.48, -0.35], [0.3, 0.4], [0.14, -0.3]]) tuft(tp3(-RX * (0.8 + 0.12 * Math.sin(v0 * 3)), v0, zz * RZ), vmul(px, -0.7), w * 0.2, w * 0.09, furD);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.4, cs = Math.cos(a), sn = Math.sin(a), r = w * 0.33, p = tp3(cs * r, 0.12, sn * r * 0.9); tuft(p, vadd(vmul(px, cs * 0.4), [0, 0, sn * 0.4]), T * 0.34, w * 0.11, i % 2 ? furD : shade(fur, -0.08)); }
+  g3ell(tp3(0, 0.02, 0), vmul(px, w * 0.36), vmul(ax, T * 0.36), [0, 0, w * 0.33], shade(fur, -0.1), fp);
+  g3ell(bc, vmul(px, RX), vmul(ax, RY), [0, 0, RZ], fur, fp);
+  g3ell(tp3(-w * 0.1, 1.0, 0), vmul(px, w * 0.4), vmul(ax, T * 0.3), [0, 0, w * 0.4], furL, fp);
+  g3ell(vadd(vadd(vadd(bc, px, w * 0.15), ax, T * 0.02), [0, 0, w * 0.08]), vmul(px, w * 0.36), vmul(ax, T * 0.52), [0, 0, w * 0.34], pale, { ol: 0, pat: ['spots', 0.1, 6] });
+  for (const [u0, v0] of [[0.02, 0.98], [0.2, 1.02], [-0.06, 0.8]]) { const q = 1 - (u0 * w / RX) * (u0 * w / RX) - ((v0 - 0.52) * T / RY) * ((v0 - 0.52) * T / RY); tuft(tp3(u0 * w, v0, Math.sqrt(Math.max(0.05, q)) * RZ * 0.96), vmul(px, 0.2), w * 0.2, w * 0.09, furD); }
+  // tête : petite, enfoncée dans les épaules ; masque de peau, arcade lourde, yeux enfoncés, mufle, crocs
+  const h0 = g3headFrame(c, 0.56), K = 0.84, R = hr * K, at = (f, u, s) => h0.at(f * K + 0.06, u * K - 0.16, s * K), F = h0.F, U = h0.U, S = h0.S, H = at(0, 0, 0);
+  const lock = (p0, p1, wd, col) => g3leaf(p0, p1, R * wd, R * 0.2, col, null, vnorm(vsub(vmix(p0, p1, 0.5), H)), { pat: ['fur', 0.2, 12] });
+  g3ball(H, R, fur, fp);
+  for (const [f, s, col] of [[0.2, 1.0, 0], [-0.4, 0.98, 1], [-0.95, 0.45, 0], [-1.02, -0.2, 1], [-0.4, -0.98, 0], [0.2, -1.0, 1]]) lock(at(f * 0.3 - 0.1, 0.92, s * 0.4), at(f, -0.95, s), 0.4, col ? furD : shade(fur, -0.06));
+  g3ell(at(0.44, -0.08, 0), vmul(F, R * 0.6), vmul(U, R * 0.62), vmul(S, R * 0.7), hide, { ol: 0 });
+  const closed = ex === 'blink' || ex === 'ko' || ex === 'hurt', rage = ex === 'atk' || ex === 'shout' || ex === 'focus' || ex === 'angry', open = ex === 'shout' || ex === 'hurt' ? 1 : ex === 'atk' ? 0.5 : 0;
+  g3ell(at(0.66, 0.34 - (rage ? 0.05 : 0), 0), vmul(F, R * 0.36), vmul(U, R * 0.24), vmul(S, R * 0.84), shade(fur, -0.12), { ol: 0, pat: ['fur', 0.2, 12] });        // arcade
+  for (const s of [1, -1]) {
+    const e = at(0.93, 0.08, s * 0.36);
+    const Sx = vnorm(vadd(S, U, 0.42 * s)), Ux = vcross(F, Sx);
+    g3ell(e, vmul(Sx, R * 0.23), vmul(Ux, R * 0.12), vmul(F, R * 0.08), '#120a08', { ol: 0, emis: 1 });
+    if (!closed) g3ell(vadd(e, F, R * 0.05), vmul(S, R * 0.06), vmul(U, R * (rage ? 0.04 : 0.055)), vmul(F, R * 0.05), ex === 'dizzy' || ex === 'worried' ? '#ffffff' : '#dbe9ff', { ol: 0, emis: 1 });
+  }
+  const MZ = [0.66, -0.5, 0.5, 0.36, 0.62], mz = (u, s, out) => at(MZ[0] + MZ[2] * Math.sqrt(Math.max(0, 1 - ((u - MZ[1]) / MZ[3]) * ((u - MZ[1]) / MZ[3]) - (s / MZ[4]) * (s / MZ[4]))) + (out || 0.02), u, s);
+  g3ell(at(MZ[0], MZ[1], 0), vmul(F, R * MZ[2]), vmul(U, R * MZ[3]), vmul(S, R * MZ[4]), hide, { ol: 0.9 });
+  g3ell(mz(-0.26, 0, 0), vmul(S, R * 0.24), vmul(U, R * 0.12), vmul(F, R * 0.1), shade(hide, -0.3), { ol: 0 });           // nez écrasé
+  for (const s of [-0.1, 0.1]) g3ball(mz(-0.29, s, 0.07), R * 0.05, '#120a08', { ol: 0, emis: 1 });
+  { const mu = -0.6 - open * 0.04, gape = 0.07 + open * 0.1, pts = [-0.42, -0.22, 0, 0.22, 0.42].map(s => mz(mu + Math.abs(s) * 0.12, s, 0.0));
+    for (let i = 0; i < 4; i++) g3limb(pts[i], pts[i + 1], R * gape, R * gape, '#3a0d12', { ol: 0, emis: 1 });
+    for (const [s, len] of [[-0.32, 0.2], [-0.12, 0.11], [0.1, 0.11], [0.32, 0.2]]) { const t0 = mz(mu + gape * 0.8 + Math.abs(s) * 0.12, s, 0.06); g3tube(t0, vadd(vadd(t0, U, -R * len), F, R * 0.02), R * 0.07, 0.03, '#fff8e6', { ol: 0, emis: 0.8 }); }
+    for (const s of [-0.22, 0.22]) { const t0 = mz(mu - gape * 0.9 + 0.03, s, 0.05); g3tube(t0, vadd(t0, U, R * 0.15), R * 0.06, 0.03, '#fff8e6', { ol: 0, emis: 0.8 }); } }
+  arm(aF, shF, zs, true);
 };
 
 // ---------- MIO : poncho étoilé, coupe au bol, épi, talismans de papier qui lui tournent autour ----------
