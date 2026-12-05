@@ -298,9 +298,9 @@ class Game {
         if (f.t >= f.stun) this.setState(f, c.d.shield ? 'shield' : 'shielddrop');
         break;
       case 'roll': {
-        const fw = f.rollFwd, i0 = fw ? 4 : 5, i1 = fw ? 15 : 16, tot = fw ? 30 : 35;
+        const R = f.ch.roll || {}, fw = f.rollFwd, i0 = fw ? 4 : 5, i1 = (R.e ? R.e - 2 : 15) + (fw ? 0 : 1), tot = (R.tot || 30) + (fw ? 0 : 5);
         if (f.t >= i0 && f.t <= i1) f.intang = true;
-        f.vx = f.t >= 3 && f.t <= 20 ? f.rollDir * 8.2 : approach(f.vx, 0, 2);
+        f.vx = f.t >= 3 && f.t <= (R.e || 20) ? f.rollDir * (R.spd || 8.2) : approach(f.vx, 0, 2);
         if (f.t >= tot) { if (fw) f.facing = -f.facing; f.vx = 0; this.setState(f, 'ground'); }
         break;
       }
@@ -547,7 +547,7 @@ class Game {
     if (c.buf.jump > 0 && f.footCd <= 0) {              // saut sur la tête d'un adversaire
       const v = this.footTarget(f);
       if (v) {
-        c.use('jump'); f.footCd = 24; f.vy = -ch.jump * 0.95; f.ff = false; f.tumble = false; f.shortHopped = false; f.fxJ = 14;
+        c.use('jump'); f.footCd = 24; f.vy = -ch.jump * 0.95; f.ff = false; f.tumble = false; f.shortHopped = false; f.fxJ = f.ch.fxJ || 14;
         if (v.grounded) { if (v.state === 'ground' || v.state === 'lag' || v.state === 'shielddrop' || v.state === 'jumpsquat') { v.lag = 18; v.vx = 0; this.setState(v, 'lag'); } }
         else if (v.state !== 'hitstun') { v.vx *= 0.3; v.vy = 5; v.lvx = v.lvy = 0; v.stun = 30; v.ff = false; this.setState(v, 'hitstun'); v.tumble = true; }
         this.ev('foot', v.x, v.y - v.ch.h); this.ev('jump', f.x, f.y, 1);
@@ -556,7 +556,7 @@ class Game {
     }
     if (ch.wallJump && f.wallT > 0 && f.wallJumps < 3 && c.fxT > 0 && c.fx === f.wallAway) {   // saut mural : coup sec à l'opposé du mur
       c.fxT = 0; f.wallT = 0; f.vy = -ch.jump * 0.88 * Math.pow(0.85, f.wallJumps); f.vx = f.wallAway * ch.air * 1.15; f.facing = f.wallAway;
-      f.wallJumps++; f.ff = false; f.tumble = false; f.fxJ = 14; this.ev('jump', f.x, f.y, 1); return true;
+      f.wallJumps++; f.ff = false; f.tumble = false; f.fxJ = f.ch.fxJ || 14; this.ev('jump', f.x, f.y, 1); return true;
     }
     const cs = c.useC();
     if (cs) { this.airAttack(f, cs); return true; }
@@ -565,7 +565,7 @@ class Game {
     if (f.jumps > 0 && (c.use('jump') || (this.tapJump && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true)))) {
       f.vy = -ch.djump * Math.pow(ch.djumpDecay || 1, ch.airJumps - f.jumps); f.jumps--; f.ff = false; f.shortHopped = false; f.tumble = false;
       if (Math.abs(c.lx) > 0.3) f.vx = c.lx * ch.air * 0.9; else f.vx *= 0.7;
-      f.fxJ = 14;
+      f.fxJ = f.ch.fxJ || 14;
       this.ev('jump', f.x, f.y, 1);
     }
     return false;
@@ -587,7 +587,7 @@ class Game {
     if (sp < 4) return;
     if (c.techT > 0) {
       c.techT = 0; f.lvx = f.lvy = 0; f.vx = f.vy = 0; f.tumble = false; this.setState(f, 'air'); f.invuln = Math.max(f.invuln, 18);
-      if (c.ly < -0.5 || c.d.jump) { f.vy = -f.ch.jump * 0.85; f.vx = nx * f.ch.air; f.fxJ = 14; }
+      if (c.ly < -0.5 || c.d.jump) { f.vy = -f.ch.jump * 0.85; f.vx = nx * f.ch.air; f.fxJ = f.ch.fxJ || 14; }
       this.ev('tech', f.x, f.y - f.ch.h * 0.5);
     } else {
       if (nx) f.lvx = -f.lvx * 0.75; if (ny) f.lvy = -f.lvy * 0.75;

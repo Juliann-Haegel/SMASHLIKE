@@ -8,7 +8,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3];
   const errors = []; page.on('pageerror', e => errors.push(e.message + '\n' + e.stack));
   await page.goto('file://' + path.resolve(__dirname, '../index.html'));
   await page.waitForTimeout(300);
-  await page.evaluate(() => { for (const k of ['brute']) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { for (const k of ['brute', 'blade']) window.__dbg.g3model(k); }); await page.waitForTimeout(700);
   const ids = (await page.evaluate(() => window.__dbg.CHAR_IDS)).filter(i => !ONLY || i === ONLY);
   for (const id of ids) {
     const url = await page.evaluate(({ id }) => {
@@ -32,7 +32,7 @@ const OUT = process.argv[2] || '.', ONLY = process.argv[3];
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.beginPath(); ctx.moveTo(x - cw / 2 + 6, y); ctx.lineTo(x + cw / 2 - 6, y); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 18);
         ctx.translate(x, y); ctx.scale(sc, sc);
-        Object.assign(f, base, o); f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
+        g.frame += 10; Object.assign(f, base, o); f.x = o.px || 0; f.y = f.grounded ? 0 : -24;
         D.drawFighter(ctx, f, g, { noTag: true }); ctx.restore();
       });
       return cv.toDataURL('image/png');

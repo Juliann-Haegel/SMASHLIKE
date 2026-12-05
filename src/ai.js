@@ -236,7 +236,7 @@ class AI {
         const lagging = o.state === 'lag' || o.state === 'stun' || o.state === 'helpless' || (o.state === 'attack' && o.mt > 12);
         r.lx = dir * 0.3;
         if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
-        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 14 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
+        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 18 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
         else if (k < 0.5) { r.attack = true; this.cd = 8; }
         else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
         else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }
