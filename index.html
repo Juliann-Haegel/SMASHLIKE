@@ -3163,7 +3163,7 @@ function computePose(f, fr) {
     default: U.stance(true);
   }
   if (P.face === 'idle' && ((fr + f.id * 53) % 190) < 7) P.face = 'blink';
-  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); }
+  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); else if (f.ch.look.kind === 'ape') beastPose(P, f, U, fr); }
   if (S === 'attack') chargePose(P, f, fr);
   return P;
 }
@@ -3179,6 +3179,127 @@ function rigTurn(P, f, fr, th, key) {
     rs.gFr = fr; rs.gKey = key; rs.gFace = f.facing; rs.gOut = th + rs.gOff;
   }
   return rs.gOut;
+}
+
+// ---------- BAKO (bête sculptée) : le buste pivote avec chaque coup, les bras travaillent en profondeur ----------
+function beastPose(P, f, U, fr) {
+  const ch = f.ch, sk = ch.sk, w = ch.w, H = sk.hip[1], T = sk.sh[1] - H, arm = sk.armU + sk.armL, S = f.state, t = f.t, m = f.move, air = !f.grounded;
+  let th = 1.0, key = S, place = null;
+  P.zfF = w * 0.2; P.zfB = -w * 0.2; P.zF = w * 0.36; P.zB = -w * 0.34; P.zK = 1; P.kneeOut = 0.6;
+  // bras et pieds donnés dans le repère du corps : lat = écart sur le côté, fw = vers l'avant du torse ; k = part de cette pose
+  const arms = (a, latF, yF, fwF, latB, yB, fwB, k) => { const c = Math.cos(a), s = Math.sin(a);
+    P.hF = lerp2(P.hF, { x: P.hx - c * latF + s * fwF, y: yF }, k); P.zF = lerp(P.zF, s * latF + c * fwF, k);
+    P.hB = lerp2(P.hB, { x: P.hx + c * latB + s * fwB, y: yB }, k); P.zB = lerp(P.zB, -s * latB + c * fwB, k); };
+  const legs = (a, latF, yF, fwF, latB, yB, fwB, k) => { const c = Math.cos(a), s = Math.sin(a);
+    P.fF = lerp2(P.fF, { x: -c * latF + s * fwF, y: yF }, k); P.zfF = lerp(P.zfF, s * latF + c * fwF, k);
+    P.fB = lerp2(P.fB, { x: c * latB + s * fwB, y: yB }, k); P.zfB = lerp(P.zfB, -s * latB + c * fwB, k); };
+  const feet = (a, hw, k) => { if (air) return; const c = Math.cos(a), s = Math.sin(a); P.fF = lerp2(P.fF, { x: -c * hw, y: 0 }, k); P.zfF = lerp(P.zfF, s * hw, k); P.fB = lerp2(P.fB, { x: c * hw, y: 0 }, k); P.zfB = lerp(P.zfB, -s * hw, k); };
+  switch (S) {
+    case 'ground':
+      if (f.crouch) th = 1.05;
+      else if (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run') {      // démarche lourde : grands bras qui balancent à contretemps des jambes
+        const run = f.gm !== 'walk', leg = sk.legU + sk.legL, ph = f.x * (run ? 0.05 : 0.06) * f.facing, sn = Math.sin(ph), cs = Math.cos(ph), st = leg * (run ? 0.85 : 0.55), lf = leg * (run ? 0.42 : 0.26);
+        P.fF = { x: sn * st, y: Math.max(0, cs) * lf }; P.fB = { x: -sn * st, y: Math.max(0, -cs) * lf }; P.hy = H - (run ? 5 : 2) + Math.abs(cs) * (run ? 5 : 3); P.lean = run ? 0.36 : 0.12;
+        P.hF = { x: w * 0.22 - sn * w * (run ? 0.7 : 0.45), y: H * (run ? 0.7 : 0.5) + Math.max(0, -sn) * (run ? 12 : 5) }; P.hB = { x: w * 0.1 + sn * w * (run ? 0.7 : 0.45), y: H * (run ? 0.7 : 0.5) + Math.max(0, sn) * (run ? 12 : 5) };
+        th = (run ? 1.28 : 1.1) - (run ? 0.24 : 0.15) * sn; key = 'move';
+      }
+      else if (f.gm === 'turn') th = 0.3;
+      else if (f.gm === 'brake') th = 0.7;
+      else th = 1.0 + 0.05 * Math.sin(fr * 0.05 + f.id);
+      break;
+    case 'jumpsquat': case 'lag': th = 1.05; break;
+    case 'air': if (f.tumble) th = 0.45; else { const up = (f.vy || 0) < 0; th = up ? 1.15 : 0.85; key = up ? 'rise' : 'fall'; } break;
+    case 'helpless': th = 0.5; break;
+    case 'hitstun': th = air ? 0.4 : 0.55; break;
+    case 'shield': case 'shieldstun': case 'shielddrop': th = 0.75; key = 'shield'; break;
+    case 'spotdodge': th = 1.0 + easeIO(clamp(t / 24, 0, 1)) * TAU; P.snap = true; P.sx = 1; break;
+    case 'stun': th = 0.45 + Math.sin(t * 0.13) * 0.35; break;
+    case 'taunt': {                                                       // face à nous : il se frappe le torse à tour de bras
+      const k = easeOut(clamp(t / 10, 0, 1)), b = Math.sin(t * 0.85); th = 1.0 - 0.85 * k;
+      place = a => { arms(a, w * 0.12, P.hy + T * (0.62 + 0.2 * Math.max(0, b)), w * (0.34 + 0.16 * Math.max(0, b)), w * 0.12, P.hy + T * (0.62 + 0.2 * Math.max(0, -b)), w * (0.34 + 0.16 * Math.max(0, -b)), k); feet(a, w * 0.42, k); };
+      P.face = 'shout'; break;
+    }
+    case 'holding': th = 0.8; break;
+    case 'attack': if (m) {
+      key = 'atk' + m.name;
+      const n = m.name, mt = f.mt, s0 = m.parts.length ? m.parts[0].s : 8, e1 = m.parts.length ? m.parts[m.parts.length - 1].e : s0 + 6;
+      const u = clamp(mt / Math.max(1, s0), 0, 1), span = clamp((mt - s0) / Math.max(1, e1 - s0), 0, 1), back = mt > e1 ? easeIO((mt - e1) / Math.max(1, m.total - e1)) : 0, live = 1 - back;
+      // le buste s'arme (a0) puis se détend (a1) avec la frappe
+      const turn = (a0, a1) => mt < s0 ? (u < 0.7 ? lerp(1.0, a0, easeOut(u / 0.7)) : lerp(a0, a1, 0.3 * easeIn((u - 0.7) / 0.3))) : mt <= e1 ? lerp(a0, a1, 0.3 + 0.7 * easeOut(span)) : lerp(a1, 1.0, back);
+      const hit = mt < s0 ? easeIn(u) : live;                                 // 1 quand le coup porte
+      if (P.spinA !== undefined) {                                            // toupie : il tourne vraiment sur lui-même, bras tendus en hélice penchée, jambes écartées
+        const k = P.spinA, c = Math.cos(P.gth), lat = w * 0.4 + arm * 0.95, tilt = 0.17; th = P.gth; P.snap = true; P.noLook = k > 0.5; P.kneeOut = lerp(0.6, 1.3, k);
+        P.lean = lerp(P.lean, 0.02 + tilt * 0.7 * c, k); P.hy = lerp(P.hy, H * (air ? 0.95 : 0.84) + 1.5 * Math.sin(2 * th), k); P.head = lerp(P.head || 0, 0, k);
+        place = a => { arms(a, lat, P.hy + T + tilt * lat, 0, lat, P.hy + T - tilt * lat, 0, k); legs(a, w * 0.36, air ? 9 : 0, w * 0.04, w * 0.3, air ? 3 : 0, -w * 0.04, k); };
+        P.st.hF = P.st.hB = k > 0.6;
+      }
+      else if (n === 'usmash') {                                              // les deux bras montent en grand arc et claquent au-dessus de la tête
+        const wk = easeOut(Math.min(1, u / 0.5)), k = mt < s0 ? easeIn(clamp((u - 0.5) / 0.5, 0, 1)) : 1, al = lerp(lerp(-1.15, -0.6, wk), Math.PI / 2, k), R = arm * 0.95;
+        const kin = easeOut(clamp(mt / 5, 0, 1)) * live;
+        th = 1.0 - 0.9 * Math.min(1, wk * 1.4) * live; P.hy += (-H * 0.12 * wk * (1 - k) + 2 * k) * live; P.lean = lerp(P.lean, 0.02, live);
+        place = a => { arms(a, R * Math.cos(al) + 3, P.hy + T + R * Math.sin(al), w * 0.26, R * Math.cos(al) + 3, P.hy + T + R * Math.sin(al), w * 0.26, kin); feet(a, w * 0.5, kin); };
+        P.st.hF = P.st.hB = k > 0.6 && !back;
+        if (mt >= s0 && mt < s0 + 8) P.fx = { type: 'clap', x: 4, y: P.hy + T + R, k: (mt - s0) / 8, r: 34 };
+      }
+      else if (n === 'uair') {                                                // ramassé, puis les deux griffes jaillissent en V au-dessus de lui
+        const tuck = mt < s0 ? easeOut(Math.min(1, u / 0.6)) : 1, k = easeOut(clamp((mt - s0 + 3) / 4, 0, 1)), R = arm * 0.92;
+        th = 1.0 - 0.7 * tuck * live; P.hy += (-5 * tuck * (1 - k) + 5 * k) * live; P.head = lerp(P.head || 0, 0.3, k * live);
+        const lat = lerp(3, R * 0.5, k), y = lerp(P.hy + T * 0.45, P.hy + T + R * 0.86, k), fw = lerp(w * 0.36, w * 0.08, k);
+        place = a => arms(a, lat, y, fw, lat, y - 2, fw, tuck * live);
+        P.fF = lerp2(P.fF, { x: 4, y: lerp(H * 0.45, -6, k) }, tuck * live); P.fB = lerp2(P.fB, { x: -6, y: lerp(H * 0.5, -2, k) }, tuck * live);
+        P.st.hF = P.st.hB = k > 0.5 && !back;
+      }
+      else if (n === 'dsmash' || n === 'dspecial') {                          // tambour : face à nous, les poings s'abattent de chaque côté (et se relèvent entre deux frappes)
+        const ws = []; for (const q of m.parts) if (!ws.some(x => x.s === q.s)) ws.push(q);
+        let i = ws.findIndex(q => mt <= q.e); const done = i < 0; if (done) i = ws.length - 1;
+        const q = ws[i], pe = i > 0 ? ws[i - 1].e : 0, r0 = easeOut(clamp(mt / Math.max(1, ws[0].s - 3) / 0.75, 0, 1));
+        const raise = i === 0 ? r0 : easeIO(clamp((mt - pe) / Math.max(1, q.s - 3 - pe), 0, 1)), kd = easeOut(clamp((mt - q.s + 3) / 4, 0, 1)), up = done ? 0 : raise * (1 - kd);
+        const kin = easeOut(clamp(mt / 5, 0, 1)) * live;
+        th = 1.0 - 0.85 * Math.min(1, r0 * 1.4) * live; P.hy = lerp(P.hy, lerp(H * 0.74, H * 1.02, up), kin); P.lean = lerp(P.lean, 0.1 - 0.14 * up, kin); P.kneeOut = lerp(0.6, 1.1, kin * (1 - up));
+        const lat = lerp(w * 0.98, w * 0.42, up), y = lerp(5, P.hy + T + arm * 0.82, up), fw = lerp(w * 0.3, w * 0.12, up);
+        place = a => { arms(a, lat, y, fw, lat, y, fw, kin); feet(a, w * 0.46, kin); };
+        P.st.hF = P.st.hB = kd > 0.5 && !back;
+      }
+      else if (n === 'fair' || n === 'dspecialAir') {                         // marteau : les deux poings joints s'abattent
+        const j = (mt < s0 ? easeOut(Math.min(1, u / 0.4)) : 1) * live; th = turn(0.8, 1.4);
+        P.hB = lerp2(P.hB, { x: P.hF.x - 5, y: P.hF.y - 4 }, j); P.zF = lerp(P.zF, w * 0.1, j); P.zB = lerp(P.zB, -w * 0.06, j); P.st.hB = P.st.hF;
+        P.lean += 0.25 * (mt < s0 ? -u : span) * live;
+      }
+      else if (n === 'dair') {                                                // pieds joints vers le bas, bras levés pour l'équilibre
+        const j = (mt < s0 ? easeOut(u) : 1) * live; th = 1.0;
+        P.fB = lerp2(P.fB, { x: P.fF.x - 9, y: P.fF.y + 4 }, j); P.zfF = lerp(P.zfF, w * 0.1, j); P.zfB = lerp(P.zfB, -w * 0.1, j);
+        P.hy = Math.min(P.hy, P.fF.y + (sk.legU + sk.legL) * 1.2);                // tout le corps plonge avec les pieds plutôt que d'étirer les jambes
+        place = a => arms(a, w * 0.5, P.hy + T + arm * 0.6, w * 0.1, w * 0.5, P.hy + T + arm * 0.55, w * 0.1, j);
+      }
+      else if (n === 'bair') { th = turn(1.15, 0.5); P.zfB = lerp(P.zfB, 0, hit); P.hF = lerp2(P.hF, { x: w * 0.55, y: P.hy + T * 0.7 }, hit); }
+      else if (n === 'jab2') { th = turn(1.5, 0.45); P.zB = lerp(P.zB, -w * 0.04, hit); }
+      else if (n === 'utilt') { th = turn(1.5, 0.5); P.zF = lerp(P.zF, w * 0.16, hit); }
+      else if (n === 'fsmash' || n === 'punch') {                             // grand direct : le poing s'arme loin derrière, l'autre bras vise, puis tout le buste part
+        const cock = mt < s0 ? easeOut(Math.min(1, u / 0.5)) * (1 - easeIn(clamp((u - 0.75) / 0.25, 0, 1))) : 0, k = mt < s0 ? easeIn(clamp((u - 0.75) / 0.25, 0, 1)) : live;
+        th = turn(0.3, 1.95); P.zF = lerp(lerp(P.zF, w * 0.5, cock), w * 0.06, k);
+        P.hF = lerp2(P.hF, { x: -w * 0.62, y: P.hy + T * 0.82 }, cock);
+        P.hB = lerp2(lerp2(P.hB, { x: w * 0.62, y: P.hy + T * 0.8 }, cock), { x: -w * 0.5, y: P.hy + T * 0.6 }, k); P.zB = lerp(P.zB, -w * 0.1, cock);
+        P.lean += -0.08 * cock;
+      }
+      else if (n === 'jab' || n === 'ftilt' || n === 'dtilt') { th = turn(0.7, 1.75); P.zF = lerp(P.zF, w * 0.08, hit); }
+      else if (n === 'nspecial') { th = 0.8; P.zF = w * 0.5; P.zB = -w * 0.2; P.hB = lerp2(P.hB, { x: w * 0.6, y: P.hy + T * 0.75 }, easeOut(clamp(mt / 6, 0, 1))); }   // moulinet : buste ouvert vers nous, le bras tourne sur le côté, l'autre vise
+      else if (n === 'sspecial') {                                            // coup de tête : il se cabre bras écartés, puis plonge front en avant, bras rejetés en arrière
+        const kk = mt < s0 ? -easeOut(u) : mt <= e1 ? lerp(-1, 1, easeOut(clamp((mt - s0 + 4) / 5, 0, 1))) : live, up = Math.max(0, -kk), dn = Math.max(0, kk);
+        th = turn(0.75, 1.35);
+        place = a => arms(a, w * (0.62 - 0.1 * dn), P.hy + T * (0.5 + 0.35 * up - 0.1 * dn), w * (0.05 * up - 0.75 * dn), w * (0.62 - 0.1 * dn), P.hy + T * (0.5 + 0.3 * up - 0.1 * dn), w * (0.05 * up - 0.75 * dn), Math.min(1, Math.abs(kk) * 1.6));
+      }
+      else if (n === 'dash') th = 1.25;
+      else th = 1.0 + 0.35 * (P.drive || 0);
+    } break;
+    case 'roll': case 'techroll': case 'getuproll': case 'airdodge': th = 1.3; break;
+    case 'ledge': case 'ledgeup': case 'ledgeroll': th = 1.5; break;
+    case 'down': case 'downbound': case 'getup': case 'tech': th = 1.2; break;
+    default: th = 1.0;
+  }
+  th = rigTurn(P, f, fr, th, key); P.gth = th;
+  if (place) place(th);
+  // de face, les coudes viennent vers nous plutôt que derrière le corps
+  { const fk = clamp((Math.cos(th) - 0.35) / 0.45, 0, 1); P.elbowP = [lerp(0.75, 0.85, fk), -0.7, lerp(-0.6, 0.5, fk)]; }
 }
 
 // ---------- KAEL (épéiste) : le buste tourne avec les coups de lame, les appuis s'écartent en profondeur ----------
@@ -3422,6 +3543,12 @@ function attackPose(P, f, U) {
       if (t < s0) { const k = easeIn(u); P.hF = lerp2({ x: w * 0.2, y: H + T * 0.5 }, P.hF, k); P.hB = lerp2({ x: -w * 0.1, y: H + T * 0.45 }, P.hB, k); P.hy -= H * 0.08 * Math.sin(u * Math.PI); }
       else if (t > e1) { const k = easeIO((t - e1) / Math.max(1, m.total - e1)); P.hF = lerp2(P.hF, { x: w * 0.4, y: H + T * 0.4 }, k); P.hB = lerp2(P.hB, { x: -w * 0.3, y: H + T * 0.35 }, k); }
       if (flipSpin) P.rot = span * TAU;
+      else if (ch.look.kind === 'ape' && View.g3d) {                    // Bako : il s'arme à contresens puis part en toupie (bras, jambes et bascule réglés dans beastPose)
+        const turns = Math.max(1, Math.round((e1 - s0) / 9));
+        P.gth = 1.0 + (t < s0 ? -0.9 * easeOut(u) : t <= e1 ? -0.9 + TAU * turns * span : -0.9 * (1 - easeIO((t - e1) / Math.max(1, m.total - e1))));
+        P.spinA = t < s0 ? easeIO(u) : t <= e1 ? 1 : 1 - easeIO(Math.min(1, (t - e1) / Math.max(1, (m.total - e1) * 0.7)));
+        P.twist = 0;
+      }
       else if (golem && View.g3d) {          // le golem pivote vraiment sur lui-même, bras tendus
         const turns = Math.max(1, Math.round((e1 - s0) / 9));
         P.gth = 0.8 + (t < s0 ? -0.8 * easeOut(u) : t <= e1 ? lerp(-0.8, TAU * turns, span) : 0);
@@ -3497,6 +3624,7 @@ function attackPose(P, f, U) {
     }
     case 'slam': {
       own = true;
+      if (View.g3d && ch.look.kind === 'ape') break;                              // en volume, les frappes au sol et le claquement de Bako sont réglés dans beastPose
       const k = t < s0 ? 0 : easeOut(clamp((t - s0 + 3) / 4, 0, 1));
       if (k > 0) { U.crouch(k); P.sy = 1 - 0.1 * k * (1 - span); P.sx = 1 + 0.07 * k * (1 - span); } else { P.hy += H * 0.08 * wind; P.sy = 1 + 0.06 * wind; P.lean = -0.12 * wind; P.head = 0.25 * wind; }
       P.hF = { x: w * lerp(0.3, 0.75, k), y: lerp(P.hy + T * 1.7 * wind, 8, k) }; P.hB = { x: w * lerp(0.1, -0.75, k), y: lerp(P.hy + T * 1.65 * wind, 8, k) };
@@ -5060,7 +5188,7 @@ function g3rigPose(c, m, o) {
   const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
-  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || P.noLook || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
   const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   const bone = (name, next, from, to, kmin) => {
     const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));

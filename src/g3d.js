@@ -431,7 +431,7 @@ function g3rigPose(c, m, o) {
   const MT = mk(g3arc(up, ax), up, clamp(tl / (s * (shY - bH[1])), 0.5, 2.2), bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder']) set[n] = MT;
   // tête : accrochée au cou, inclinée comme dans le jeu
-  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
+  { const a = -c.ha, yw = ((yaw + Math.PI) % TAU + TAU) % TAU - Math.PI, dl = K > 0 || P.noLook || o.look3 === false ? 0 : clamp((1.4 - yw) * 0.7, -0.75, 0.75), R = m3mul([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1], [Math.cos(dl), 0, Math.sin(dl), 0, 1, 0, -Math.sin(dl), 0, Math.cos(dl)]); set.Neck = mk(R, null, 1, B('Neck'), ap(MT, B('Neck'))); }
   const MR = mk(g3arc(up, ax), null, 1, bH, [hip.x, hip.y + (o.hipUp || 0), 0]);
   const bone = (name, next, from, to, kmin) => {
     const b0 = B(name), d = vsub(B(next), b0), len = vlen(d), dm = vmul(d, 1 / len), tv = vsub(to, from), tlen = vlen(tv) || 0.01, R = g3arc(vnorm(m3v(RY, dm)), vmul(tv, 1 / tlen));
