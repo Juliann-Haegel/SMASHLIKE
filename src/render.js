@@ -160,6 +160,12 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 8; i++) { const a = rnd(-0.9, 0.9) + ((e.b || 1) > 0 ? 0 : Math.PI), sp = rnd(3, 8); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: rnd(8, 16), max: 16, col: i % 2 ? '#f5d0fe' : '#e879f9', size: rnd(2, 4.5) }); }
         View.shake = Math.max(View.shake, 5); snd && snd.play('backstab'); break;
       }
+      case 'tk':                                        // poigne spectrale : la main se referme
+        for (let i = 0; i < 10; i++) { const a = rnd(TAU), d = rnd(30, 48); addPart({ kind: 'sparkle', x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: -Math.cos(a) * 2.2, vy: -Math.sin(a) * 2.2, life: 14, max: 14, col: i % 2 ? '#ffffff' : '#a5f3fc', size: rnd(4, 8), rot: rnd(TAU) }); }
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#a5f3fc', size: 46 }); snd && snd.play('tk'); break;
+      case 'boost':                                     // crochet-fusée : le poing s'allume
+        for (let i = 0; i < 12; i++) addPart({ kind: 'flame', x: e.x - (e.a || 1) * rnd(10, 30), y: e.y + rnd(-14, 14), vx: -(e.a || 1) * rnd(2, 6), vy: rnd(-1.5, 1), life: rnd(12, 20), max: 20, col: i % 2 ? '#ffd166' : '#ff7a1a', size: rnd(6, 12) });
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffd166', size: 44 }); View.shake = Math.max(View.shake, 3); snd && snd.play('boost'); break;
       case 'shade':                                     // pas de l'ombre : bouffée de fumée sombre
         for (let i = 0; i < 10; i++) addPart({ kind: 'smoke', x: e.x + rnd(-16, 16), y: e.y + rnd(-30, 30), vx: rnd(-1.2, 1.2) - (e.a || 0) * 0.8, vy: rnd(-1.2, 0.2), life: rnd(14, 22), max: 22, col: i % 3 ? '#3b3152' : '#7c6aa6', size: rnd(8, 15) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#a78bfa', size: 40 }); snd && snd.play('shade'); break;
@@ -249,10 +255,11 @@ function fighterFx(g, f) {
     for (const p of m.parts) {
       if (!p.sw.magic || f.mt < p.s || f.mt > p.e) continue;
       const q = swingAt(ch, p.sw, p.e > p.s ? (f.mt - p.s) / (p.e - p.s) : 1), r = p.sw.r, x = f.x + q.tx * f.facing + rnd(-r, r) * 0.6, y = f.y - q.ty + rnd(-r, r) * 0.6;
-      if (kind === 'ember') addPart({ kind: 'flame', x, y, vx: rnd(-1, 1) - f.facing * 1.2, vy: rnd(-2.6, -0.6), life: rnd(12, 22), max: 22, col: L.accent, size: rnd(5, 10) });
+      if (ch.heat) addPart({ kind: 'flame', x, y, vx: rnd(-1, 1) - f.facing * 1.2, vy: rnd(-2.6, -0.6), life: rnd(12, 22), max: 22, col: L.accent, size: rnd(5, 10) });
       else if (kind === 'bird') { if (fr % 2 === 0) addPart({ kind: 'swirl', x, y, life: 12, max: 12, col: '#ffffff', size: rnd(10, 22), rot: rnd(TAU) }); }
       else addPart({ kind: 'sparkle', x, y, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), life: rnd(12, 22), max: 22, col: fr % 2 ? L.accent : '#ffffff', size: rnd(4, 8), rot: rnd(TAU) });
     }
+    if (m.thrustFx && f.mt >= m.thrustFx[0] && f.mt <= m.thrustFx[1]) for (let i = 0; i < 2; i++) addPart({ kind: 'flame', x: f.x - f.facing * rnd(18, 34), y: f.y - ch.h * rnd(0.42, 0.68), vx: -f.facing * rnd(2, 5), vy: rnd(-1.2, 0.6), life: rnd(10, 18), max: 18, col: i ? '#ffd166' : L.accent, size: rnd(6, 11) });
     if (f.charge > 0 && m.charge !== undefined && f.mt === m.charge && fr % 5 === 0) {      // la charge aspire des étincelles
       const a = rnd(TAU), d = ch.h * rnd(0.6, 0.9);
       addPart({ kind: 'spark', x: f.x + Math.cos(a) * d, y: f.y - ch.h * 0.5 + Math.sin(a) * d, vx: -Math.cos(a) * d / 18, vy: -Math.sin(a) * d / 18, life: 9, max: 9, col: fr % 4 ? L.accent : '#ffffff', size: rnd(1.5, 3) });
@@ -275,10 +282,10 @@ function fighterFx(g, f) {
   if (f.glide && fr % 3 === 0) addPart({ kind: 'swirl', x: f.x - f.facing * rnd(10, 30), y: f.y - ch.h * 0.5 + rnd(-8, 8), life: 12, max: 12, col: '#ffffff', size: rnd(8, 16), rot: rnd(TAU) });
   if (f.armor && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
   if (f.slideT > 0 && fr % 2 === 0) addPart({ kind: 'dust', x: f.x + rnd(-8, 8), y: f.y - ch.h * 0.92, vx: rnd(-1, 1), vy: rnd(0.4, 1.4), life: 12, max: 12, col: '#ffffff', size: rnd(3, 6) });
-  if (f.state === 'ground' && f.gm === 'run' && fr % 6 === 0 && kind !== 'mage') addPart({ kind: 'dust', x: f.x - f.facing * 14, y: f.y, vx: -f.facing * rnd(0.5, 1.6), vy: rnd(-0.6, 0), life: 14, max: 14, col: '#ffffff', size: rnd(3, 7) });
-  if (kind === 'mage' && f.state === 'ground' && f.gm === 'run' && fr % 4 === 0) addPart({ kind: 'sparkle', x: f.x - f.facing * rnd(6, 22), y: f.y - rnd(2, 12), vx: -f.facing * rnd(0.3, 1), vy: rnd(-0.6, 0.2), life: 16, max: 16, col: L.accent, size: rnd(3, 6), rot: rnd(TAU) });
+  if (f.state === 'ground' && f.gm === 'run' && fr % 6 === 0 && !ch.hover) addPart({ kind: 'dust', x: f.x - f.facing * 14, y: f.y, vx: -f.facing * rnd(0.5, 1.6), vy: rnd(-0.6, 0), life: 14, max: 14, col: '#ffffff', size: rnd(3, 7) });
+  if (ch.hover && f.state === 'ground' && f.gm === 'run' && fr % 4 === 0) addPart({ kind: 'sparkle', x: f.x - f.facing * rnd(6, 22), y: f.y - rnd(2, 12), vx: -f.facing * rnd(0.3, 1), vy: rnd(-0.6, 0.2), life: 16, max: 16, col: L.accent, size: rnd(3, 6), rot: rnd(TAU) });
   if (kind === 'bird' && f.fxJ === 13) for (let i = 0; i < 4; i++) addPart({ kind: 'feather', x: f.x + rnd(-22, 22), y: f.y - ch.h * 0.55, vx: rnd(-2, 2), vy: rnd(0.5, 2.5), life: rnd(28, 42), max: 42, col: L.main, size: rnd(6, 9), rot: rnd(TAU) });
-  if (kind === 'ember' && fr % 5 === 0 && f.state !== 'down' && f.state !== 'held') addPart({ kind: 'flame', x: f.x + rnd(-10, 10) + f.facing * 12, y: f.y - ch.h * rnd(0.5, 0.75), vx: rnd(-0.4, 0.4), vy: rnd(-1.6, -0.6), life: 14, max: 14, col: L.accent, size: rnd(2.5, 4.5) });
+  if (ch.heat && fr % 5 === 0 && f.state !== 'down' && f.state !== 'held') addPart({ kind: 'flame', x: f.x + rnd(-10, 10) + f.facing * 12, y: f.y - ch.h * rnd(0.5, 0.75), vx: rnd(-0.4, 0.4), vy: rnd(-1.6, -0.6), life: 14, max: 14, col: L.accent, size: rnd(2.5, 4.5) });
 }
 function stepParts() {
   for (const p of View.parts) {
@@ -610,6 +617,14 @@ function drawProj(ctx, p, g) {
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(r * 1.5, 0); ctx.lineTo(r * 0.5, -r * 0.26); ctx.lineTo(0, -r * 0.16); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#8a8f98'; ctx.fillRect(-r * 0.3, -r * 0.62, r * 0.2, r * 1.24); ctx.strokeRect(-r * 0.3, -r * 0.62, r * 0.2, r * 1.24);
     ctx.fillStyle = L.main; ctx.fillRect(-r * 1.15, -r * 0.2, r * 0.85, r * 0.4); ctx.strokeRect(-r * 1.15, -r * 0.2, r * 0.85, r * 0.4);
+  } else if (p.kind === 'sat' || p.kind === 'satshot') {   // satellite de Nova : petite lune cerclée ; tirée, elle laisse une traîne
+    const r = p.r * 0.8;
+    if (p.kind === 'satshot') { const gt = ctx.createLinearGradient(-r * 7, 0, 0, 0); gt.addColorStop(0, 'rgba(255,255,255,0)'); gt.addColorStop(1, L.accent); ctx.strokeStyle = gt; ctx.lineWidth = r * 1.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-r * 7, 0); ctx.lineTo(0, 0); ctx.stroke(); }
+    const g2 = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.2); g2.addColorStop(0, L.accent); g2.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha = 0.45; ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    if (p.life < 60 && p.life % 10 < 5 && p.kind === 'sat') ctx.globalAlpha = 0.45;      // elle clignote avant de s'éteindre
+    ctx.fillStyle = '#f4f1e6'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(60,50,90,0.28)'; for (const [x, y, q] of [[-0.3, -0.25, 0.26], [0.35, 0.2, 0.2], [-0.1, 0.45, 0.14]]) { ctx.beginPath(); ctx.arc(x * r, y * r, q * r, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = L.accent; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.75, r * 0.5, -0.4, 0, TAU); ctx.stroke();
   } else if (p.kind === 'trap') {               // piège à mâchoires : ouvert et armé, il brille par à-coups
     const armed = p.t >= p.arm, last = p.life < 90 && p.life % 12 < 6, gl = armed ? 0.5 + 0.5 * Math.sin(p.t * 0.2) : 0;
     if (!p.stuck) ctx.rotate(p.t * 0.45);

@@ -27,9 +27,9 @@ node build.js
 | `src/g3d.js`, `src/g3chars.js` | Personnages en volume (WebGL) : pose des modèles sur le squelette du jeu, lecture des animations embarquées |
 | `src/gorilla.js` | Garok : chaque état et chaque coup lit un passage d'une animation du modèle `models/GORILLE.glb` |
 | `src/pantin.js` | Rotin : mannequin et animations du pack `models/KayKit_Character_Animations_1.1.zip` (Kay Lousberg, CC0), bâton dessiné dans sa main, tenues obtenues en recolorant la palette de sa texture |
-| `src/clipchars.js` | Osgar, Morvane et Vif (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
+| `src/clipchars.js` | Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
-| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb bclips=Nom1,Nom2 bmap=os=os_source,…`. Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
+| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb,b.glb bclips=Nom1,Nom2 bmap=os=os_source,…` (plusieurs fichiers possibles, chaque animation est prise dans celui qui la contient). Modèle sans texture (couleurs unies par matériau) : converti tel quel, ses couleurs deviennent des pastilles de palette. `weld` : fusionne les sommets en double (modèles exportés à facettes). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests
@@ -67,6 +67,8 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/apercu35.js <fichier.png>` | planche de présentation d'Osgar, Morvane, Zig et Groïk |
 | `test/neufs.js <dossier>` | leurs coups spéciaux en combat (projectiles, malédiction, terrier) |
 | `test/vif.js <dossier>` | Vif en combat : piège à mâchoires, pas de l'ombre, dague boomerang, vrille |
+| `test/kits38.js <dossier> <braise\|nova\|mio>` | planche de captures en combat des kits refaits en v38 (crochet-fusée, souffle, satellite, poigne spectrale, coup d'os…) |
+| `test/apercu38.js <fichier.png>` | planche de présentation de Braise, Nova et Mio |
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
 
@@ -74,7 +76,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 
 | Élément | Auteur | Licence |
 |---|---|---|
-| Rotin, animations des squelettes, course de Zig et Groïk — « KayKit Character Animations » | Kay Lousberg | CC0 |
-| Osgar, Morvane, Vif — « KayKit Skeletons » | Kay Lousberg | CC0 |
-| Animations de Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
+| Rotin, Braise, animations des squelettes, course de Zig et Groïk — « KayKit Character Animations » | Kay Lousberg | CC0 |
+| Osgar, Morvane, Vif, Mio — « KayKit Skeletons » | Kay Lousberg | CC0 |
+| Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
 | Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |

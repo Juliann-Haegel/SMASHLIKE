@@ -74,6 +74,8 @@ const Snd = {
         case 'parry': this.tone('square', 1500, 2400, 0.12, 0.14); this.tone('triangle', 900, 1800, 0.18, 0.16, 0.03); break;
         case 'curse': this.tone('sawtooth', 220, 110, 0.35, 0.12); this.tone('sine', 660, 330, 0.3, 0.1, 0.03); break;
         case 'backstab': this.tone('sawtooth', 1400, 500, 0.12, 0.14); this.tone('triangle', 2800, 1900, 0.14, 0.12, 0.02); this.noise(0.08, 0.2, 5000); break;
+        case 'tk': this.tone('sine', 520, 980, 0.16, 0.12); this.tone('triangle', 1560, 1040, 0.12, 0.08, 0.04); break;
+        case 'boost': this.noise(0.22, 0.22, 1400); this.tone('sawtooth', 160, 420, 0.2, 0.12); break;
         case 'shade': this.noise(0.14, 0.1, 900); this.tone('sine', 300, 140, 0.16, 0.08); break;
         case 'snap': this.tone('square', 1700, 900, 0.05, 0.16); this.noise(0.06, 0.24, 4200); this.tone('triangle', 240, 160, 0.1, 0.12, 0.02); break;
         case 'tickc': this.tone('sine', 330, 250, 0.08, 0.06); break;

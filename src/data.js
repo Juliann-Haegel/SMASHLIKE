@@ -71,10 +71,10 @@ const SKINS_EXTRA = {
   kael: [{ main: '#b91c1c', dark: '#450a0a', accent: '#f8fafc', hair: '#fbbf24' }, { main: '#15803d', dark: '#14342b', accent: '#a78bfa', hair: '#7c2d12' }],
   tonk: [{ main: '#1d4ed8', dark: '#172554', accent: '#e2e8f0', hair: '#0f172a', skin: '#d6d3d1' }, { main: '#52525b', dark: '#18181b', accent: '#a3e635', hair: '#27272a', skin: '#78716c' }],
   vif: [{ main: '#7c3aed', dark: '#2e1065', accent: '#fde047', skin: '#e9e2f5', hair: '#a78bfa' }, { main: '#1f2937', dark: '#0b0f17', accent: '#ef4444', skin: '#d6d3d1', hair: '#64748b' }],
-  nova: [{ main: '#0d9488', dark: '#134e4a', accent: '#fca5a5', hair: '#fef3c7' }, { main: '#1f2937', dark: '#030712', accent: '#c084fc', hair: '#e5e7eb' }],
-  braise: [{ main: '#7c3aed', dark: '#1e1b4b', accent: '#f472b6', hair: '#fdf4ff' }, { main: '#f59e0b', dark: '#292524', accent: '#ef4444', hair: '#1c1917', skin: '#c68a5e' }],
+  nova: [{ main: '#0d9488', dark: '#134e4a', accent: '#fca5a5', hair: '#fef3c7' }, { main: '#334155', dark: '#030712', accent: '#c084fc', hair: '#e5e7eb' }],
+  braise: [{ main: '#7c3aed', dark: '#1e1b4b', accent: '#f472b6', skin: '#ede9fe', hair: '#3b2a6b' }, { main: '#f59e0b', dark: '#292524', accent: '#ef4444', skin: '#fef3c7', hair: '#44403c' }],
   plume: [{ main: '#fde68a', dark: '#92400e', accent: '#16a34a', hair: '#16a34a' }, { main: '#fbcfe8', dark: '#9d174d', accent: '#7c3aed', hair: '#7c3aed' }],
-  mio: [{ main: '#6366f1', dark: '#1e1b4b', accent: '#fb923c', hair: '#e2e8f0' }, { main: '#ef4444', dark: '#450a0a', accent: '#fef9c3', hair: '#1c1917' }],
+  mio: [{ main: '#6366f1', dark: '#1e1b4b', accent: '#fb923c', skin: '#e0e7ff', hair: '#475569' }, { main: '#ef4444', dark: '#450a0a', accent: '#fef9c3', skin: '#e7e5e4', hair: '#292524' }],
   tic: [{ main: '#86efac', dark: '#14532d', accent: '#fde047', skin: '#f97316', hair: '#7c2d12' }, { main: '#3f3f46', dark: '#09090b', accent: '#a78bfa', skin: '#e879f9', hair: '#701a75' }],
   rotin: [{ main: '#2a9df4', dark: '#12314f', accent: '#facc15', skin: '#f8fafc', hair: '#e8452c' }, { main: '#27272a', dark: '#09090b', accent: '#a3e635', skin: '#e5e5e5', hair: '#a3e635' }],
   osgar: [{ main: '#15803d', dark: '#292524', accent: '#fb923c', skin: '#fef3c7', hair: '#a16207' }, { main: '#18181b', dark: '#09090b', accent: '#f43f5e', skin: '#d4d4d8', hair: '#3f3f46' }],
@@ -268,13 +268,13 @@ defChar('vif', {
 
 // ---------- NOVA : arcaniste — flottante, magie à mi-distance, projectiles ----------
 defChar('nova', {
-  name: 'Nova', title: "L'arcaniste", desc: 'Flottante. Orbe à faire exploser à distance, puits qui aspire, éclat sous ses pieds qui la fait rebondir, téléportation.',
-  trait: 'Orbe télécommandé',
+  name: 'Nova', title: "L'astronome", desc: 'Flottante. Orbe à faire exploser à distance, satellite qui tourne autour d\'elle, frappe une fois ou pare un tir (côté ; une 2e pression le tire droit devant), puits qui aspire, téléportation.',
+  trait: 'Satellite', hover: true,
   weight: 93, walk: 5.6, initDash: 9.6, run: 8.2, dashLen: 12, traction: 0.5,
   air: 5.9, airAdd: 0.42, airFric: 0.06, grav: 0.38, fall: 6.8, jump: 11.5, shorthop: 8.0, djump: 11.7,
   h: 98, w: 36, range: 74, zoner: 1,
   sk: { hip: [0, 40], sh: [2, 68], headR: 14.5, headD: 15, armU: 16, armL: 17, legU: 20, legL: 21, th: 7.5 },
-  look: { kind: 'mage', main: '#7c4ddb', dark: '#33186b', accent: '#67e8f9', skin: '#f8d9b8', hair: '#fde68a',
+  look: { kind: 'manqf', pose: 'mage', main: '#7c4ddb', dark: '#33186b', accent: '#67e8f9', skin: '#f8d9b8', hair: '#fde68a',
     alt: { main: '#db2777', dark: '#6b0f3a', accent: '#fde047', hair: '#f5f5f4' } },
 }, Object.assign(common('hand', 'handB', 78, 22, 8, 6, { magic: 1 }), {
   jab: move('jab', 18, [hp(4, 6, thrust('hand', 0, 20, 62, 19, { magic: 1 }), 3, 361, 25, 20)], { next: 'jab2', nextFrom: 10 }),
@@ -286,8 +286,8 @@ defChar('nova', {
   fsmash: move('fsmash', 50, [hp(16, 19, thrust('hand', 0, 30, 94, 29, { magic: 1 }), 15.5, 26, 32, 92)], { charge: 7 }),
   usmash: move('usmash', 52, [hp(11, 17, arc('hand', 20, 160, 84, 25, { magic: 1 }), 14, 88, 35, 100)], { charge: 6 }),
   dsmash: move('dsmash', 46, [
-    hp(8, 10, thrust('foot', 0, 18, 66, 19, { py: 12 }), 11, 80, 35, 90, { dir: 'away' }),
-    hp(14, 16, thrust('footB', 180, 18, 66, 19, { py: 12 }), 12, 80, 35, 90, { dir: 'away', g: 1 })], { charge: 4, pose: 'crouch' }),
+    hp(10, 13, zone(52, 18, 28, { magic: 1 }), 12, 80, 35, 90, { dir: 'away' }),
+    hp(10, 13, zone(-52, 18, 28, { magic: 1 }), 12, 80, 35, 90, { dir: 'away' })], { charge: 5 }),
   nair: move('nair', 42, [
     hp(5, 9, zone(0, 50, 50, { magic: 1 }), 9, 361, 35, 80, { dir: 'away' }),
     hp(10, 24, zone(0, 50, 40, { magic: 1 }), 5, 361, 20, 55, { dir: 'away' })], { air: true, landLag: 8, ac: [4, 28], pose: 'spin' }),
@@ -299,82 +299,75 @@ defChar('nova', {
   nspecial: move('nspecial', 44, [], { proj: { at: 18, x: 44, y: 60, vx: 5.2, r: 26, life: 150, dmg: 7, ang: 45, bkb: 40, kbg: 55, kind: 'orb', uniq: true },
     detonate: { kind: 'blast', r: 62, dmg: 10, ang: 62, bkb: 50, kbg: 68, life: 6, pierce: true }, pose: 'cast' }),
   detonate: move('detonate', 24, [], { pose: 'cast' }),
-  sspecial: move('sspecial', 38, [], { proj: { at: 13, x: 44, y: 60, vx: 19, r: 12, life: 42, dmg: 6, ang: 30, bkb: 30, kbg: 40, kind: 'bolt' }, turn: true, pose: 'cast' }),
+  // Satellite : une petite lune qui tourne autour d'elle cinq secondes ; elle s'éteint au premier coup porté ou contre un tir. Une 2e pression la tire droit devant.
+  sspecial: move('sspecial', 36, [], { proj: { at: 13, x: 30, y: 60, vx: 0, r: 13, life: 300, dmg: 4, ang: 68, bkb: 34, kbg: 24, kind: 'sat', uniq: true, orbit: { r: 64, w: 0.08 } },
+    relaunch: { kind: 'satshot', vx: 17, life: 44, dmg: 7, ang: 30, bkb: 32, kbg: 44 }, turn: true }),
+  fire: move('fire', 26, [], { turn: true }),
   uspecial: move('uspecial', 48, [], { aim: { at: 12, speed: 20, dur: 13 }, intang: [10, 26], hidden: [12, 24], helpless: true, ledgeFrom: 24, once: 'up', pose: 'cast' }),
   // Puits : aspire vers un point devant elle puis éclate.
   dspecial: move('dspecial', 62, [hp(40, 44, zone(120, 50, 60, { magic: 1 }), 10, 82, 60, 68, { dir: 'away' })],
     { pull: { s: 10, e: 39, x: 120, y: 50, r: 215, f: 5.5 }, pose: 'cast' }),
 }));
 
-// ---------- BRAISE : cogneuse — polyvalente, poings de feu, bonne remontée ----------
+// ---------- BRAISE : cogneuse — mannequin de frappe aux gros poings, jauge de chaleur ----------
 defChar('braise', {
-  name: 'Braise', title: 'La cogneuse', desc: 'Sa chaleur monte à chaque coup donné ou reçu. Rafale de poings, souffle de flammes qui consomme la jauge (spécial côté). Jauge pleine : bas + spécial, déflagration.',
-  trait: 'Jauge de chaleur', heat: 1.1,
-  weight: 100, walk: 6.0, initDash: 10.2, run: 10.2, dashLen: 11, traction: 0.62,
-  air: 5.6, airAdd: 0.36, airFric: 0.07, grav: 0.5, fall: 8.9, jump: 13.2, shorthop: 9.2, djump: 13.0,
-  h: 88, w: 36, range: 62, wallJump: true,
-  sk: { hip: [0, 36], sh: [2, 62], headR: 14, headD: 14, armU: 16, armL: 17, legU: 19, legL: 20, th: 8.5 },
-  look: { kind: 'ember', main: '#e11d48', dark: '#1d1d2b', accent: '#ff9f1c', skin: '#c98a5e', hair: '#7a1f2b',
-    alt: { main: '#0ea5e9', dark: '#0f172a', accent: '#a3e635', hair: '#fde047' } },
-}, Object.assign(common('hand', 'handB', 62, 20, 6, 8, { magic: 1 }), {
-  jab: move('jab', 16, [hp(3, 4, thrust('hand', 0, 16, 48, 15), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
-  jab2: move('jab2', 18, [hp(3, 4, thrust('handB', 4, 16, 50, 15), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 7 }),
-  jab3: move('jab3', 30, [hp(5, 7, thrust('foot', 15, 18, 58, 18), 5, 361, 55, 80)]),
-  ftilt: move('ftilt', 28, [hp(6, 9, thrust('foot', 8, 20, 62, 18), 9, 361, 35, 92)]),
-  utilt: move('utilt', 26, [hp(5, 10, arc('hand', 15, 145, 56, 19), 6, 94, 38, 80)]),
-  dtilt: move('dtilt', 22, [hp(5, 7, thrust('foot', -3, 18, 58, 15, { py: 12 }), 6, 80, 30, 60)], { pose: 'crouch' }),
-  dash: move('dash', 36, [hp(6, 13, zone(30, 36, 28), 9, 82, 60, 55)], { vel: { s: 1, e: 14, vx: 10 }, pose: 'tackle' }),
-  fsmash: move('fsmash', 48, [hp(14, 17, thrust('hand', 0, 20, 78, 24, { magic: 1 }), 16.5, 44, 33, 96)], { charge: 6, vel: { s: 10, e: 14, vx: 4 } }),
-  usmash: move('usmash', 46, [hp(10, 15, thrust('hand', 84, 20, 78, 22, { magic: 1 }), 15, 86, 35, 98)], { charge: 5 }),
-  dsmash: move('dsmash', 46, [
-    hp(7, 9, thrust('foot', 0, 18, 64, 18, { py: 12 }), 11, 30, 35, 90, { dir: 'away' }),
-    hp(15, 17, thrust('footB', 180, 18, 64, 18, { py: 12 }), 13, 30, 35, 92, { dir: 'away', g: 1 })], { charge: 3, pose: 'crouch' }),
-  nair: move('nair', 40, [
-    hp(4, 7, thrust('foot', -10, 18, 52, 20), 9, 361, 30, 88, { dir: 'away' }),
-    hp(8, 24, thrust('foot', -10, 52, 52, 17), 5, 361, 20, 60, { dir: 'away' })], { air: true, landLag: 7, ac: [3, 30] }),
-  // Salto ardent : elle tourne sur elle-même, talon enflammé.
-  fair: move('fair', 40, [hp(8, 14, zone(24, 44, 31, { magic: 1 }), 12, 46, 32, 94)], { air: true, landLag: 12, ac: [4, 32], pose: 'flip' }),
+  name: 'Braise', title: 'La cogneuse', desc: 'Lourde et trapue. Sa chaleur monte à chaque coup donné ou reçu. Rafale de poings, crochet-fusée qui traverse l\'écran (côté, brûle 30 de jauge), souffle de flammes (bas). Jauge pleine : bas + spécial, déflagration.',
+  trait: 'Jauge de chaleur', heat: 1.25,
+  weight: 106, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.66,
+  air: 5.2, airAdd: 0.34, airFric: 0.07, grav: 0.52, fall: 9.2, jump: 13.0, shorthop: 9.0, djump: 12.6,
+  h: 92, w: 44, range: 66,
+  sk: { hip: [0, 38], sh: [2, 66], headR: 13, headD: 14, armU: 18, armL: 19, legU: 19, legL: 20, th: 10 },
+  look: { kind: 'large', pose: 'ember', main: '#e11d48', dark: '#27272f', accent: '#ff9f1c', skin: '#d9dde6', hair: '#3a3f4d',
+    alt: { main: '#0ea5e9', dark: '#0f172a', accent: '#a3e635', skin: '#e2e8f0', hair: '#334155' } },
+}, Object.assign(common('hand', 'handB', 66, 21, 7, 8, { magic: 1 }), {
+  jab: move('jab', 16, [hp(3, 4, thrust('hand', 0, 16, 52, 16), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
+  jab2: move('jab2', 18, [hp(3, 4, thrust('handB', 4, 16, 54, 16), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 7 }),
+  jab3: move('jab3', 30, [hp(5, 7, thrust('foot', 12, 18, 62, 19), 5, 361, 55, 80)]),
+  // Crochet large.
+  ftilt: move('ftilt', 30, [hp(7, 10, arc('hand', 60, -20, 64, 20), 9.5, 361, 35, 92)]),
+  utilt: move('utilt', 28, [hp(6, 11, arc('hand', 20, 140, 60, 20), 7, 94, 38, 80)]),
+  // Marteau : les deux poings abattus devant elle.
+  dtilt: move('dtilt', 24, [hp(6, 8, thrust('hand', -32, 18, 58, 17, { py: 46 }), 6.5, 75, 32, 60)]),
+  dash: move('dash', 36, [hp(6, 13, zone(34, 40, 30), 9.5, 82, 60, 55)], { vel: { s: 1, e: 14, vx: 10 }, pose: 'tackle' }),
+  fsmash: move('fsmash', 50, [hp(15, 18, thrust('hand', 0, 22, 84, 26, { magic: 1 }), 17.5, 42, 33, 96)], { charge: 6, vel: { s: 11, e: 15, vx: 4 } }),
+  usmash: move('usmash', 48, [hp(11, 16, thrust('hand', 86, 22, 84, 24, { magic: 1 }), 15.5, 86, 35, 98)], { charge: 5 }),
+  // Pilon : les deux poings au sol, l'onde part des deux côtés.
+  dsmash: move('dsmash', 50, [
+    hp(12, 15, zone(52, 16, 30, { magic: 1 }), 13.5, 32, 35, 92, { dir: 'away' }),
+    hp(12, 15, zone(-52, 16, 30, { magic: 1 }), 13.5, 32, 35, 92, { dir: 'away' })], { charge: 5 }),
+  // Toupie : bras tendus, deux tours.
+  nair: move('nair', 42, [
+    hp(5, 9, zone(0, 46, 48), 9.5, 361, 30, 88, { dir: 'away' }),
+    hp(10, 24, zone(0, 46, 40), 5, 361, 20, 60, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 30] }),
+  // Double marteau, de haut en bas.
+  fair: move('fair', 42, [hp(9, 13, arc('hand', 85, -35, 62, 23, { magic: 1 }), 13, 46, 32, 94)], { air: true, landLag: 13, ac: [4, 32] }),
   // Réacteur : une explosion dans son dos, qui la propulse vers l'avant.
-  bair: move('bair', 36, [hp(7, 10, zone(-50, 46, 31, { magic: 1 }), 12.5, 32, 30, 98, { dir: 'back' })], { air: true, landLag: 10, ac: [3, 26], vel: { s: 7, e: 7, vx: 5.5 } }),
+  bair: move('bair', 36, [hp(7, 10, zone(-54, 50, 32, { magic: 1 }), 12.5, 32, 30, 98, { dir: 'back' })], { air: true, landLag: 10, ac: [3, 26], vel: { s: 7, e: 7, vx: 5.5 } }),
   // Vrille de flammes : trois touches au-dessus d'elle.
-  uair: move('uair', 34, [hp(4, 6, zone(0, 86, 27, { magic: 1 }), 2.5, 90, 20, 8, { hl: 0.5 }), hp(9, 11, zone(0, 88, 27, { magic: 1 }), 2.5, 90, 20, 8, { hl: 0.5, g: 1 }), hp(14, 17, zone(0, 92, 30, { magic: 1 }), 5, 82, 40, 96, { g: 2 })], { air: true, landLag: 8, ac: [2, 26], pose: 'spin' }),
-  dair: move('dair', 44, [
-    hp(10, 11, thrust('foot', -88, 18, 60, 18), 13, 270, 25, 85),
-    hp(12, 19, thrust('foot', -88, 60, 60, 17), 8, 48, 30, 70)], { air: true, landLag: 14, ac: [4, 34] }),
-  // Rafale : cinq poings enflammés à toute vitesse puis un crochet qui éjecte.
+  uair: move('uair', 34, [hp(4, 6, zone(0, 92, 27, { magic: 1 }), 2.5, 90, 20, 8, { hl: 0.5 }), hp(9, 11, zone(0, 94, 27, { magic: 1 }), 2.5, 90, 20, 8, { hl: 0.5, g: 1 }), hp(14, 17, zone(0, 98, 30, { magic: 1 }), 5, 82, 40, 96, { g: 2 })], { air: true, landLag: 8, ac: [2, 26], pose: 'spin' }),
+  // Poing plongeant.
+  dair: move('dair', 46, [
+    hp(11, 12, thrust('hand', -82, 18, 62, 20, { py: 36 }), 13.5, 270, 25, 85),
+    hp(13, 20, thrust('hand', -82, 62, 62, 18, { py: 36 }), 8, 48, 30, 70)], { air: true, landLag: 15, ac: [4, 36] }),
+  // Rafale : cinq poings enflammés à toute vitesse puis un direct qui éjecte.
   nspecial: move('nspecial', 56, [
-    hp(6, 7, zone(44, 48, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5 }), hp(10, 11, zone(46, 56, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 1 }),
-    hp(14, 15, zone(44, 44, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 2 }), hp(18, 19, zone(46, 58, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 3 }),
-    hp(22, 23, zone(44, 48, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 4 }),
-    hp(30, 34, thrust('hand', 25, 20, 74, 25), 9, 44, 55, 102, { g: 5 })], { vel: { s: 4, e: 24, vx: 1.6 }, pose: 'flurry' }),
-  // Souffle : un jet de flammes qui consomme la jauge de chaleur ; sans chaleur, une simple bouffée.
-  sspecial: move('sspecial', 64, [
-    hp(12, 14, zone(52, 52, 22, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true }),
-    hp(12, 14, zone(92, 52, 26, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true }),
-    hp(12, 14, zone(132, 52, 29, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true }),
-    hp(18, 20, zone(52, 52, 22, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 1 }),
-    hp(18, 20, zone(92, 52, 26, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 1 }),
-    hp(18, 20, zone(132, 52, 29, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 1 }),
-    hp(24, 26, zone(52, 52, 22, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 2 }),
-    hp(24, 26, zone(92, 52, 26, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 2 }),
-    hp(24, 26, zone(132, 52, 29, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 2 }),
-    hp(30, 32, zone(52, 52, 22, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 3 }),
-    hp(30, 32, zone(92, 52, 26, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 3 }),
-    hp(30, 32, zone(132, 52, 29, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 3 }),
-    hp(36, 38, zone(52, 52, 22, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 4 }),
-    hp(36, 38, zone(92, 52, 26, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 4 }),
-    hp(36, 38, zone(132, 52, 29, { magic: 1, nofx: 1 }), 2.1, 30, 16, 6, { hl: 0.4, heat: true, g: 4 }),
-    hp(42, 44, zone(52, 52, 22, { magic: 1, nofx: 1 }), 4.5, 40, 55, 70, { hl: 0.4, heat: true, g: 5 }),
-    hp(42, 44, zone(92, 52, 26, { magic: 1, nofx: 1 }), 4.5, 40, 55, 70, { hl: 0.4, heat: true, g: 5 }),
-    hp(42, 44, zone(132, 52, 29, { magic: 1, nofx: 1 }), 4.5, 40, 55, 70, { hl: 0.4, heat: true, g: 5 })],
-    { drain: { s: 12, e: 44, per: 1.35 }, minHeat: 20, lowVersion: 'puff', jet: [12, 45], pose: 'cast', turn: true }),
-  puff: move('puff', 34, [hp(10, 13, zone(48, 52, 24, { magic: 1 }), 4, 45, 32, 30)], { pose: 'cast', turn: true }),
+    hp(6, 7, zone(46, 52, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5 }), hp(10, 11, zone(48, 60, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 1 }),
+    hp(14, 15, zone(46, 48, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 2 }), hp(18, 19, zone(48, 62, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 3 }),
+    hp(22, 23, zone(46, 52, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 4 }),
+    hp(30, 34, thrust('hand', 20, 20, 78, 25), 9, 44, 55, 102, { g: 5 })], { vel: { s: 4, e: 24, vx: 1.6 }, pose: 'flurry' }),
+  // Crochet-fusée : le poing s'allume et l'emporte droit devant, sans broncher sous les coups. Brûle 30 de jauge ; à froid, un simple pas chassé.
+  sspecial: move('sspecial', 54, [hp(14, 27, zone(42, 50, 30, { magic: 1 }), 14, 40, 62, 82)],
+    { vel: [{ s: 13, e: 27, vx: 13.5, vy: 0 }, { s: 28, e: 28, vx: 4 }], armor: [10, 27], drain: { s: 13, e: 27, per: 2 }, minHeat: 30, lowVersion: 'crochet', once: 'side', turn: true, thrustFx: [13, 27], fxAt: [[13, 'boost']] }),
+  crochet: move('crochet', 44, [hp(13, 19, zone(38, 50, 26), 9, 361, 45, 72)], { vel: [{ s: 11, e: 19, vx: 9, vy: 0 }, { s: 20, e: 20, vx: 3 }], once: 'side', turn: true }),
   uspecial: move('uspecial', 46, [
-    hp(6, 9, thrust('hand', 80, 20, 70, 24, { magic: 1 }), 10, 80, 70, 65),
-    hp(10, 20, thrust('hand', 88, 66, 70, 18, { magic: 1 }), 5, 75, 40, 50)], { vel: { s: 6, e: 6, vy: -15.4 }, helpless: true, ledgeFrom: 14, once: 'up' }),
-  // Attise : se concentre pour faire monter la chaleur. Jauge pleine → Déflagration.
-  dspecial: move('dspecial', 50, [hp(6, 10, zone(0, 42, 50, { magic: 1 }), 4, 70, 55, 30, { dir: 'away' })], { gain: { s: 12, e: 40, per: 1 }, maxVersion: 'deflag', pose: 'slam' }),
-  deflag: move('deflag', 70, [hp(22, 28, zone(0, 46, 100, { magic: 1 }), 18, 55, 55, 76, { dir: 'away' })], { armor: [12, 28], pose: 'slam', noClank: true }),
+    hp(6, 9, thrust('hand', 80, 20, 74, 24, { magic: 1 }), 10, 80, 70, 65),
+    hp(10, 20, thrust('hand', 88, 70, 74, 18, { magic: 1 }), 5, 75, 40, 50)], { vel: { s: 6, e: 6, vy: -15.6 }, helpless: true, ledgeFrom: 14, once: 'up' }),
+  // Souffle : un jet de flammes qui consomme la jauge de chaleur ; sans chaleur, une simple bouffée. Jauge pleine → Déflagration.
+  dspecial: move('dspecial', 64, [].concat(...[0, 1, 2, 3, 4, 5].map(i => [[52, 22], [92, 26], [132, 29]].map(([x, r]) =>
+    hp(12 + i * 6, 14 + i * 6, zone(x, 56, r, { magic: 1, nofx: 1 }), i < 5 ? 2.1 : 4.5, i < 5 ? 30 : 40, i < 5 ? 16 : 55, i < 5 ? 6 : 70, { hl: 0.4, heat: true, g: i })))),
+    { drain: { s: 12, e: 44, per: 1.35 }, minHeat: 20, lowVersion: 'puff', maxVersion: 'deflag', jet: [12, 45, 50, 58], turn: true }),
+  puff: move('puff', 34, [hp(10, 13, zone(50, 56, 24, { magic: 1 }), 4, 45, 32, 30)], { turn: true }),
+  deflag: move('deflag', 70, [hp(22, 28, zone(0, 48, 102, { magic: 1 }), 18, 55, 55, 76, { dir: 'away' })], { armor: [12, 28], pose: 'slam', noClank: true }),
 }));
 
 // ---------- PLUME : planeuse — très légère, cinq sauts, joue dans les airs ----------
@@ -536,14 +529,14 @@ defChar('brak', {
 
 // ---------- MIO : médium — projectiles guidés au stick, comète qui la propulse, aimant qui absorbe ----------
 defChar('mio', {
-  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Guide ses projectiles au stick : éclat à faire exploser, comète qui la propulse si elle la rattrape, étincelle en colonne, aimant qui absorbe les tirs.',
-  trait: 'Projectiles guidés',
+  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Guide ses projectiles au stick : éclat à faire exploser, comète qui la propulse si elle la rattrape, étincelle en colonne. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
+  trait: 'Projectiles guidés', tipper: 1.15, blunt: true,
   weight: 89, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.5,
   air: 6.0, airAdd: 0.42, airFric: 0.05, grav: 0.4, fall: 7.2, jump: 12.2, shorthop: 8.2, djump: 13.2,
   h: 78, w: 38, range: 58, zoner: 1,
   sk: { hip: [0, 27], sh: [2, 50], headR: 15, headD: 15, armU: 13, armL: 14, legU: 13, legL: 15, th: 7 },
-  look: { kind: 'psy', pose: 'mage', main: '#14b8a6', dark: '#134e4a', accent: '#fde047', skin: '#fbe3c8', hair: '#3b2a55',
-    alt: { main: '#f472b6', dark: '#831843', accent: '#a5f3fc', hair: '#fef3c7' } },
+  look: { kind: 'minion', pose: 'mage', main: '#14b8a6', dark: '#134e4a', accent: '#fde047', skin: '#f3ead6', hair: '#5b6170',
+    alt: { main: '#f472b6', dark: '#831843', accent: '#a5f3fc', skin: '#fdf2f8', hair: '#6b5a66' } },
 }, Object.assign(common('hand', 'handB', 58, 18, 7, 7, { magic: 1 }), {
   jab: move('jab', 16, [hp(3, 4, thrust('hand', 0, 14, 46, 14, { magic: 1 }), 3, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
   jab2: move('jab2', 26, [hp(4, 6, thrust('handB', 6, 14, 52, 16, { magic: 1 }), 5, 361, 50, 75)]),
@@ -551,7 +544,8 @@ defChar('mio', {
   utilt: move('utilt', 26, [hp(5, 10, arc('hand', 10, 170, 54, 18, { magic: 1 }), 7, 92, 38, 80)]),
   dtilt: move('dtilt', 20, [hp(5, 7, thrust('foot', -3, 14, 50, 13, { py: 10 }), 5, 30, 30, 50)], { pose: 'crouch' }),
   dash: move('dash', 36, [hp(6, 13, zone(26, 30, 26), 8, 55, 55, 55)], { vel: { s: 1, e: 13, vx: 7.5 }, pose: 'tackle' }),
-  fsmash: move('fsmash', 48, [hp(15, 18, arc('hand', 130, -30, 70, 24, { magic: 1 }), 16, 38, 34, 96)], { charge: 6 }),
+  // Coup d'os : elle sort un grand os et frappe comme à la batte. Plus fort au bout ; renvoie les projectiles.
+  fsmash: move('fsmash', 50, [hp(15, 18, arc('wpn', 62, -22, 82, 17, { py: 38 }), 17, 38, 36, 102)], { charge: 6, deflect: { s: 12, e: 20, x: 44, r: 46 } }),
   usmash: move('usmash', 46, [hp(10, 15, zone(0, 98, 31, { magic: 1 }), 13, 88, 35, 98)], { charge: 5, pose: 'cast' }),
   dsmash: move('dsmash', 44, [
     hp(9, 12, zone(48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' }),
@@ -580,8 +574,8 @@ defChar('mio', {
   uspecial: move('uspecial', 40, [], { steer: { at: 12, max: 110, speed: 8, turn: 0.2, rocket: 'rocket',
     proj: { x: 2, y: 104, vx: 0.4, vy: -7.6, r: 13, life: 140, dmg: 6, ang: 60, bkb: 30, kbg: 20, kind: 'comet', uniq: true } }, helpless: true, once: 'up', pose: 'cast' }),
   rocket: move('rocket', 42, [hp(1, 19, zone(0, 38, 38, { magic: 1 }), 19, 52, 68, 100)], { air: true, aim: { at: 1, speed: 16.5, dur: 19, preset: true }, helpless: true, ledgeFrom: 6, pose: 'ball' }),
-  // Aimant : absorbe les projectiles adverses (et se soigne), puis repousse.
-  dspecial: move('dspecial', 52, [hp(35, 38, zone(0, 40, 58, { magic: 1 }), 5, 60, 50, 45, { dir: 'away' })], { absorb: { s: 5, e: 33, r: 62 }, pose: 'guard' }),
+  // Poigne spectrale : une main surgit à distance, saisit (même derrière un bouclier), soulève et jette où pointe le stick. Ne touche pas au corps à corps.
+  dspecial: move('dspecial', 58, [hp(18, 24, zone(122, 42, 30, { magic: 1, nofx: 1 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 48, bkb: 74, kbg: 62, dir: 'face', aim: true, far: true } })], { ghost: [10, 30, 122, 42], turn: true }),
 }));
 
 // ---------- TIC : automate — repère temporel où revenir, grappin qui ramène, passerelle éphémère, ressort ----------
@@ -892,10 +886,10 @@ const PERSO = {
   vif: { bio: 'Voleuse d\'outre-tombe, pressée et insolente. Ne tient pas en place, finit tes phrases et déteste attendre.',
     intro: ['Trop lent. Déjà.', 'On y va, on y va !'], ko: ['T\'as cligné ?', 'Raté.', 'Allez, plus vite !'], ouch: ['Même pas mal.', 'Pff.'], taunt: ['Je m\'ennuie.'],
     win: 'C\'était l\'échauffement, non ?', onKo: 'smug', onHit: 'angry', fear: 0 },
-  nova: { bio: 'Astronome brillante et tête en l\'air. Hautaine, distraite, elle parle davantage aux étoiles qu\'aux gens.',
-    intro: ['Voyons… où en étais-je ?', 'Faisons vite, j\'ai une comète à 21 h.'], ko: ['Conforme à mes calculs.', 'Prévisible.', 'Notez bien.'], ouch: ['Quelle impolitesse !', 'Mon chapeau !'], taunt: ['Fascinant. Vraiment.'],
+  nova: { bio: 'Mannequin d\'observatoire devenu astronome. Hautaine, distraite, elle parle davantage aux étoiles qu\'aux gens.',
+    intro: ['Voyons… où en étais-je ?', 'Faisons vite, j\'ai une comète à 21 h.'], ko: ['Conforme à mes calculs.', 'Prévisible.', 'Notez bien.'], ouch: ['Quelle impolitesse !', 'Mon anneau !'], taunt: ['Fascinant. Vraiment.'],
     win: 'Les étoiles l\'avaient prédit. Moi aussi.', onKo: 'smug', onHit: 'angry', fear: 120 },
-  braise: { bio: 'Boxeuse au sang chaud. Fonce d\'abord, réfléchit après. Rancunière deux minutes, loyale pour la vie.',
+  braise: { bio: 'Mannequin de frappe qui a fini par rendre les coups. Fonce d\'abord, réfléchit après. Rancunière deux minutes, loyale pour la vie.',
     intro: ['Ça va chauffer !', 'Viens, j\'te mords pas. Enfin si.'], ko: ['Et BOUM !', 'Cramé !', 'Qui d\'autre ?'], ouch: ['Tu vas le regretter !', 'Grrr !'], taunt: ['C\'est tout ce que t\'as ?'],
     win: 'Encore ! J\'suis à peine chaude !', onKo: 'happy', onHit: 'angry', fear: 0, rage: 90 },
   plume: { bio: 'Oiseau coquet et très fier. Soigne ses plumes entre deux coups et se vexe pour un rien.',
@@ -904,7 +898,7 @@ const PERSO = {
   brak: { bio: 'Singe farceur et rigolard. Tout est un jeu, surtout quand il gagne. Ferait n\'importe quoi pour une banane.',
     intro: ['Hi hi ! On joue ?', 'Ouh ouh ! Chat !'], ko: ['Ouh ouh ah ah !', 'Hi hi hi !', 'Encore, encore !'], ouch: ['Ouille !', 'Hé, pas juste !'], taunt: ['Nananère !'],
     win: 'Banane pour Bako ! Hi hi !', onKo: 'happy', onHit: 'worried', fear: 140 },
-  mio: { bio: 'Médium timide qui s\'excuse tout le temps. Voit des esprits partout, en a peur… mais ne lâche jamais.',
+  mio: { bio: 'Petit squelette médium, une bougie sur le crâne. S\'excuse tout le temps, a peur des esprits qu\'elle invoque… mais ne lâche jamais.',
     intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
     win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
   garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Sa garde est aussi sa meilleure attaque.',

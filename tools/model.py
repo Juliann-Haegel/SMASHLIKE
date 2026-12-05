@@ -10,6 +10,7 @@
 #   skip=regex         os laissés au repos (doigts…)      grip=Anim:image   ces os gardent la pose de cette image (poing fermé)
 #   alt=a.png,b.png    textures de rechange (tenues)      emis=image.png    lueurs ajoutées par-dessus la texture
 #   gamma=0.75         éclaircit les textures (les tons sombres surtout)
+#   weld               fusionne les sommets en double (modèles exportés sommet par face)
 #   borrow=a.glb bclips=Nom1,Nom2 bmap=os=os_source,…   animations empruntées à un squelette aux noms d'os différents (même pose de repos, bras en croix)
 import sys, json, struct, base64, io, os, re
 import numpy as np
@@ -181,7 +182,7 @@ if WANT_ANIM:
                 tr = fixT(k, sample(t, v, times, False))
                 if np.abs(tr - restT[k]).max() > 1e-4 * max(1, K): T[k] = tr
         rotJ |= set(R); trJ |= set(T); raw.append((a['name'], n, R, T))
-    if RETARGET:
+    if RETARGET or BORROW:
         # Les deux squelettes ont les mêmes noms d'os et la même pose de repos (bras en croix), mais pas les mêmes proportions ni les mêmes axes :
         # on reporte, os par os, la rotation « monde » depuis le repos, puis on revient aux rotations locales du squelette d'arrivée.
         def qmul(a, b):
@@ -227,7 +228,7 @@ if WANT_ANIM:
                       if np.abs(d).max() > 1e-4: T[k] = fixT(k, trs(nodes[joints[k]])[0] + d * ratio)
               return R, T
           return carry, {a['name']: a for a in j2.get('animations', [])}, acc2
-        carry, anims2, acc2 = source(RETARGET, {})
+        carry, anims2, acc2 = source(RETARGET, {}) if RETARGET else (None, {}, None)
         if GRIP:                                                            # les os laissés de côté (doigts) gardent la pose d'une image donnée
             gname, gf = GRIP.split(':'); Rg, _ = carry(anims2[gname], np.array([float(gf) / FPS, float(gf) / FPS + 1e-3]), False)
             for k in Rg:
@@ -236,11 +237,14 @@ if WANT_ANIM:
             if name in done or (CLIPS and name not in CLIPS): continue
             done.add(name); tmax = max(float(acc2(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
             R, T = carry(a, np.arange(n) / FPS, True); rotJ |= set(R); trJ |= set(T); raw.append((name, n, R, T))
-        if BORROW:
-            carry, anims3, acc3 = source(BORROW, BMAP)
-            for name in BCLIPS:
-                a = anims3[name]; done.add(name); tmax = max(float(acc3(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
+        left = list(BCLIPS)
+        for bpath in (BORROW or '').split(','):                             # emprunts : plusieurs fichiers possibles, chaque animation prise dans celui qui la contient
+            if not bpath: continue
+            carry, anims3, acc3 = source(bpath, BMAP)
+            for name in [x for x in left if x in anims3]:
+                left.remove(name); a = anims3[name]; done.add(name); tmax = max(float(acc3(s_['input']).max()) for s_ in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1)
                 R, T = carry(a, np.arange(n) / FPS, True); rotJ |= set(R); trJ |= set(T); raw.append((name, n, R, T))
+        assert not left, left
     assert not CLIPS or CLIPS <= done, CLIPS - done
     rotJ = sorted(rotJ); trJ = sorted(trJ); clips = {}
     for name, n, R, T in raw:
@@ -254,6 +258,10 @@ if WANT_ANIM:
     if trJ and parent[trJ[0]] >= 0:                                         # squelette dont la racine est couchée (Z vers le haut) : axe vertical des déplacements du bassin
         up = int(np.argmax(np.abs(BW[parent[trJ[0]]][1, :3])))
         if up != 1: anim['up'] = up
+if 'weld' in OPT:                                                           # sommets en double (même position, normale, UV, os) fusionnés
+    key = np.hstack([np.round(pos * 2e4), np.round(nrm / np.maximum(1e-6, np.linalg.norm(nrm, axis=1, keepdims=True)) * 60), np.round(uv * 4096), jn, np.round(wt * 100)]).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+    print('weld', len(pos), '→', len(first)); pos, nrm, uv, jn, wt = pos[first], nrm[first], uv[first], jn[first], wt[first]; idx = inv[idx]
 # quantification
 lo, hi = pos.min(0), pos.max(0)
 qp = np.round((pos - lo) / (hi - lo) * 65535).astype(np.uint16)
@@ -262,6 +270,7 @@ quv = np.round(uv * 65535).astype(np.uint16)
 wt = wt / wt.sum(1, keepdims=True); qw = np.round(wt * 255).astype(np.uint8)
 # texture
 if TEXFILE: im = Image.open(TEXFILE).convert('RGB')
+elif not globals().get('texmat'): im = Image.new('RGB', (64, 64), (128, 128, 128))   # modèle sans image : seules les pastilles de couleur comptent
 else:
     img = j['images'][j['textures'][texmat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
     bv = j['bufferViews'][img['bufferView']]; im = Image.open(io.BytesIO(b[bo + bv.get('byteOffset', 0): bo + bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')

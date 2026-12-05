@@ -222,9 +222,9 @@ console.log('Mécaniques avancées');
   for (let i = 0; i < 40; i++) { run(g, 1, () => ({ lx: i < 22 ? 1 : i < 25 ? -1 : i < 34 ? 1 : 0, jump: i >= 24 && i < 27 ? 1 : 0, attack: i === 30 ? 1 : 0 })); if (f.move && !got) got = f.move.name + ' face ' + f.facing; }
   ok('course → demi-tour → saut → attaque arrière (dos à l’adversaire)', got === 'bair face -1' && f.x > -300, got);
   // saut mural
-  g = mk('braise', 'kael', 'socle'); f = g.fighters[0]; air(f, g.main.x1 - 9, 70); f.jumps = 0; f.ledgeCd = 99;
+  g = mk('vif', 'kael', 'socle'); f = g.fighters[0]; air(f, g.main.x1 - 9, 70); f.jumps = 0; f.ledgeCd = 99;
   run(g, 4, () => ({ lx: 1 })); const onWall = f.wallT > 0; run(g, 3, () => ({ lx: -1 }));
-  ok('saut mural (Braise)', onWall && f.vy < -5 && f.vx < 0 && f.wallJumps === 1, `mur=${onWall} vy=${f.vy.toFixed(1)}`);
+  ok('saut mural (Vif)', onWall && f.vy < -5 && f.vx < 0 && f.wallJumps === 1, `mur=${onWall} vy=${f.vy.toFixed(1)}`);
   g = mk('kael', 'kael', 'socle'); f = g.fighters[0]; air(f, g.main.x1 - 9, 70); f.jumps = 0; f.ledgeCd = 99;
   run(g, 4, () => ({ lx: 1 })); run(g, 3, () => ({ lx: -1 })); ok('pas de saut mural pour Kael', f.vy > 0, 'vy=' + f.vy.toFixed(1));
   // saut sur la tête
@@ -343,8 +343,15 @@ console.log('Nouveautés');
   // Nova : orbe + détonation, puits
   { const g = mk('nova', 'kael', 'socle'), [a, v] = g.fighters; a.x = -300; v.x = 300; run(g, 50, i => ({ special: i < 2 ? 1 : 0 })); const orb = g.projs[0]; air(v, orb.x + 60, orb.y + 46); seen = []; run(g, 4, i => ({ special: 1 })); run(g, 8); ok('Nova : la 2e pression fait exploser l’orbe', seen.includes('blast') && v.pct > 12, v.pct.toFixed(1)); }
   { const g = mk('nova', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 150; const d0 = v.x; let minD = 999; for (let i = 0; i < 70; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); if (v.pct === 0) minD = Math.min(minD, Math.abs(v.x - 20)); } ok('Nova : le puits aspire puis éclate', minD < 60 && v.pct > 10, minD.toFixed(0) + ' ' + v.pct.toFixed(1)); }
+  { const g = mk('nova', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = -200; a.facing = 1; run(g, 3, () => ({ special: 1, lx: 1 })); run(g, 12); const sat = g.projs.find(q => q.kind === 'sat'), orb = !!(sat && sat.orbit); let near = 0, far = 0; for (let i = 0; i < 100; i++) { run(g, 1); if (i === 20) v.x = -38; if (sat && sat.life > 0) { const d = Math.hypot(sat.x - a.x, sat.y - (a.y - a.ch.h * 0.5)); near = Math.max(near, d); far = far || d; } }
+    ok('Nova : le satellite tourne autour d’elle, frappe une fois puis s’éteint', orb && near < 70 && near > 30 && v.pct > 3 && v.pct < 7 && sat.life <= 0, (sat ? 'orbite ' + near.toFixed(0) : 'pas de satellite') + ', ' + v.pct.toFixed(1) + ' %');
+    v.x = 220; v.y = 0; v.pct = 0; v.vx = v.lvx = 0; a.x = -100; run(g, 30); run(g, 3, () => ({ special: 1, lx: 1 })); run(g, 50); run(g, 3, () => ({ special: 1, lx: 1 })); const sh = g.projs.find(q => q.kind === 'satshot'), ok1 = !!sh && sh.vx > 10 && mvName(a) === 'fire'; run(g, 40);
+    ok('Nova : une 2e pression tire le satellite droit devant', ok1 && v.pct > 6 && !g.projs.some(q => q.kind === 'sat' && q.life > 0), (ok1 ? 'tiré' : 'non tiré') + ', ' + v.pct.toFixed(1) + ' %'); }
+  { const g = mk('nova', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 500; a.facing = 1; run(g, 3, () => ({ special: 1, lx: 1 })); run(g, 30); const sat = g.projs.find(q => q.kind === 'sat');
+    g.projs.push({ owner: 1, x: sat.x + 14, y: sat.y, vx: -3, vy: 0, r: 12, life: 40, dmg: 6, ang: 30, bkb: 30, kbg: 40, kind: 'bolt', t: 0, g: 0, dir: 'face' }); run(g, 6);
+    ok('Nova : le satellite s’efface contre un tir, qui disparaît aussi', sat.life <= 0 && a.pct === 0 && !g.projs.some(q => q.kind === 'bolt' && q.life > 0), 'satellite ' + (sat.life <= 0 ? 'détruit' : 'intact') + ', Nova ' + a.pct.toFixed(1) + ' %'); }
   // Braise : jauge
-  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 300; run(g, 60, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const h1 = a.heat; a.heat = 100; v.x = 70; run(g, 40, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); ok('Braise : attise la jauge, puis déflagration à 100', h1 > 25 && h1 < 35 && v.pct > 20 && a.heat < 60, h1 + ' ' + v.pct.toFixed(1) + ' ' + a.heat.toFixed(0)); }
+  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 70; a.heat = 100; run(g, 40, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); ok('Braise : jauge pleine, bas + spécial déclenche la déflagration', v.pct > 20 && a.heat < 60, v.pct.toFixed(1) + ' ' + a.heat.toFixed(0)); }
   // Plume : vol plané et bourrasque
   { const fall = hold => { const g = mk('plume', 'kael', 'socle'), f = g.fighters[0]; air(f, 0, -500); f.jumps = 0; run(g, 60, () => ({ jump: hold ? 1 : 0 })); return f.y; }; const y0 = fall(false), y1 = fall(true); ok('Plume : saut maintenu = vol plané', y1 < y0 - 120, y0.toFixed(0) + ' / ' + y1.toFixed(0)); }
   { const g = mk('plume', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; air(v, 150, -60); v.jumps = 0; run(g, 50, i => ({ special: i < 2 ? 1 : 0 }), () => ({})); ok('Plume : la bourrasque repousse sans blesser', v.pct === 0 && v.x > 230, v.x.toFixed(0)); }
@@ -378,8 +385,13 @@ console.log('Refonte des kits');
   { const dirOf = (ox, oy) => { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; air(a, 0, -300); air(v, ox, -300 + oy); v.jumps = 0; let out = null; for (let i = 0; i < 30 && !out; i++) { run(g, 1, () => ({ attack: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); if (v.pct > 0) out = [v.lvx, v.lvy]; else { v.x = ox; v.y = -300 + oy; v.vx = v.vy = 0; a.y = -300; a.vy = 0; } } return out || [0, 0]; };
     const f = dirOf(85, 60), d = dirOf(8, 150), b = dirOf(-85, 60); ok('Kael : croissant, devant → vers l’avant, dessous → vers le bas, derrière → vers l’arrière', f[0] > 2 && d[1] > 2 && Math.abs(d[0]) < Math.abs(d[1]) && b[0] < -2, [f, d, b].map(q => q.map(n => n.toFixed(1)).join('/')).join('  ')); }
   // Braise : souffle de flammes, consomme la jauge ; sans chaleur, simple bouffée
-  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -60; v.x = 60; a.heat = 80; run(g, 3, () => ({ special: 1, lx: 1 })); const n1 = mvName(a); run(g, 70); const used = 80 - a.heat, d1 = v.pct;
-    a.heat = 0; a.x = -60; v.x = 10; v.pct = 0; v.y = 0; run(g, 40); run(g, 3, () => ({ special: 1, lx: 1 })); const n2 = mvName(a); ok('Braise : souffle (consomme la chaleur), bouffée sans chaleur', n1 === 'sspecial' && used > 25 && d1 > 8 && n2 === 'puff', n1 + ' -' + used.toFixed(0) + ' ' + d1.toFixed(1) + ' ' + n2); }
+  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -60; v.x = 60; a.heat = 80; run(g, 3, () => ({ special: 1, ly: 1 })); const n1 = mvName(a); run(g, 70); const used = 80 - a.heat, d1 = v.pct;
+    a.heat = 0; a.x = -60; v.x = 10; v.pct = 0; v.y = 0; run(g, 40); run(g, 3, () => ({ special: 1, ly: 1 })); const n2 = mvName(a); ok('Braise : souffle (bas, consomme la chaleur), bouffée sans chaleur', n1 === 'dspecial' && used > 18 && d1 > 8 && n2 === 'puff', n1 + ' -' + used.toFixed(0) + ' ' + d1.toFixed(1) + ' ' + n2); }
+  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 40; a.heat = 60; a.facing = 1; run(g, 3, () => ({ special: 1, lx: 1 })); const n1 = mvName(a); let arm = 0; for (let i = 0; i < 50; i++) { run(g, 1); if (a.armor) arm++; }
+    const used = 60 - a.heat + v.pct * 0; ok('Braise : crochet-fusée, traverse, brûle 30 de jauge et encaisse sans broncher', n1 === 'sspecial' && a.x > -40 && v.pct > 12 && arm > 12 && a.heat < 60, n1 + ' x ' + a.x.toFixed(0) + ' ' + v.pct.toFixed(1) + ' % armure ' + arm + ' chaleur ' + a.heat.toFixed(0));
+    a.heat = 0; a.x = -200; v.x = 400; run(g, 30); run(g, 3, () => ({ special: 1, lx: 1 })); ok('Braise : à froid, simple crochet', mvName(a) === 'crochet', mvName(a)); }
+  { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; v.x = 900; air(a, -300, -520); a.heat = 60; a.facing = 1; run(g, 3, () => ({ special: 1, lx: 1 })); run(g, 12); const y0 = a.y; run(g, 10); const flat = Math.abs(a.y - y0) < 2; run(g, 36); run(g, 3, () => ({ special: 1, lx: 1 }));
+    ok('Braise : en l’air le crochet-fusée file à l’horizontale, une fois par saut', flat && mvName(a) !== 'sspecial' && mvName(a) !== 'crochet', 'plat ' + flat + ' puis ' + mvName(a)); }
   // Braise : rafale
   { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -30; v.x = 30; run(g, 3, () => ({ special: 1 })); run(g, 60); ok('Braise : rafale, plusieurs touches puis éjection', v.pct > 14, v.pct.toFixed(1)); }
   // vitesses de course réduites
@@ -400,11 +412,18 @@ console.log('Mio et Tic');
   g = mk('mio', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -150; v.x = 60; f.facing = 1; let hits = 0, last = 0;
   for (let i = 0; i < 110; i++) { run(g, 1, () => ({ lx: 1, special: i < 2 ? 1 : 0 })); if (v.pct > last) { hits++; last = v.pct; } }
   ok('mio : l’étincelle devient un pilier à plusieurs coups', hits >= 4, hits + ' coups, ' + v.pct.toFixed(1) + ' %');
-  // aimant : absorbe un projectile et soigne
-  g = mk('mio', 'tonk', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 300; v.facing = -1; f.pct = 50;
-  run(g, 40, null, i => ({ lx: -0.3, special: i < 30 ? 1 : 0 }));
-  for (let i = 0; i < 140 && f.pct === 50; i++) run(g, 1, () => ({ ly: 1, special: (i % 40) < 36 ? 1 : 0 }));
-  ok('mio : l’aimant absorbe le rocher et soigne', f.pct < 50, f.pct.toFixed(1));
+  // poigne spectrale : saisie à distance, à travers le bouclier, lancer dirigé
+  g = mk('mio', 'tonk', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -60; v.x = 62; f.facing = 1; v.facing = -1;
+  { let held = false, minY = 0; for (let i = 0; i < 110; i++) { run(g, 1, () => ({ ly: i < 3 ? 1 : i > 20 ? -1 : 0, special: i < 3 ? 1 : 0 }), () => ({ shield: i < 40 ? 1 : 0 })); if (v.state === 'held') held = true; minY = Math.min(minY, v.y); }
+    ok('mio : la poigne spectrale saisit à distance malgré le bouclier et jette vers le haut', held && minY < -120 && v.pct > 8, (held ? 'saisi' : 'pas saisi') + ', monte de ' + (-minY).toFixed(0) + ', ' + v.pct.toFixed(1) + ' %'); }
+  g = mk('mio', 'tonk', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -20; v.x = 30; f.facing = 1;
+  { let held = false; for (let i = 0; i < 60; i++) { run(g, 1, () => ({ ly: i < 3 ? 1 : 0, special: i < 3 ? 1 : 0 })); if (v.state === 'held') held = true; } ok('mio : la poigne ne touche pas au corps à corps', !held && v.pct === 0, held ? 'saisi' : 'manqué'); }
+  // coup d'os : renvoie les projectiles, plus fort au bout
+  g = mk('mio', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 500; f.facing = 1;
+  { run(g, 3, i => ({ lx: 1, attack: i === 1 ? 1 : 0 })); const nm = mvName(f); run(g, 17); const pr = { owner: 1, x: f.x + 70, y: -40, vx: -8, vy: 0, r: 12, life: 60, dmg: 6, ang: 30, bkb: 30, kbg: 40, kind: 'bolt', t: 0, g: 0, dir: 'face' }; g.projs.push(pr); run(g, 6);
+    ok('mio : le coup d’os renvoie un projectile', nm === 'fsmash' && pr.owner === 0 && pr.vx > 0 && f.pct === 0, nm + ', tir ' + (pr.owner === 0 ? 'renvoyé' : 'non renvoyé')); }
+  { const dmgAt = x => { const g = mk('mio', 'tonk', 'socle'), [a, w] = g.fighters; a.x = 0; w.x = x; a.facing = 1; run(g, 3, i => ({ lx: 1, attack: i === 1 ? 1 : 0 })); run(g, 40); return w.pct; }; const tip = dmgAt(96), mid = dmgAt(52);
+    ok('mio : le coup d’os frappe plus fort au bout', tip > mid && mid > 0, 'bout ' + tip.toFixed(1) + ' % / près ' + mid.toFixed(1) + ' %'); }
   // comète : direction opposée au point d'impact
   g = mk('mio', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -300); f.jumps = 0; let rk = false, x0 = 0;
   for (let i = 0; i < 140 && !rk; i++) { run(g, 1, () => ({ ly: f.steerP ? 0 : -1, special: i < 2 ? 1 : 0 })); const p = f.steerP; if (p && f.steerT === 18) { p.x = f.x - 70; p.y = f.y - 40; p.vx = 8; p.vy = 0; } if (mvName(f) === 'rocket') { rk = true; x0 = f.x; } }

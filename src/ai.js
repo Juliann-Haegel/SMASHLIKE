@@ -23,12 +23,15 @@ class AI {
       if (f.grounded && adx > 230 && !own('trap') && rnd() < p * 0.07) return sp(0, 1, 30);                                           // piège posé à distance
       if (adx > 110 && adx < 300 && ady < 60 && !own('dagger') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                     // dague boomerang
     } else if (id === 'nova') {
+      const sat = own('sat');
+      if (!sat && adx > 150 && rnd() < p * 0.06) return sp(dir, 0, 40);                                                               // satellite mis en orbite à distance
+      if (sat && sat.t > 30 && adx > 130 && adx < 430 && ady < 34 && rnd() < p * 0.12) return sp(dir, 0, 30);                        // … puis tiré quand la cible est en face
       if (adx > 80 && adx < 200 && ady < 80 && !oOff && rnd() < p * 0.1) return sp(dir * 0.3, 1, 50);                                 // puits
     } else if (id === 'braise') {
       if (f.heat >= 100 && adx < 125 && ady < 95 && rnd() < p * 0.7) return sp(0, 1, 50);                                             // déflagration
-      if (f.heat < 100 && (adx > 380 || (oOff && adx > 240)) && rnd() < p * 0.09) return sp(0, 1, 40);                               // attise
       if (adx < 78 && ady < 40 && rnd() < p * 0.09) return sp(dir * 0.3, 0, 40);
-      if (f.heat >= 35 && f.heat < 100 && adx > 60 && adx < 165 && ady < 45 && rnd() < p * 0.1) return sp(dir, 0, 60);               // souffle de flammes                                                      // rafale de poings
+      if (f.heat >= 30 && adx > 130 && adx < 280 && ady < 40 && rnd() < p * 0.08) return sp(dir, 0, 60);                              // crochet-fusée
+      if (f.heat >= 35 && f.heat < 100 && adx > 60 && adx < 165 && ady < 45 && rnd() < p * 0.08) return sp(0, 1, 60);              // souffle de flammes                                                      // rafale de poings
     } else if (id === 'brak') {
       const full = f.store >= 110;
       if (full && adx < 125 && ady < 45 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 50);                                             // poing en réserve
@@ -47,7 +50,7 @@ class AI {
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé
-      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 150 && Math.abs(q.y - (f.y - 40)) < 70 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.6) return sp(0, 1, 40);   // aimant
+      if (adx > 96 && adx < 148 && dy > -30 && dy < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.06)) return sp(0, 1, 60);   // poigne spectrale, surtout sur un bouclier
     } else if (id === 'tic') {
       if (!f.mark && f.x > g.main.x1 + 160 && f.x < g.main.x2 - 160 && rnd() < p * 0.03) return sp(0, 0, 30);                                    // pose un repère
       if (adx > 105 && adx < 185 && ady < 34 && rnd() < p * 0.04) return sp(dir, 0, 70);                                              // grappin

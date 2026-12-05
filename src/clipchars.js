@@ -1,6 +1,8 @@
 // ============================================================
 //  Combattants joués par des animations de bibliothèque (voir clipSkin dans gorilla.js) :
-//   - Osgar, Morvane et Vif, squelettes « KayKit Skeletons » (Kay Lousberg, CC0), sur le squelette et les animations de Rotin ;
+//   - Osgar, Morvane, Vif et Mio, squelettes « KayKit Skeletons » (Kay Lousberg, CC0), sur le squelette et les animations de Rotin ;
+//   - Braise, grand mannequin « KayKit Character Animations » (Kay Lousberg, CC0), avec ses propres animations ;
+//   - Nova, mannequin « Universal Animation Library 2 » (Quaternius, CC0), avec les animations de cette bibliothèque ;
 //   - Zig le diablotin et Groïk le puglin, « Bestiary - Dungeon Monsters » (Quaternius), animés par « Universal Animation Library 2 » (Quaternius, CC0).
 // ============================================================
 const KK = { hips: 'hips', hand: 'hand.r', legs: { clip: 'Jump_Idle', f: 8 }, legRe: /leg|foot|toes/, armRe: /arm|wrist|hand/ };
@@ -10,7 +12,10 @@ const NEC = Object.assign({ model: 'necro', look: [1, 1, 1], shade: 0.55, ol: 0.
 const IMP = Object.assign({ model: 'imp', k: 1.08, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const PUG = Object.assign({ model: 'puglin', k: 1.08, look: [1.35, 1.35, 1.3], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const ROG = Object.assign({ model: 'rogue', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
-const CLIPCHAR = { squel: SQU, necro: NEC, rogue: ROG, imp: IMP, puglin: PUG };
+const LRG = Object.assign({ model: 'large', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
+const MQF = Object.assign({ model: 'manqf', look: [1, 1, 1], shade: 0.5, ol: 0.8, st: new WeakMap(), moves: {}, idle: ['Idle_FoldArms_Loop', 0] }, QT);
+const MIN = Object.assign({ model: 'minion', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
+const CLIPCHAR = { squel: SQU, necro: NEC, rogue: ROG, imp: IMP, puglin: PUG, large: LRG, manqf: MQF, minion: MIN };
 for (const k in CLIPCHAR) { const O = CLIPCHAR[k]; SKIN3D[k] = function (c) { const m = g3model(O.model); if (!m) return false; clipSkin(c, m, O); }; SKIN[k] = SKIN.robot; }
 
 // ---------- Animations de chaque état du jeu ----------
@@ -35,6 +40,19 @@ const QTS = {
   throwf: ['Melee_Hook', 3, 10], throwb: ['Sword_Regular_B', 4, 14], throwu: ['Sword_Regular_A', 3, 11], throwd: ['TreeChopping_Loop', 17, 29],
 };
 // La bibliothèque n'a pas de course : celle de Rotin (« KayKit Character Animations ») est reportée sur leur squelette par le convertisseur.
+// Braise : grand mannequin (ses propres animations de combat ; sauts, chutes et relevées viennent du squelette moyen).
+LRG.S = {
+  idle: ['Melee_Unarmed_Idle', 0.3], crouch: ['Crouching', 0.25], walk: ['Walking_A', 120, 32], run: ['Running_A', 190, 32, -0.12], brake: ['Jump_Land', 6],
+  squat: ['Jump_Start', 5], land: ['Jump_Land', 3, 12], rise: ['Jump_Start', 12, 18], fall: ['Jump_Idle', 0.5], ball: ['Jump_Land', 6, 0.42],
+  tumble: ['Death_A', 12], hitAir: ['Death_A', 9], hit: ['Hit_A', 2, 13], shield: ['Melee_Blocking', 0.4], shieldHit: ['Melee_Block_Hit', 2, 20],
+  dodge: ['Dodge_Left', 0, 10], airdodge: ['Dodge_Left', 7], down: ['Lie_Idle', 0.3], getup: ['Lie_StandUp', 12, 66], ledge: ['Cheering', 16], ledgeup: ['Lie_StandUp', 42, 68],
+  hold: ['Melee_Unarmed_Punch', 18], held: ['Hit_A', 6], stun: ['Hit_A', 12], taunt: ['Flexing', 4, 70], rebound: ['Hit_A', 6], helpless: ['Death_A', 9],
+  throwf: ['Melee_2H_Attack', 10, 20], throwb: ['Melee_1H_Slash', 20, 33], throwu: ['Melee_Dualwield_SlashCombo', 18, 28], throwd: ['Melee_Dualwield_Slash', 10, 20],
+};
+MIN.S = Object.assign({}, KKS, { throwcmd: ['Ranged_Magic_Raise', 14, 32] });   // Mio : la main levée, elle soulève sa prise à distance
+// Nova : mannequin de bibliothèque, bras croisés ; elle ne marche pas, elle flotte (voir MQF.tweak).
+MQF.S = Object.assign({}, QTS, { idle: ['Idle_FoldArms_Loop', 0.3], walk: ['Idle_FoldArms_Loop', 400, 76], run: ['Idle_Lantern_Loop', 600, 76, -0.3], brake: ['Sword_Block', 8],
+  throwd: ['Sword_Heavy_Combo', 70, 80], taunt: ['Consume', 2, 38], ledge: ['Consume', 20] });
 IMP.S = Object.assign({}, QTS, { run: ['Running_A', 190, 24] }); PUG.S = Object.assign({}, QTS, { walk: ['Walk_Carry_Loop', 70, 60], run: ['Running_A', 130, 24] });
 
 // ---------- État du jeu → pose (commun à tous ces combattants) ----------
@@ -275,6 +293,108 @@ PUG.custom = {
     if (t < 56) return { A: X.an('Farm_Harvest', gorTime({ k: [[0, 6], [10, 26], [14, 30]] }, m, Math.min(t, 14)), { blend: 3, oy: t < 14 ? t * 3 : 60 }), key: 'dig' };
     return { A: X.an('NinjaJump_Start', gorTime({ k: [[56, 2], [62, 8], [84, 12]] }, m, t), { ramp: 3, blend: 2, oy: t < 62 ? (62 - t) * 5 - (t - 56) * 6 : -36 * Math.sin(clamp((84 - t) / 22, 0, 1) * Math.PI / 2) }), key: 'pop' }; },
 };
+MIN.k = 1.0;
+MIN.moves = {
+  jab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 2, out: 5, k: [[0, 8], [3, 16], [5, 18], [16, 30]] },
+  jab2: { clip: 'Melee_Block_Attack', blend: 2, out: 8, k: [[0, 6], [4, 12], [6, 14.5], [14, 18], [26, 32]] },
+  ftilt: { clip: 'Ranged_Magic_Shoot', blend: 3, out: 8, k: [[0, 1], [7, 9], [9, 12], [18, 18], [28, 28]] },
+  utilt: { clip: 'Ranged_Magic_Raise', out: 8, k: [[0, 4], [5, 16], [10, 22], [18, 40], [26, 60]] },
+  dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [5, 10], [7, 12], [20, 0]], k: [[0, 4], [5, 11], [7, 14], [20, 26]] },
+  dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
+  fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
+  usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [15, 26], [30, 44], [46, 60]] },
+  dsmash: { clip: 'Ranged_Magic_Spellcasting_Long', s0: 9, out: 12, k: [[0, 0], [9, 14], [12, 22], [30, 40], [44, 70]] },
+  nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [4, 1], [22, 21], [38, 23]] },
+  fair: { clip: 'Ranged_Magic_Shoot', legs: 1, out: 10, k: [[0, 1], [6, 9], [20, 12], [26, 14], [44, 28]] },
+  bair: { clip: 'Melee_Unarmed_Attack_Kick', out: 8, yawk: [[0, 0], [6, 2.7], [13, 2.7], [26, 0], [34, 0]], k: [[0, 4], [7, 11], [10, 14], [34, 26]] },
+  uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 6], [5, 18], [24, 34], [38, 60]] },
+  dair: { clip: 'Melee_2H_Attack_Stab', legs: 1, ramp: 3, out: 12, pitch: -1.25, k: [[0, 3], [11, 13], [14, 16], [30, 24], [42, 40]] },
+  sspecial: { clip: 'Ranged_Magic_Shoot', out: 8, k: [[0, 1], [12, 9], [16, 13], [30, 20], [50, 28]] },
+  uspecial: { clip: 'Ranged_Magic_Raise', legs: 1, out: 8, k: [[0, 4], [12, 22], [40, 60]] },
+  dspecial: { clip: 'Ranged_Magic_Shoot', out: 10, k: [[0, 1], [14, 9], [18, 12], [26, 13], [40, 18], [58, 28]] },
+  grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
+  dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },
+  ledgeAtk: { clip: 'Ranged_Magic_Shoot', k: [[0, 1], [20, 9], [25, 13], [54, 28]] },
+  getupAtk: { clip: 'Melee_2H_Attack_Spin', k: [[0, 14], [18, 21.5], [23, 30], [46, 60]] },
+};
+MIN.custom = {
+  // éclat : elle l'invoque puis le guide, les mains agitées, tant que spécial est tenu
+  nspecial: (f, m, X) => (X.mt < 16 ? { A: X.an('Ranged_Magic_Spellcasting_Long', lerp(0, 20, X.mt / 16), { blend: 3 }) } : { A: X.an('Ranged_Magic_Spellcasting_Long', 20 + (X.fr * 0.6) % 36, { blend: 4 }), key: 'guide' }),
+  // comète rattrapée : roulée en boule, elle file
+  rocket: (f, m, X) => ({ A: X.an('Jump_Land', 6, { hy: 0.42, pitch: -X.mt * 0.55 * (f.aimX * f.facing < -0.3 ? -1 : 1), py: X.h * 0.42, blend: 3 }), key: 'boule' }),
+};
+MQF.k = 1.0;
+MQF.moves = {
+  jab: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Yes', ka: [[0, 6], [4, 13], [6, 16], [18, 22]] },
+  jab2: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Shield_OneShot', ka: [[0, 10], [5, 17], [8, 20], [28, 25]] },
+  ftilt: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Sword_Regular_B', ka: [[0, 2], [7, 6.4], [10, 8.2], [18, 12], [30, 16]] },
+  utilt: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Sword_Regular_A', ka: [[0, 4], [7, 7], [13, 9.5], [20, 12], [30, 13]] },
+  dtilt: { clip: 'Farm_Harvest', blend: 3, out: 6, k: [[0, 6], [5, 15], [7, 20], [14, 30], [20, 40]] },
+  dash: { clip: 'Idle_Lantern_Loop', loop: true, legs: 1, pitch: -0.4, k: [[0, 0], [40, 30]] },
+  fsmash: { clip: 'OverhandThrow', ramp: 3, s0: 16, out: 10, lunge: [[0, 0], [12, -4], [16, 8], [19, 12], [50, 0]], k: [[0, 2], [12, 10], [16, 15], [19, 22], [32, 30], [50, 40]] },
+  usmash: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Sword_Heavy_Combo', ka: [[0, 63], [17, 70], [23, 78], [52, 79]] },
+  dsmash: { clip: 'Farm_PlantSeed', s0: 10, out: 10, k: [[0, 4], [10, 16], [13, 20], [30, 40], [46, 70]] },
+  nair: { clip: 'Idle_Lantern_Loop', legs: 1, spin: [4, 24, 2], out: 10, k: [[0, 0], [42, 20]] },
+  fair: { clip: 'OverhandThrow', ramp: 3, legs: 1, out: 10, k: [[0, 4], [7, 14], [10, 20], [20, 26], [40, 38]] },
+  bair: { clip: 'Melee_Hook', legs: 1, ramp: 3, out: 10, yawk: [[0, 0], [5, 2.7], [12, 2.7], [26, 0], [40, 0]], k: [[0, 2], [6, 7], [8, 9], [20, 12], [40, 14]] },
+  uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [7, 7], [11, 9.5], [18, 12], [40, 13]] },
+  dair: { clip: 'Chest_Open', legs: 1, out: 10, k: [[0, 2], [10, 12], [14, 20], [30, 26], [48, 38]] },
+  nspecial: { clip: 'Idle_Rail_Call', out: 8, k: [[0, 2], [12, 14], [18, 22], [30, 40], [44, 60]] },
+  detonate: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Yes', ka: [[0, 8], [6, 14], [14, 20], [24, 30]] },
+  sspecial: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Consume', ka: [[0, 4], [10, 10], [13, 16], [26, 28], [36, 38]] },
+  fire: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Shield_OneShot', ka: [[0, 8], [5, 17], [8, 20], [26, 25]] },
+  uspecial: { clip: 'NinjaJump_Start', out: 20, k: [[0, 0], [12, 10], [24, 12], [48, 28]] },
+  dspecial: { clip: 'Idle_Lantern_Loop', loop: true, out: 10, k: [[0, 0], [62, 62]] },
+  grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [8, 6], [11, 9], [36, 14]] },
+  dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [11, 6], [15, 9], [44, 14]] },
+  ledgeAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [20, 5], [26, 12], [54, 16]] },
+  getupAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [18, 5], [23, 12], [46, 16]] },
+};
+// elle flotte : au sol, ses pieds ne touchent pas ; en déplacement, les jambes pendent
+MQF.tweak = (f, A, S) => {
+  if (!f.grounded || S === 'down' || S === 'downbound' || S === 'getup' || S === 'buried' || S === 'ledgeup' || A.floor !== undefined) return;
+  A.oy = (A.oy || 0) + 5 + 2 * Math.sin(f.t * 0.07 + f.id);
+  if (S === 'ground' && (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run')) A.legs = 1;
+};
+LRG.k = 1.0;
+LRG.moves = {
+  jab: { clip: 'Melee_Block_Attack', blend: 2, out: 5, k: [[0, 9], [3, 14.5], [4.5, 17], [16, 26]] },
+  jab2: { clip: 'Melee_Unarmed_Punch', ramp: 3, blend: 2, out: 6, k: [[0, 10], [3, 16.5], [4.5, 19], [18, 30]] },
+  jab3: { clip: 'Melee_Unarmed_Kick', ramp: 3, blend: 3, out: 8, k: [[0, 14], [5, 22.5], [7, 25.5], [16, 32], [30, 46]] },
+  ftilt: { clip: 'Melee_2H_Attack', blend: 3, out: 8, k: [[0, 5], [7, 14], [10, 20], [18, 26], [30, 38]] },
+  utilt: { clip: 'Melee_Dualwield_SlashCombo', blend: 3, out: 8, k: [[0, 19], [6, 24], [11, 28], [16, 28.5], [28, 20]] },
+  dtilt: { clip: 'Melee_Dualwield_Slash', ramp: 3, blend: 3, out: 6, k: [[0, 8], [6, 16], [8, 19], [14, 22], [24, 30]] },
+  dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
+  fsmash: { clip: 'Melee_1H_Stab', ramp: 3, s0: 15, out: 10, lunge: [[0, 0], [11, -6], [15, 14], [18, 20], [50, 0]], k: [[0, 2], [11, 17], [15, 22], [18, 26], [30, 32], [50, 40]] },
+  usmash: { clip: 'Melee_Unarmed_Smash', s0: 11, out: 12, k: [[0, 3], [11, 10], [16, 17.5], [28, 18], [48, 5]] },
+  dsmash: { clip: 'Melee_2H_Slam', ramp: 3, s0: 12, out: 10, k: [[0, 4], [9, 22], [12, 26], [15, 30], [30, 45], [50, 70]] },
+  nair: { clip: 'Melee_2H_Attack', legs: 1, spin: [4, 24, 2], out: 10, k: [[0, 8], [5, 15], [24, 18], [42, 24]] },
+  fair: { clip: 'Melee_Dualwield_Slash', legs: 1, out: 10, k: [[0, 4], [9, 15.5], [13, 19.5], [22, 24], [42, 31]] },
+  bair: { clip: 'Melee_Block_Hit', legs: 1, out: 10, k: [[0, 2], [7, 6], [10, 10], [36, 20]] },
+  uair: { clip: 'Melee_Dualwield_SlashCombo', legs: 1, spin: [3, 18, 2], out: 8, k: [[0, 20], [4, 25], [17, 27.5], [34, 22]] },
+  dair: { clip: 'Melee_1H_Stab', legs: 1, ramp: 3, out: 12, pitch: -1.3, k: [[0, 6], [8, 18], [11, 22.5], [20, 26], [46, 36]] },
+  sspecial: { clip: 'Melee_1H_Stab', ramp: 3, legs: 1, out: 10, pitch: -0.35, k: [[0, 4], [10, 19], [14, 24.5], [27, 25.5], [40, 34], [54, 41]] },
+  crochet: { clip: 'Melee_2H_Attack', out: 8, k: [[0, 5], [11, 13], [13, 15], [19, 21], [44, 38]] },
+  dspecial: { clip: 'Melee_1H_Stab', ramp: 3, out: 10, k: [[0, 8], [10, 22], [12, 24.5], [45, 25.5], [64, 40]] },
+  puff: { clip: 'Melee_Block_Attack', out: 8, k: [[0, 9], [10, 15], [13, 18], [34, 30]] },
+  deflag: { clip: 'Melee_Unarmed_Smash', ramp: 3, out: 12, k: [[0, 0], [14, 16], [22, 27], [28, 34], [50, 60], [70, 90]] },
+  grab: { clip: 'Melee_Unarmed_Punch', ramp: 3, blend: 4, k: [[0, 8], [7, 16], [10, 19], [35, 34]] },
+  dashGrab: { clip: 'Melee_Unarmed_Punch', ramp: 3, blend: 4, k: [[0, 8], [10, 16], [14, 19], [43, 34]] },
+  ledgeAtk: { clip: 'Melee_2H_Attack', k: [[0, 5], [22, 13], [26, 20], [54, 38]] },
+  getupAtk: { clip: 'Melee_2H_Attack', k: [[0, 5], [16, 12], [23, 21], [46, 38]] },
+};
+LRG.custom = {
+  // rafale : les deux poings alternent, puis un grand direct
+  nspecial: (f, m, X) => { const t = X.mt;
+    if (t < 26) { const i = Math.max(0, Math.floor((t - 2) / 4)), q = ((t - 2) / 4) % 1, ev = i % 2 === 0;
+      return { A: X.an(ev ? 'Melee_Unarmed_Punch' : 'Melee_Block_Attack', t < 2 ? (ev ? 12 : 11) : lerp(ev ? 12 : 11, ev ? 18.5 : 17, Math.min(1, q * 1.6)), { blend: 2 }), key: 'raf' + i }; }
+    return { A: X.an('Melee_1H_Stab', gorTime({ k: [[0, 14], [26, 14], [30, 22.5], [34, 26], [44, 32], [56, 40]] }, m, t), { blend: 3, ramp: 3, ox: 10 * clamp((t - 26) / 4, 0, 1) * clamp((56 - t) / 14, 0, 1) }), key: 'rafEnd' }; },
+  // poing montant : elle se ramasse, puis part en vrille, le poing dressé
+  uspecial: (f, m, X) => { const t = X.mt;
+    if (t < 6) return { A: X.an('Melee_Dualwield_SlashCombo', lerp(18, 23, t / 6), { blend: 3 }) };
+    const k = clamp((t - 6) / 16, 0, 1);
+    return { A: X.an('Melee_Dualwield_SlashCombo', lerp(24, 27.5, Math.min(1, k * 3)), { legs: 1, blend: 3 }), th: X.Y + TAU * 2 * easeOut(k), snap: true, key: 'upper' }; },
+};
 
 // ---------- Tenues ----------
 // Rang de la tenue choisie (0 = tenue d'origine), retrouvé d'après les couleurs.
@@ -293,18 +413,71 @@ function clipTex(m, key, paint) {
 }
 // Squelettes : la texture est une palette de 8 × 4 pastilles en dégradé ; on repeint celles du tissu, des os et du métal.
 const KKPAL = { main: [[2, 2, 1.15, 0.5]], dark: [[1, 2, 1.3, 0.6]], skin: [[1, 1, 1.3, 0.62]], hair: [[3, 0, 1.25, 0.45], [3, 1, 1.25, 0.45]] };
-function kkTex(c, m, always) {
-  const L = c.L; if (!always && !clipAlt(L)) return m.tex;
-  return clipTex(m, L.main + L.dark + L.skin + L.hair, (x, S) => {
+function kkTex(c, m, always, PAL, extra) {
+  const L = c.L; PAL = PAL || KKPAL; if (!always && !clipAlt(L)) return m.tex;
+  return clipTex(m, L.main + L.dark + L.skin + L.hair + L.accent, (x, S) => {
     const u = S / 8, v = S / 4, rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-    for (const k in KKPAL) for (const [cx, cy, top, bot] of KKPAL[k]) {
+    for (const k in PAL) for (const [cx, cy, top, bot] of PAL[k]) {
       const col = rgb(L[k]), mk = q => 'rgb(' + col.map(w => Math.round(q > 1 ? w + (255 - w) * (q - 1) : w * q)).join(',') + ')', g = x.createLinearGradient(0, cy * v, 0, (cy + 1) * v);
       g.addColorStop(0, mk(top)); g.addColorStop(1, mk(bot)); x.fillStyle = g; x.fillRect(cx * u, cy * v, u, v);
     }
+    if (extra) extra(x, S, L);
   });
 }
 SQU.after = NEC.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m); };
 ROG.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m, true); };   // Vif : capuche toujours repeinte à sa couleur
+// Braise : même palette que Rotin (colonnes de 64 px : 0-2 gris, 3 blanc, 4 moitié gauche du corps, 7 moitié droite) ; une moitié à sa couleur, l'autre en dégradé de flamme.
+function lrgTex(c, m) {
+  const L = c.L;
+  return clipTex(m, 'lrg' + L.main + L.accent + L.dark + L.skin + L.hair, (x, S) => {
+    const u = S / 512, rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], mk = (col, k) => 'rgb(' + rgb(col).map(v => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)).join(',') + ')';
+    const grad = (col, stops) => { const g = x.createLinearGradient(0, 0, 0, 256 * u); for (const [at, cl, k] of stops) g.addColorStop(at, mk(cl, k)); x.fillStyle = g; x.fillRect(col * 64 * u, 0, 64 * u, 256 * u); };
+    grad(4, [[0, L.main, 1.1], [1, L.main, 0.5]]); grad(7, [[0, L.accent, 1.25], [0.45, L.accent, 0.95], [1, L.main, 0.75]]);
+    grad(3, [[0, L.skin, 1.3], [1, L.skin, 0.72]]); grad(0, [[0, L.dark, 1.15], [1, L.dark, 0.6]]); grad(1, [[0, L.hair, 1.25], [1, L.hair, 0.7]]); grad(2, [[0, L.hair, 1.7], [1, L.hair, 1.0]]);
+    // visage : teinte de la tête, sourcils froncés par-dessus le sourire d'origine
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = mk(L.skin, 1.15); x.fillRect(0, 256 * u, 256 * u, 256 * u); x.globalCompositeOperation = 'source-over';
+    x.strokeStyle = '#1b1b22'; x.lineWidth = 9 * u; x.lineCap = 'round';
+    for (const [a, b, c2, d] of [[58, 358, 104, 374], [198, 358, 152, 374]]) { x.beginPath(); x.moveTo(a * u, b * u); x.lineTo(c2 * u, d * u); x.stroke(); }
+  });
+}
+LRG.after = (c, m) => { if (G3.model) G3.model.tex = lrgTex(c, m); };
+// Nova : le mannequin n'a que deux pastilles de couleur (corps, articulations), repeintes à ses couleurs.
+function mqfTex(c, m) {
+  const L = c.L;
+  return clipTex(m, 'mqf' + L.main + L.accent, (x, S) => { const u = S / 16; x.fillStyle = L.main; x.fillRect(0, S - 2 * u, u, 2 * u); x.fillStyle = L.accent; x.fillRect(u, S - 2 * u, u, 2 * u); });
+}
+// point à la distance k (unités du modèle) le long de l'axe d'un os, dans le repère du jeu
+function clipBoneAt(m, G, bone, k, ax) {
+  const W = m.an.W, a = m.id[bone] * 12, e = ax === undefined ? 1 : ax, L = G.L, x = W[a + 3] + W[a + e] * k, y = W[a + 7] + W[a + 4 + e] * k, z = W[a + 11] + W[a + 8 + e] * k;
+  return [L[0] * x + L[1] * y + L[2] * z + G.t[0], L[3] * x + L[4] * y + L[5] * z + G.t[1], L[6] * x + L[7] * y + L[8] * z + G.t[2]];
+}
+MQF.after = (c, m, G) => {
+  if (G3.model) G3.model.tex = mqfTex(c, m);
+  // anneau d'astre autour de sa tête, penché vers nous pour rester lisible ; une perle en fait le tour
+  const hd = g3jointAt(m, 'Head', G), nk = g3jointAt(m, 'neck_01', G); let n = vsub(hd, nk); n = vlen(n) < 0.01 ? [0, 1, 0] : vnorm(n);
+  const ctr = vadd(hd, n, c.h * 0.085), tl = 0.42, u0 = vnorm(vcross(n, [0.2, 0.1, 1]));
+  const nn = vnorm(vadd(vadd(vmul(n, Math.cos(tl)), [0, 0, 1], Math.sin(tl)), u0, 0.22 * Math.sin(c.fr * 0.03))), e1 = vnorm(vcross(nn, [0.3, 0.2, 1])), e2 = vcross(nn, e1), Rr = c.h * 0.16, N = 16;
+  const at = i => { const a = i / N * TAU; return vadd(vadd(ctr, e1, Math.cos(a) * Rr), e2, Math.sin(a) * Rr); };
+  for (let i = 0; i < N; i++) g3tube(at(i), at(i + 1), c.h * 0.011, c.h * 0.011, c.L.accent, { emis: 0.7, ol: 0.5 });
+  g3ball(at(Math.round(c.fr * 0.12) % N), c.h * 0.03, c.L.hair, { emis: 0.8, ol: 0.6 });
+};
+// Mio : petit squelette ; sa cape (deux bruns d'origine) prend sa couleur, ses yeux la couleur de ses sorts.
+const MINPAL = { main: [[6, 0, 1.2, 0.55], [5, 0, 0.95, 0.42]], dark: [[7, 0, 1.25, 0.6]], skin: [[1, 1, 1.25, 0.66]], hair: [[3, 0, 1.3, 0.5]] };
+MIN.candle = [0.74, 0.2];
+MIN.after = (c, m, G, A) => {
+  if (G3.model) G3.model.tex = kkTex(c, m, true, MINPAL, (x, S, L) => { x.fillStyle = L.accent; x.fillRect(0, S * 0.875, S / 8, S / 8); });
+  // bougie de médium plantée sur le crâne
+  const hb = k => clipBoneAt(m, G, 'head', k), k0 = MIN.candle[0], k1 = k0 + MIN.candle[1], r = c.h * 0.034, fl = 1 + 0.18 * Math.sin(c.fr * 0.5 + (c.f ? c.f.id : 0));
+  g3ball(hb(k0), [r * 1.9, r * 0.7, r * 1.9], '#f1ead8', { ol: 0.6 }); g3tube(hb(k0), hb(k1), r, r * 0.92, '#f6f0e2', { ol: 0.8 });
+  g3ball(hb(k1 + 0.07 * fl), [r * 0.72, r * 1.35 * fl, r * 0.72], c.L.accent, { emis: 1, ol: 0 }); g3ball(hb(k1 + 0.05), r * 0.36, '#ffffff', { emis: 1, ol: 0 });
+  // coup d'os : un grand os tenu à deux mains le temps de la frappe
+  const f = c.f;
+  if (f && f.state === 'attack' && f.move && f.move.name === 'fsmash' && f.mt > 3 && f.mt < f.move.total - 8) {
+    const ap = k => clipBoneAt(m, G, 'handslot.r', k), br = c.h * 0.04, bone = '#efe9d6', s0 = -0.16, s1 = 1.45;
+    g3limb(ap(s0), ap(s1), br, br * 0.9, bone, { ol: 0.9 });
+    for (const [k, q] of [[s0, 1.2], [s1, 1.75]]) for (const o of [-1, 1]) { const p = ap(k), d = vnorm(vsub(ap(k + 0.1), p)), sd = vnorm(vcross(d, [0, 0, 1])); g3ball(vadd(vadd(p, sd, o * br * q * 0.75), d, k === s0 ? -br * 0.4 : br * 0.4), br * q, bone, { ol: 0.9 }); }
+  }
+};
 // Diablotin et puglin : deux textures de rechange livrées avec le modèle, la dernière tenue est une version cendrée de l'originale.
 function qtTex(c, m, O) {
   const n = clipAlt(c.L); if (!n) return m.tex;

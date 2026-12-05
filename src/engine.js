@@ -12,6 +12,7 @@ function blankRaw() {
 
 // Entrées d'un joueur. Chaque bouton est un masque de bits (un bit par touche physique) :
 // appuyer sur une 2e touche de saut pendant que la 1re est tenue compte comme un nouvel appui.
+const easeOutQ = k => 1 - (1 - k) * (1 - k);
 class Ctl {
   constructor() {
     this.lx = 0; this.ly = 0; this.d = {}; this.buf = {}; this.m = {}; this.pend = {};
@@ -177,6 +178,17 @@ class Game {
         Object.assign(p, m.detonate, { vx: 0, vy: 0, hit: {}, t: 0 });
         this.ev('blast', p.x, p.y, p.r);
         this.startMove(f, 'detonate');
+        return true;
+      }
+    }
+    if (m.relaunch) {                      // satellite : déjà en orbite, la seconde pression le tire droit devant
+      const p = this.projs.find(q => q.owner === f.id && q.kind === m.proj.kind && q.orbit && q.life > 0);
+      if (p) {
+        if (p.t < 10) return false;
+        if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
+        Object.assign(p, m.relaunch, { orbit: null, vx: m.relaunch.vx * f.facing, vy: 0, v0: m.relaunch.vx * f.facing, pierce: false, hit: null, rehit: 0, t: 0, x: f.x + f.facing * 40, y: f.y - f.ch.h * 0.6 });
+        this.ev('shoot', p.x, p.y);
+        this.startMove(f, 'fire');
         return true;
       }
     }
@@ -423,9 +435,13 @@ class Game {
         const v = f.grabbed;
         if (!f.grounded) { if (f.t < 12) { f.vx *= 0.8; f.vy = 0; } else this.airPhysics(f, 0.6); }
         if (f.t === 12 && v) {
-          const th = f.throwDir === 'cmd' ? f.cmd : ch.throws[f.throwDir];
+          let th = f.throwDir === 'cmd' ? f.cmd : ch.throws[f.throwDir];
           f.grabbed = null; v.grabbedBy = null;
-          const dirx = th.dir === 'back' ? -f.facing : f.facing;
+          let dirx = th.dir === 'back' ? -f.facing : f.facing;
+          if (th.aim && Math.hypot(c.lx, c.ly) > 0.4) {                    // lancer dirigé : la cible part où pointe le stick (pas plus bas que 30° sous l'horizontale)
+            if (Math.abs(c.lx) > 0.3) dirx = sgn(c.lx);
+            let deg = Math.atan2(-c.ly, Math.abs(c.lx)) / D2R; deg = Math.max(-30, deg); th = Object.assign({}, th, { ang: deg < 0 ? deg + 360 : deg });
+          }
           this.el = 'blunt';
           const key = 'throw' + f.throwDir, mul = this.staleMul(f, key);
           this.staleAdd(f, key, this.frame);
@@ -842,10 +858,12 @@ class Game {
       const k = Math.min(1, a.t / 12);
       if (a.throwDir === 'b') ox = lerp(ox, -ox, k);
       else if (a.throwDir === 'u') oy = -a.ch.h * 0.7 * k;
+      else if (a.throwDir === 'cmd' && a.cmd.far) { ox = a.farX - a.x; oy = a.farY - a.y - 26 * easeOutQ(k); }   // poigne spectrale : soulevée là où elle a été prise
       else if (a.throwDir === 'cmd') { oy = -a.ch.h * 0.85 * Math.sin(k * Math.PI * 0.75); ox *= 1 - 0.5 * k; }
     }
     v.x = a.x + ox; v.y = a.y + oy; v.facing = -a.facing; v.vx = v.vy = v.lvx = v.lvy = 0;
     v.grounded = a.grounded; v.plat = a.plat;
+    if (a.state === 'throw' && a.throwDir === 'cmd' && a.cmd.far) { v.grounded = false; v.plat = null; }
   }
 
   // ------------------------------------------------ coups
@@ -926,10 +944,10 @@ class Game {
     let dmg = h.dmg * mul;
     if (mv && mv.name === 'counterAtk') dmg = Math.max(dmg, a.counterDmg || 0);
     const kd = a.ch.look.kind, sw = h.sw;
-    this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (kd === 'ember' ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' && !a.ch.blunt ? 'slash' : 'blunt';
+    this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (a.ch.heat ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' && !a.ch.blunt ? 'slash' : 'blunt';
     const sKey = proj ? 'proj:' + proj.kind : mv ? mv.name : null;
     if (sKey && !h.grab) dmg *= this.staleMul(a, sKey);
-    const dirx = proj ? (sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
+    const dirx = proj ? (proj.orbit ? sgn(v.x - a.x) || a.facing : sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
       : h.dir === 'back' ? -a.facing : h.dir === 'away' ? (sgn(v.x - a.x) || a.facing) : h.dir === 'in' ? (sgn(a.x - v.x) || -a.facing) : a.facing;
     if (v.state === 'held' && v.grabbedBy !== a) return;
     if (proj && proj.wind) {               // bourrasque : pousse sans blesser
@@ -969,7 +987,7 @@ class Game {
       const s = v.state;
       if (s === 'ledge' || s === 'ledgeup' || s === 'ledgeroll' || s === 'holding' || s === 'held' || s === 'throw' || s === 'buried' || v.lying) return;
       a.grabbed = v; a.holdMax = 55 + Math.floor(v.pct * 0.35); a.pummelCd = 0; a.vx = 0; a.carry = false;
-      if (h.cmd) { a.cmd = h.cmd; a.throwDir = 'cmd'; a.vy = 0; this.setState(a, 'throw'); }
+      if (h.cmd) { a.cmd = h.cmd; a.throwDir = 'cmd'; a.vy = 0; a.farX = v.x; a.farY = v.y; this.setState(a, 'throw'); if (h.cmd.far) this.ev('tk', v.x, v.y - v.ch.h * 0.5, a.id); }
       else this.setState(a, 'holding');
       a.reel = h.reel ? { t: 0, n: h.reel, x: v.x, y: v.y } : null; if (h.reel) { a.holdMax += h.reel; if (h.dmg) { const dl = h.dmg * K.DMG1V1; v.pct += dl; a.dealt += dl; v.flash = 8; } }
       v.grabbedBy = a; this.setState(v, 'held'); v.vx = v.vy = v.lvx = v.lvy = 0;
@@ -1106,7 +1124,8 @@ class Game {
       r: p.r, life: p.life, dmg: p.dmg, ang: p.ang, bkb: p.bkb, kbg: p.kbg, kind: p.kind, t: 0, g: 0, dir: 'face',
       grav: p.grav || 0, stick: !!p.stick, arm: p.arm || 0, wind: p.wind || 0, pierce: !!p.pierce, stuck: null, hit: p.pierce ? {} : null, boom: p.boom || 0, v0: p.vx * f.facing, back: false,
     };
-    pr.snare = p.snare || 0; if (p.held) f.heldP = pr;                       // arme lancée : sa main reste vide tant qu'elle vole
+    pr.snare = p.snare || 0; if (p.held) f.heldP = pr;
+    pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
       let best = null; for (const sf of this.surfaces) if (pr.x >= sf.x1 && pr.x <= sf.x2 && sf.y >= f.y - 40 && sf.y <= f.y + 90 && (!best || sf.y < best.y)) best = sf;
@@ -1141,6 +1160,10 @@ class Game {
       if (p.stuck) {
         p.x += p.stuck.vx;
         if (p.x < p.stuck.x1 || p.x > p.stuck.x2) p.stuck = null;
+      } else if (p.orbit) {
+        const o = this.fighters[p.owner], q = p.orbit;
+        if (o.state === 'dead' || o.state === 'respawn') { p.life = 0; continue; }
+        q.a += q.w; p.x = o.x + Math.cos(q.a) * q.r; p.y = o.y - o.ch.h * 0.5 + Math.sin(q.a) * q.r * 0.6;
       } else {
         const py = p.y;
         if (p.grav) p.vy += p.grav;
