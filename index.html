@@ -128,6 +128,15 @@ function heavyKit(moves, k, dk, skip, rec) {
 function defChar(id, o, moves) {
   const c = Object.assign({ id, airJumps: 1, squat: 3, zoner: 0, airBase: 0.05, pow: 1, tipper: 0, heat: 0, glide: 0 }, o);
   c.initDash *= 0.8; c.run *= 0.76;          // sprint un peu moins rapide (réglage global)
+  // attaques puissantes : élan plus long pour tout le monde (+35 %, entre 4 et 6 images) ; la frappe et la récupération ne changent pas
+  for (const n of ['fsmash', 'usmash', 'dsmash']) {
+    const m = moves[n]; if (!m || !m.parts.length) continue;
+    const d = Math.max(4, Math.min(6, Math.round(m.parts[0].s * 0.35)));
+    for (const p of m.parts) { p.s += d; p.e += d; }
+    m.total += d; if (typeof m.charge === 'number') m.charge += d;
+    for (const key of ['armor', 'intang']) if (Array.isArray(m[key])) m[key] = [m[key][0] + d, m[key][1] + d];
+    if (m.vel) m.vel = Object.assign({}, m.vel, { s: m.vel.s + d, e: m.vel.e + d });
+  }
   c.moves = moves; c.throws = throwsFor(c.pow);
   c.look.skins = [c.look.alt].concat(SKINS_EXTRA[id] || []);
   CHARS[id] = c; CHAR_IDS.push(id);
@@ -2064,7 +2073,7 @@ class AI {
         const lagging = o.state === 'lag' || o.state === 'stun' || o.state === 'helpless' || (o.state === 'attack' && o.mt > 12);
         r.lx = dir * 0.3;
         if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
-        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 14 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
+        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 18 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
         else if (k < 0.5) { r.attack = true; this.cd = 8; }
         else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
         else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }

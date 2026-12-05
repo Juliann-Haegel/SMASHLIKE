@@ -100,6 +100,15 @@ function heavyKit(moves, k, dk, skip, rec) {
 function defChar(id, o, moves) {
   const c = Object.assign({ id, airJumps: 1, squat: 3, zoner: 0, airBase: 0.05, pow: 1, tipper: 0, heat: 0, glide: 0 }, o);
   c.initDash *= 0.8; c.run *= 0.76;          // sprint un peu moins rapide (réglage global)
+  // attaques puissantes : élan plus long pour tout le monde (+35 %, entre 4 et 6 images) ; la frappe et la récupération ne changent pas
+  for (const n of ['fsmash', 'usmash', 'dsmash']) {
+    const m = moves[n]; if (!m || !m.parts.length) continue;
+    const d = Math.max(4, Math.min(6, Math.round(m.parts[0].s * 0.35)));
+    for (const p of m.parts) { p.s += d; p.e += d; }
+    m.total += d; if (typeof m.charge === 'number') m.charge += d;
+    for (const key of ['armor', 'intang']) if (Array.isArray(m[key])) m[key] = [m[key][0] + d, m[key][1] + d];
+    if (m.vel) m.vel = Object.assign({}, m.vel, { s: m.vel.s + d, e: m.vel.e + d });
+  }
   c.moves = moves; c.throws = throwsFor(c.pow);
   c.look.skins = [c.look.alt].concat(SKINS_EXTRA[id] || []);
   CHARS[id] = c; CHAR_IDS.push(id);
