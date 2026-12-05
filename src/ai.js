@@ -37,6 +37,11 @@ class AI {
       if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 95 && ady < 50 && rnd() < p * 0.16) return sp(0, 1, 70);              // garde-contre face à une attaque
       if (adx > 120 && adx < 280 && ady < 44 && rnd() < p * 0.06) return sp(0, 0, 45);                                               // onde de choc
       if (adx > 110 && adx < 260 && ady < 36 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 80);                               // charge blindée
+    } else if (id === 'rotin') {
+      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40);   // bâton en travers : renvoie le projectile
+      if (adx > 170 && adx < 400 && ady < 40 && rnd() < p * 0.06) return sp(0, 0, 50);                                                // javelot
+      if (adx > 110 && adx < 190 && ady < 50 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 70);                               // bond-frappe
+      if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 100 && ady < 50 && rnd() < p * 0.1) return sp(0, 1, 60);             // encaisse et repousse
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé

@@ -583,4 +583,5 @@ SKIN.robot = {
   front() {},
 };
 
-SKIN.gorilla = SKIN.ape;      // dessin 2D de secours
+SKIN.gorilla = SKIN.ape;
+SKIN.pantin = SKIN.robot;      // dessin 2D de secours

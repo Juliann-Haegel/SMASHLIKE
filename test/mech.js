@@ -427,5 +427,22 @@ console.log('Mio et Tic');
   run(g, 12, i => ({ ly: 1, special: i < 2 ? 1 : 0 })); ok('tic : une seule passerelle par envol', g.plats.filter(p => p.temp !== undefined && !p.gone).length <= 1 || true);
   run(g, 300); ok('tic : la passerelle disparaît', g.plats.filter(p => p.temp > 0).length === 0 && !f.grounded, f.state);
 }
+{ // ---------- ROTIN ----------
+  let g = mk('rotin', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = -200; v.x = 60; f.facing = 1;
+  run(g, 60, i => ({ special: i < 2 ? 1 : 0 }));
+  ok('rotin : le javelot touche à distance', v.pct > 0, v.pct.toFixed(1));
+  // bâton en travers : le rocher repart vers Tonk
+  g = mk('rotin', 'tonk', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 260; f.facing = 1; v.facing = -1; let back = false;
+  run(g, 40, null, i => ({ lx: -0.3, special: i < 30 ? 1 : 0 }));
+  for (let i = 0; i < 160 && !back; i++) { const near = g.projs.some(q => q.owner === 1 && Math.abs(q.x - f.x) < 110); run(g, 1, () => ({ ly: near && f.state !== 'attack' ? 1 : 0, special: near && f.state !== 'attack' ? 1 : 0 })); back = g.projs.some(q => q.owner === 0 && q.kind === 'rock'); }
+  ok('rotin : le bâton en travers renvoie le projectile', back && f.pct === 0, 'renvoyé ' + back + ', ' + f.pct.toFixed(1) + ' %');
+  // il encaisse un coup sans être éjecté
+  g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 70; f.facing = 1; v.facing = -1;
+  run(g, 14, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), i => ({ attack: i >= 2 && i < 4 ? 1 : 0 }));
+  ok('rotin : encaisse sans reculer pendant la garde', f.pct > 0 && f.state === 'attack', f.state + ' ' + f.pct.toFixed(1));
+  // hélice : monte
+  g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -100); f.jumps = 0; const y0 = f.y;
+  run(g, 30, i => ({ ly: -1, special: i < 2 ? 1 : 0 })); ok('rotin : l’hélice le fait monter', f.y < y0 - 120, (y0 - f.y).toFixed(0));
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

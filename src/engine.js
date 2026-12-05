@@ -918,7 +918,7 @@ class Game {
     let dmg = h.dmg * mul;
     if (mv && mv.name === 'counterAtk') dmg = Math.max(dmg, a.counterDmg || 0);
     const kd = a.ch.look.kind, sw = h.sw;
-    this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (kd === 'ember' ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' ? 'slash' : 'blunt';
+    this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (kd === 'ember' ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' && !a.ch.blunt ? 'slash' : 'blunt';
     const sKey = proj ? 'proj:' + proj.kind : mv ? mv.name : null;
     if (sKey && !h.grab) dmg *= this.staleMul(a, sKey);
     const dirx = proj ? (sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
@@ -1095,6 +1095,14 @@ class Game {
         const ab = v.state === 'attack' && v.move && v.move.absorb;
         if (!ab || v.id === p.owner || v.mt < ab.s || v.mt > ab.e || Math.hypot(p.x - v.x, p.y - (v.y - v.ch.h * 0.5)) > ab.r + p.r) continue;
         v.pct = Math.max(0, v.pct - p.dmg * 1.6); p.life = 0; this.ev('heal', v.x, v.y - v.ch.h * 0.5); break;
+      }
+      if (p.life > 0 && p.dmg > 0 && !p.stuck) for (const v of this.fighters) {  // bâton en travers : renvoie les projectiles adverses vers l'envoyeur
+        const df = v.state === 'attack' && v.move && v.move.deflect;
+        if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e || Math.hypot(p.x - v.x - v.facing * df.x, p.y - (v.y - v.ch.h * 0.45)) > df.r + p.r) continue;
+        v.hitlag = Math.max(v.hitlag, 4); this.ev('clank', p.x, p.y, p.dmg + 6);
+        if (p.steer || Math.abs(p.vx) < 2) { p.life = 0; break; }                 // guidé ou immobile : simplement dissipé
+        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * v.facing; if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;
+        p.dmg = Math.round(p.dmg * 12) / 10; p.hit = {}; p.life = Math.max(p.life, 40); break;
       }
       if (p.stuck) {
         p.x += p.stuck.vx;

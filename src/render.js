@@ -553,6 +553,12 @@ function drawProj(ctx, p, g) {
   if (p.kind === 'wave') {
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-p.r, 0, p.r * 1.4, -0.9, 0.9); ctx.stroke();
     ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-p.r - 8, 0, p.r * 1.4, -0.8, 0.8); ctx.stroke();
+  } else if (p.kind === 'staff') {            // bâton lancé comme un javelot : il file pointe en avant en vrillant un peu
+    ctx.rotate(Math.sin(p.t * 0.5) * 0.06); const l = 40, w2 = 4.2;
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; for (const o of [-7, 7]) { ctx.beginPath(); ctx.moveTo(-l - 26, o); ctx.lineTo(-l + 6, o); ctx.stroke(); } ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#10121a'; ctx.lineWidth = w2 + 3.4; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l, 0); ctx.stroke();
+    ctx.strokeStyle = '#c89a5b'; ctx.lineWidth = w2; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l, 0); ctx.stroke();
+    ctx.strokeStyle = L.accent; ctx.lineWidth = w2 + 1.6; for (const [u, v] of [[-l, -l + 9], [l - 9, l]]) { ctx.beginPath(); ctx.moveTo(u, 0); ctx.lineTo(v, 0); ctx.stroke(); }
   } else if (p.kind === 'rock') {
     ctx.rotate(p.t * 0.16); const r = p.r;
     ctx.fillStyle = '#b98a2f'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.beginPath();

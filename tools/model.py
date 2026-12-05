@@ -2,6 +2,8 @@
 # Usage : python3 tools/model.py <genre> <fichier.glb> [options]   — relancer pour chaque modèle, puis node build.js
 #   Nom=Os   pièce rigide (épée…) qui suit un os        anim   embarque aussi les animations du fichier (30 images/s)
 #   fit      ramène le modèle à 1,7 de haut, pieds à 0    tex=768   taille de la texture
+#   more=a.glb,b.glb   animations prises aussi dans d'autres fichiers du même squelette (os appariés par leur nom)
+#   clips=Nom1,Nom2    ne garde que ces animations        texfile=image.png   texture fournie à part
 import sys, json, struct, base64, io, os, re
 import numpy as np
 from PIL import Image
@@ -9,6 +11,9 @@ from PIL import Image
 kind, path = sys.argv[1], sys.argv[2]
 OPT = sys.argv[3:]; WANT_ANIM = 'anim' in OPT; FIT = 'fit' in OPT
 tex_size = next((int(a[4:]) for a in OPT if a.startswith('tex=')), 1024)
+opt = lambda k: next((a[len(k) + 1:] for a in OPT if a.startswith(k + '=')), None)
+MORE = [x for x in (opt('more') or '').split(',') if x]; CLIPS = set(x for x in (opt('clips') or '').split(',') if x); TEXFILE = opt('texfile')
+OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile='))]
 b = open(path, 'rb').read()
 jl = struct.unpack_from('<I', b, 12)[0]
 j = json.loads(b[20:20 + jl]); bo = 20 + jl + 8
@@ -36,7 +41,7 @@ for node in j['nodes']:
             w = acc(at['WEIGHTS_0']); w = w.astype(np.float32) / (1 if w.dtype == np.float32 else np.iinfo(w.dtype).max); jn_ = acc(at['JOINTS_0']).astype(np.int32)
         else:                                                               # pièce rigide : posée sur son os, à 100 %
             bone = rawnames.index(attach[mesh['name']]); p = p + bind[bone]; jn_ = np.zeros((len(p), 4), np.int32); jn_[:, 0] = bone; w = np.zeros((len(p), 4), np.float32); w[:, 0] = 1
-        if 'TEXCOORD_0' in at and 'baseColorTexture' in mat['pbrMetallicRoughness']: u = acc(at['TEXCOORD_0']).astype(np.float32); texmat = mat; u = u - np.floor(u.min(0)); assert u.max() <= 1.0001
+        if 'TEXCOORD_0' in at and ('baseColorTexture' in mat['pbrMetallicRoughness'] or TEXFILE): u = acc(at['TEXCOORD_0']).astype(np.float32); texmat = mat; u = u - np.floor(u.min(0)); assert u.max() <= 1.0001
         else:                                                               # couleur unie : une pastille dans la bande de palette, sous la texture
             col = tuple(int(round(255 * (c ** (1 / 2.2)))) for c in mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1])[:3])
             if col not in palette: palette.append(col)
@@ -63,6 +68,15 @@ b64 = lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 # mise à l'échelle : p' = K (p - OFF)
 K, OFF = 1.0, np.zeros(3)
 if FIT: OFF = np.array([0, pos[:, 1].min(), 0]); K = 1.7 / (pos[:, 1].max() - pos[:, 1].min()); pos = ((pos - OFF) * K).astype(np.float32); bind = (bind - OFF) * K
+
+def reader(path):                                                          # un autre .glb : son JSON et un lecteur d'accesseurs
+    b2 = open(path, 'rb').read(); l2 = struct.unpack_from('<I', b2, 12)[0]; j2 = json.loads(b2[20:20 + l2]); o2 = 20 + l2 + 8
+    def acc2(i):
+        a = j2['accessors'][i]; bv = j2['bufferViews'][a['bufferView']]; n = NC[a['type']]; dt = np.dtype(CT[a['componentType']])
+        off = o2 + bv.get('byteOffset', 0) + a.get('byteOffset', 0); stride = bv.get('byteStride', 0)
+        if stride and stride != dt.itemsize * n: return np.array([np.frombuffer(b2, dt, n, off + k * stride) for k in range(a['count'])])
+        return np.frombuffer(b2, dt, a['count'] * n, off).reshape(a['count'], n)
+    return j2, acc2
 
 # ---------- animations : rotations locales des os à 30 images/s, déplacement des os qui en ont un ----------
 anim = None
@@ -92,14 +106,20 @@ if WANT_ANIM:
     def sample(t, v, times, quat):
         i = np.clip(np.searchsorted(t, times, 'right') - 1, 0, len(t) - 2); f = np.clip((times - t[i]) / np.maximum(1e-9, t[i + 1] - t[i]), 0, 1)[:, None]
         return slerp(v[i], v[i + 1], f) if quat else v[i] * (1 - f) + v[i + 1] * f
-    raw = []; rotJ = set(); trJ = set()
-    for a in j['animations']:
-        tmax = max(float(acc(s['input']).max()) for s in a['samplers']); n = int(round(tmax * FPS)) + 1; times = np.arange(n) / FPS
+    raw = []; rotJ = set(); trJ = set(); sources = [(j, acc, {n: k for k, n in enumerate(joints)})]
+    for path2 in MORE:                                                      # mêmes os, retrouvés par leur nom
+        j2, acc2 = reader(path2); sources.append((j2, acc2, {i: rawnames.index(n.get('name')) for i, n in enumerate(j2['nodes']) if n.get('name') in rawnames and 'mesh' not in n}))
+    done = set()
+    for jj, accf, jmap in sources:
+      for a in jj.get('animations', []):
+        if a['name'] in done or (CLIPS and a['name'] not in CLIPS): continue
+        done.add(a['name'])
+        tmax = max(float(accf(s['input']).max()) for s in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1); times = np.arange(n) / FPS
         R, T = {}, {}
         for c in a['channels']:
-            if c['target']['node'] not in joints: continue
-            k = joints.index(c['target']['node']); s = a['samplers'][c['sampler']]; assert s.get('interpolation', 'LINEAR') == 'LINEAR'
-            t = acc(s['input'])[:, 0].astype(float); v = acc(s['output']).astype(float)
+            if c['target']['node'] not in jmap: continue
+            k = jmap[c['target']['node']]; s = a['samplers'][c['sampler']]; assert s.get('interpolation', 'LINEAR') in ('LINEAR', 'STEP'), s.get('interpolation')
+            t = accf(s['input'])[:, 0].astype(float); v = accf(s['output']).astype(float)
             if len(t) == 1: t = np.array([0, 1.0]); v = np.vstack([v, v])
             if c['target']['path'] == 'rotation':
                 q = sample(t, v, times, True)
@@ -108,6 +128,7 @@ if WANT_ANIM:
                 tr = fixT(k, sample(t, v, times, False))
                 if np.abs(tr - restT[k]).max() > 1e-4 * max(1, K): T[k] = tr
         rotJ |= set(R); trJ |= set(T); raw.append((a['name'], n, R, T))
+    assert not CLIPS or CLIPS <= done, CLIPS - done
     rotJ = sorted(rotJ); trJ = sorted(trJ); clips = {}
     for name, n, R, T in raw:
         q = np.stack([R.get(k, np.repeat(restQ[k][None], n, 0)) for k in rotJ], 1)                    # n × os × 4
@@ -124,8 +145,10 @@ qn = np.round(nrm / np.maximum(1e-6, np.linalg.norm(nrm, axis=1, keepdims=True))
 quv = np.round(uv * 65535).astype(np.uint16)
 wt = wt / wt.sum(1, keepdims=True); qw = np.round(wt * 255).astype(np.uint8)
 # texture
-img = j['images'][j['textures'][texmat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
-bv = j['bufferViews'][img['bufferView']]; im = Image.open(io.BytesIO(b[bo + bv.get('byteOffset', 0): bo + bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')
+if TEXFILE: im = Image.open(TEXFILE).convert('RGB')
+else:
+    img = j['images'][j['textures'][texmat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
+    bv = j['bufferViews'][img['bufferView']]; im = Image.open(io.BytesIO(b[bo + bv.get('byteOffset', 0): bo + bv.get('byteOffset', 0) + bv['byteLength']])).convert('RGB')
 im = im.resize((1024, TEXH), Image.LANCZOS)
 if tex_size != 1024 and not palette: im = im.resize((tex_size, tex_size), Image.LANCZOS)
 if palette:

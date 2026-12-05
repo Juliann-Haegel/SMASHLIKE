@@ -76,6 +76,7 @@ const SKINS_EXTRA = {
   plume: [{ main: '#fde68a', dark: '#92400e', accent: '#16a34a', hair: '#16a34a' }, { main: '#fbcfe8', dark: '#9d174d', accent: '#7c3aed', hair: '#7c3aed' }],
   mio: [{ main: '#6366f1', dark: '#1e1b4b', accent: '#fb923c', hair: '#e2e8f0' }, { main: '#ef4444', dark: '#450a0a', accent: '#fef9c3', hair: '#1c1917' }],
   tic: [{ main: '#86efac', dark: '#14532d', accent: '#fde047', skin: '#f97316', hair: '#7c2d12' }, { main: '#3f3f46', dark: '#09090b', accent: '#a78bfa', skin: '#e879f9', hair: '#701a75' }],
+  rotin: [{ main: '#2a9df4', dark: '#12314f', accent: '#facc15', skin: '#f8fafc', hair: '#e8452c' }, { main: '#27272a', dark: '#09090b', accent: '#a3e635', skin: '#e5e5e5', hair: '#a3e635' }],
   brak: [{ main: '#e5e7eb', dark: '#44403c', accent: '#f43f5e', skin: '#fbcfc0', hair: '#cbd5e1' }, { main: '#3f3f46', dark: '#0c0a09', accent: '#a3e635', skin: '#d6d3d1', hair: '#18181b' }],
 };
 const SKIN_NAMES = ['Classique', 'Tenue 2', 'Tenue 3', 'Tenue 4'];
@@ -616,6 +617,65 @@ defChar('tic', {
   dspecial: move('dspecial', 30, [], { plat: { at: 10, w: 150, life: 260, up: 105 }, once: 'down', pose: 'slam' }),
 }));
 
+// ---------- ROTIN : pantin d'entraînement — bâton long. Tout son kit suit les animations de son modèle (src/pantin.js). ----------
+// Mannequin et animations : « KayKit Character Animations » de Kay Lousberg (CC0). Les zones de frappe suivent le bâton (test/track.js).
+defChar('rotin', {
+  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, bondit pour l\'abattre, s\'envole en hélice. Bâton en travers (spécial bas) : il encaisse sans reculer et renvoie les projectiles.',
+  trait: 'Encaisse et renvoie', tipper: 1.15, blunt: true,
+  weight: 106, walk: 5.8, initDash: 10.4, run: 9.6, dashLen: 11, traction: 0.6,
+  air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
+  h: 100, w: 44, range: 104,
+  sk: { hip: [0, 33], sh: [2, 58], headR: 21, headD: 21, armU: 14, armL: 14, legU: 16, legL: 16, th: 10, blade: 70 },
+  look: { kind: 'pantin', pose: 'blade', main: '#f2b632', dark: '#2a2a55', accent: '#ff6b4a', skin: '#f6f1e4', hair: '#3b3fa8',
+    alt: { main: '#ef4444', dark: '#450a0a', accent: '#fbbf24', skin: '#fff7ed', hair: '#f8fafc' } },
+}, Object.assign(common('wpn', 'wpn', 104, 15, 7, 7, { py: 36 }), {
+  // Pique, puis taille en travers.
+  jab: move('jab', 18, [hp(4, 6, thrust('wpn', 2, 60, 112, 12, { px: 5, py: 35 }), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9 }),
+  jab2: move('jab2', 28, [hp(4, 7, arc('wpn', 70, -20, 80, 14, { px: 13, py: 37 }), 6, 361, 50, 76)]),
+  // Fauche à deux mains.
+  ftilt: move('ftilt', 30, [hp(8, 11, thrust('wpn', 10, 36, 86, 15, { px: 10, py: 31 }), 10.5, 361, 40, 94)]),
+  // Le bâton remonte devant lui jusqu'à la verticale.
+  utilt: move('utilt', 28, [hp(6, 11, arc('wpn', 55, 105, 85, 15, { px: 6, py: 45 }), 8, 96, 44, 82)]),
+  // Pique basse, accroupi.
+  dtilt: move('dtilt', 26, [hp(6, 9, thrust('wpn', 8, 60, 108, 12, { px: 2, py: 22 }), 7.5, 22, 35, 58)]),
+  // Fente en courant.
+  dash: move('dash', 40, [hp(8, 16, thrust('wpn', 1, 60, 106, 14, { px: 0, py: 34 }), 10.5, 55, 60, 58)], { vel: { s: 1, e: 16, vx: 8.6 } }),
+  // Le bâton monte derrière la tête puis s'abat devant.
+  fsmash: move('fsmash', 50, [hp(14, 17, arc('wpn', 100, -32, 84, 17, { px: 13, py: 32 }), 17.5, 361, 38, 100)], { charge: 9 }),
+  // Grand arc du sol jusqu'au-dessus de la tête.
+  usmash: move('usmash', 48, [hp(12, 17, arc('wpn', 28, 96, 85, 17, { px: 6, py: 47 }), 15.5, 88, 40, 104)], { charge: 7 }),
+  // Fauchage au ras du sol : devant, puis derrière.
+  dsmash: move('dsmash', 54, [
+    hp(12, 14, arc('wpn', 45, -8, 98, 16, { px: 14, py: 36 }), 12, 30, 40, 88),
+    hp(19, 21, thrust('wpn', 180, 34, 64, 17, { px: 4, py: 34 }), 14, 35, 40, 92, { dir: 'back', g: 1 })], { charge: 6 }),
+  // Moulinet : un tour complet, le bâton à l'horizontale.
+  nair: move('nair', 34, [
+    hp(4, 6, thrust('wpn', 0, 34, 86, 15, { px: 6, py: 40 }), 3.5, 70, 30, 15, { hl: 0.6 }),
+    hp(10, 13, thrust('wpn', 180, 34, 86, 15, { px: -8, py: 40 }), 3.5, 70, 30, 15, { hl: 0.6, dir: 'back', g: 1 }),
+    hp(18, 21, thrust('wpn', 0, 34, 86, 16, { px: 6, py: 40 }), 7, 361, 40, 102, { g: 2 })], { air: true, landLag: 8, ac: [3, 28] }),
+  // Abat le bâton devant lui.
+  fair: move('fair', 32, [hp(7, 11, arc('wpn', 100, -8, 85, 15, { px: 6, py: 42 }), 11, 40, 34, 100)], { air: true, landLag: 8, ac: [3, 26] }),
+  // Volte : le bâton part dans le dos.
+  bair: move('bair', 34, [hp(8, 12, thrust('wpn', 180, 50, 86, 15, { px: -12, py: 40 }), 13.5, 36, 30, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [4, 28] }),
+  // Bâton dressé droit au-dessus.
+  uair: move('uair', 32, [hp(6, 10, thrust('wpn', 86, 36, 85, 14, { px: 19, py: 67 }), 10, 86, 30, 90)], { air: true, landLag: 8, ac: [3, 26] }),
+  // Plonge, le bâton pointé vers le bas.
+  dair: move('dair', 46, [hp(12, 18, thrust('wpn', -64, 30, 85, 15, { px: -3, py: 28 }), 13, 280, 30, 82)], { air: true, landLag: 15, ac: [5, 38] }),
+  // Javelot : il lance son bâton droit devant, puis en sort un autre de son dos.
+  nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 55, y: 55, vx: 13, r: 13, life: 30, dmg: 9, ang: 42, bkb: 42, kbg: 66, kind: 'staff', uniq: true } }),
+  // Bond en avant, le bâton s'abat à la retombée.
+  sspecial: move('sspecial', 56, [hp(24, 29, arc('wpn', 92, -3, 85, 18, { px: 14, py: 31 }), 14.5, 42, 50, 94)], { vel: { s: 8, e: 26, vx: 7.2 } }),
+  // Hélice : le bâton tournoie au-dessus de sa tête et l'emporte.
+  uspecial: move('uspecial', 60, [
+    hp(8, 10, zone(0, 78, 44), 3, 88, 70, 10, { dir: 'away' }),
+    hp(14, 15, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 1 }), hp(19, 20, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 2 }),
+    hp(24, 25, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
+    hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
+    { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
+  // Bâton en travers : il encaisse sans broncher, renvoie les projectiles, puis repousse d'un coup sec.
+  dspecial: move('dspecial', 44, [hp(16, 19, zone(40, 38, 26), 10, 40, 60, 78)], { armor: [3, 15], deflect: { s: 3, e: 17, x: 18, r: 46 } }),
+}));
+
 // ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
 // onKo / onHit : humeur après avoir mis un KO / après un gros coup reçu ; fear : pourcentage à partir duquel le personnage s'inquiète (0 = jamais).
 const PERSO = {
@@ -649,6 +709,9 @@ const PERSO = {
   tic: { bio: 'Sentinelle du désert, polie et très littérale. Obsédée par l\'heure, ne comprend pas les blagues et le dit.',
     intro: ['Bip. Début du combat : à l\'heure.', 'Analyse : adversaire en retard.'], ko: ['Retard : éliminé.', 'Tic. Tac. Fini.', 'Erreur corrigée.'], ouch: ['Choc non prévu.', 'Bip ?!'], taunt: ['Ceci est une moquerie.'],
     win: 'Durée du combat : acceptable.', onKo: 'smug', onHit: 'worried', fear: 0 },
+  rotin: { bio: 'Pantin d\'entraînement qui en a eu assez de servir de cible. Souriant, increvable, il rend chaque coup reçu depuis des années.',
+    intro: ['À mon tour de frapper !', 'Séance d\'entraînement. La tienne.'], ko: ['Et un de rendu !', 'Leçon terminée.', 'Même pas mal.'], ouch: ['J\'ai l\'habitude.', 'Ouf, la paille !'], taunt: ['Tape donc, pour voir !'],
+    win: 'Des années à encaisser. Ça forme.', onKo: 'happy', onHit: 'happy', fear: 0 },
 };
 for (const id of CHAR_IDS) CHARS[id].perso = PERSO[id];
 
