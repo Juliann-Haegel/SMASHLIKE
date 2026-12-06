@@ -265,7 +265,7 @@ function computePose(f, fr) {
     default: U.stance(true);
   }
   if (P.face === 'idle' && ((fr + f.id * 53) % 190) < 7) P.face = 'blink';
-  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); else if (f.ch.look.kind === 'ape') beastPose(P, f, U, fr); else if (f.ch.look.kind === 'gorilla') gorPose(P, f, U, fr); else if (f.ch.look.kind === 'robot' && S === 'ground' && f.gm === 'walk' && !f.crouch) P.anim = { clip: 'Marche_lourde', f: f.x * f.facing / 96 * 50, loop: true, amp: 2.3 }; }
+  if (View.g3d) { if (f.ch.look.kind === 'brute') golemPose(P, f, U, fr); else if (f.ch.look.kind === 'blade') kaelPose(P, f, U, fr); else if (f.ch.look.kind === 'ape') beastPose(P, f, U, fr); else if (f.ch.look.kind === 'gorilla') gorPose(P, f, U, fr); else if (f.ch.look.kind === 'pantin') panPose(P, f, U, fr); else if (CLIPCHAR[f.ch.look.kind]) clipPose(P, f, U, fr, CLIPCHAR[f.ch.look.kind]); else if (f.ch.look.kind === 'robot' && S === 'ground' && f.gm === 'walk' && !f.crouch) P.anim = { clip: 'Marche_lourde', f: f.x * f.facing / 96 * 50, loop: true, amp: 2.3 }; }
   if (S === 'attack') chargePose(P, f, fr);
   return P;
 }
@@ -987,8 +987,22 @@ function drawFace(ctx, hr, ex, o) {
   else pline(ctx, [[hr * 0.48, -hr * 0.52], [hr * 0.62, -hr * 0.56], [hr * 0.8, -hr * 0.46]], INK, 1.6);
 }
 
+// Main spectrale : paume, pouce et quatre doigts qui se referment (grip de 0 à 1), poignet qui s'effiloche.
+function ghostHand(ctx, x, y, s, col, grip, fr) {
+  ctx.save(); ctx.translate(x, y + Math.sin(fr * 0.2) * 2); ctx.scale(s, s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const al = ctx.globalAlpha, gr = ctx.createRadialGradient(0, 0, 4, 0, 0, 36); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = al * 0.4; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 36, 0, TAU); ctx.fill();
+  for (const [lw, cl, a2] of [[9.5, '#10121a', 0.55], [6.5, col, 0.9], [2.5, '#ffffff', 0.7]]) {
+    ctx.globalAlpha = al * a2; ctx.strokeStyle = cl; ctx.fillStyle = cl; ctx.lineWidth = lw;
+    for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.26, l = (i === 0 || i === 3 ? 15 : 19) * (1 - 0.6 * grip), bx = (i - 1.5) * 6.6; ctx.beginPath(); ctx.moveTo(bx, -8); ctx.lineTo(bx + Math.cos(a) * l, -8 + Math.sin(a) * l); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-11, 2); ctx.lineTo(-11 - 9 * (1 - grip * 0.7), -5 + 7 * grip); ctx.stroke();
+    if (lw > 3) { const e = lw > 8 ? 1.5 : 0; ctx.beginPath(); ctx.moveTo(-13 - e, -9 - e); ctx.lineTo(13 + e, -9 - e); ctx.lineTo(11 + e, 10); ctx.quadraticCurveTo(6, 24 + Math.sin(fr * 0.3) * 3 + e, 2, 12); ctx.quadraticCurveTo(-3, 28 + Math.cos(fr * 0.25) * 3 + e, -6, 12); ctx.quadraticCurveTo(-9, 19 + e, -11 - e, 10); ctx.closePath(); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
 function drawTrails(ctx, f, P, L, zones) {
-  const ch = f.ch, hot = L.kind === 'ember';
+  const ch = f.ch, hot = ch.heat > 0;
   for (const tr of P.trails) {
     const p = tr.p, sw = p.sw;
     if (p.grab || sw.nofx || (sw.limb === 'fx') !== !!zones) continue;
@@ -1051,7 +1065,7 @@ function litEnd(ctx, lit, light) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LIT.cv, 0, 0, S, S, lit.x0, lit.y0, S, S); ctx.restore();
 }
 
-const BUILD = { gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
+const BUILD = { large: [0.9, 0.6], manqf: [0.62, 0.5], minion: [0.64, 0.5], squel: [0.7, 0.52], necro: [0.66, 0.5], rogue: [0.64, 0.5], imp: [0.62, 0.5], puglin: [0.9, 0.62], pantin: [0.66, 0.5], gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
 // Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
 function moodOf(g, f) {
@@ -1106,7 +1120,15 @@ function drawFighter(ctx, f, g, opts) {
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
+  if (S === 'attack' && f.move && f.move.name === 'ledgeAtk' && f.mt < 17) {           // remontée en attaque : il se hisse d'un salto par-dessus le rebord et retombe sur le terrain
+    const k = f.mt / 17;
+    P.ox = -(38 + w * 0.3) * (1 - easeOut(k)); P.oy = h * 0.72 * Math.pow(1 - Math.min(1, k * 1.6), 2) - Math.sin(k * Math.PI) * h * 0.5;
+    P.rot = easeIO(clamp((f.mt - 1.5) / 15, 0, 1)) * TAU;
+  } else if (S === 'ground' && f.gm === 'stand' && !f.crouch && f.grounded && f.plat && (f.facing > 0 ? f.plat.x2 - f.x : f.x - f.plat.x1) < 5) {
+    P.rot = (P.rot || 0) + 0.09 + Math.sin(fr * 0.33) * 0.07;                           // en équilibre au bord : il vacille
+  }
   ctx.save(); ctx.translate(f.x, f.y);
+  if (f.eat) { ctx.translate(0, -h * 0.4); ctx.scale(1 - f.eat, 1 - f.eat); ctx.translate(0, h * 0.4); }   // happé : il rapetisse en entrant dans la gueule
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
   if (f.frozen && S === 'hitstun') ctx.translate(rnd(-4, 4), rnd(-3, 3));
@@ -1147,7 +1169,7 @@ function drawFighter(ctx, f, g, opts) {
 
   // --- personnage, de l'arrière vers l'avant ; avec l'éclairage, il est d'abord dessiné à part puis ombré d'un bloc
   const use3 = !!(View.g3d && SKIN3D[kind] && g3init() && SKIN3D[kind](c) !== false);
-  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind !== 'blade' && kind !== 'brute' && kind !== 'gorilla') { c.g3 = true; skin.front(c); } }
+  if (use3) { g3flush(ctx, Math.max(h * 1.55, ch.range * 1.5 + 30), h * 0.5, f.flash > 0 ? f.flash / 8 * 0.6 : 0); if (kind !== 'blade' && kind !== 'brute' && kind !== 'gorilla' && kind !== 'pantin' && !CLIPCHAR[kind]) { c.g3 = true; skin.front(c); } }
   else {
   const main = ctx, lit = View.lit && g && typeof document !== 'undefined' ? litBegin(ctx, h, Math.max(h * 1.55, ch.range * 1.5 + 30)) : null;
   if (lit) { ctx = lit.ctx; c.ctx = ctx; }
@@ -1166,7 +1188,7 @@ function drawFighter(ctx, f, g, opts) {
 
   // --- jet de flammes (souffle) : un cône animé qui part de la main
   if (S === 'attack' && f.move && f.move.jet && f.mt >= f.move.jet[0] && f.mt <= f.move.jet[1] && f.heat > 0) {
-    const t0 = f.move.jet[0], k = clamp((f.mt - t0) / 6, 0, 1) * clamp((f.move.jet[1] - f.mt + 3) / 6, 0, 1), ox = aF.e.x + 4, oy = -(aF.e.y + 2), len = 150 * k;
+    const t0 = f.move.jet[0], k = clamp((f.mt - t0) / 6, 0, 1) * clamp((f.move.jet[1] - f.mt + 3) / 6, 0, 1), J = f.move.jet, ox = J.length > 2 ? J[2] : aF.e.x + 4, oy = J.length > 2 ? -J[3] : -(aF.e.y + 2), len = 150 * k;
     for (const [wd, a, col] of [[34, 0.5, L.accent], [24, 0.75, '#ffd166'], [12, 0.95, '#ffffff']]) {
       ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ox, oy - 3);
       for (let i = 1; i <= 8; i++) { const q = i / 8, wob = Math.sin(fr * 0.9 + i * 1.3 + wd) * 5 * q; ctx.lineTo(ox + len * q, oy - (3 + wd * q * (1 - q * 0.25)) + wob); }
@@ -1176,12 +1198,14 @@ function drawFighter(ctx, f, g, opts) {
     }
   }
 
-  // --- aimant : anneaux qui se resserrent autour de Mio pendant qu'elle absorbe
-  if (S === 'attack' && f.move && f.move.absorb && f.mt >= f.move.absorb.s && f.mt <= f.move.absorb.e) {
-    const ab = f.move.absorb, cy = -ch.h * 0.5;
-    ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = L.accent; ctx.beginPath(); ctx.arc(0, cy, ab.r, 0, TAU); ctx.fill();
-    for (let i = 0; i < 3; i++) { const k = 1 - ((fr * 0.035 + i / 3) % 1); ctx.globalAlpha = 0.75 * (1 - k) + 0.1; ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.setLineDash([10, 7]); ctx.lineDashOffset = fr * (i % 2 ? 1 : -1); ctx.beginPath(); ctx.arc(0, cy, ab.r * (0.3 + 0.7 * k), 0, TAU); ctx.stroke(); }
-    ctx.setLineDash([]); ctx.restore();
+  // --- poigne spectrale : la main de Mio apparaît à distance, puis tient et soulève sa prise
+  if (S === 'attack' && f.move && f.move.ghost && f.mt >= f.move.ghost[0] && f.mt <= f.move.ghost[1]) {
+    const gh = f.move.ghost, k = clamp((f.mt - gh[0]) / 6, 0, 1) * clamp((gh[1] - f.mt) / 5, 0, 1), p0 = f.move.parts[0];
+    ctx.save(); ctx.globalAlpha *= k; ghostHand(ctx, gh[2], -gh[3] + (1 - k) * 14, 1.25, L.accent, f.mt >= p0.s ? clamp((f.mt - p0.s) / 4, 0, 1) : 0, fr); ctx.restore();
+  }
+  if (S === 'throw' && f.throwDir === 'cmd' && f.cmd && f.cmd.far && f.t < 24) {
+    const k = Math.min(1, f.t / 12), lift = 26 * (1 - (1 - k) * (1 - k)), v = f.grabbed, vh = v ? v.ch.h : 80;
+    ctx.save(); ctx.globalAlpha *= f.t < 12 ? 1 : clamp((24 - f.t) / 12, 0, 1); ghostHand(ctx, (f.farX - f.x) * f.facing, (f.farY - f.y) - lift - vh * 0.42, 1.5, L.accent, f.t < 12 ? 1 : 0.2, fr); ctx.restore();
   }
   // --- scie : un disque denté qui tourne au bout du bras
   if (S === 'attack' && f.move && f.move.saw && f.mt >= f.move.saw[0] && f.mt <= f.move.saw[1]) {
@@ -1235,7 +1259,8 @@ function drawFighter(ctx, f, g, opts) {
     ctx.globalAlpha = 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(f.x - r * 0.3, f.y - h * 0.5 - r * 0.3, r * 0.3, 0, TAU); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
   }
-  if (S === 'stun') {
+  if (S === 'stun' && f.snare) { ctx.save(); ctx.translate(f.x, f.y + 1); trapJaws(ctx, 0.12 + 0.05 * Math.sin(fr * 0.5), '#f472b6', 0); ctx.restore(); }   // pris au piège : les mâchoires serrent la cheville
+  else if (S === 'stun') {
     ctx.fillStyle = '#ffe066';
     for (let i = 0; i < 3; i++) { const a = fr * 0.12 + i * TAU / 3; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * w * 0.7, f.y - h * 1.12 + Math.sin(a) * 6, 5, 0, TAU); ctx.fill(); }
   }

@@ -337,7 +337,7 @@ SKIN3D.bird = function (c) {
 
 // ================= Modèles importés (.glb riggés, convertis par tools/model.py) =================
 // Le maillage est déformé par ses os côté processeur, puis dessiné avec sa texture, le même ombrage et le même contour.
-const G3M = {};
+const G3M = {}, G3AN = {};
 function g3model(kind) {
   let m = G3M[kind]; if (m) return m.ready ? m : null;
   const src = typeof MODELS !== 'undefined' ? MODELS[kind] : null; if (!src || !g3init()) return null;
@@ -357,8 +357,12 @@ function g3model(kind) {
   m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(raw(src.idx).buffer), gl.STATIC_DRAW);
   m.mats = new Float32Array(src.names.length * 12);
   if (src.anim) {                                                           // animations embarquées : rotations locales par image
-    const A = src.anim, an = m.an = { fps: A.fps, order: A.order, restT: new Float32Array(A.restT), restQ: new Float32Array(A.restQ), ibm: new Float32Array(A.ibm), rot: A.rot, tr: A.tr, clips: {}, W: new Float32Array(src.names.length * 12) };
-    for (const k in A.clips) { const c = A.clips[k]; an.clips[k] = { n: c.n, q: new Int16Array(raw(c.q).buffer), t: new Float32Array(raw(c.t).buffer) }; }
+    const from = src.anim.from || kind; let B = G3AN[from];                 // « from » : mêmes os qu'un autre modèle, dont les animations sont partagées
+    if (!B) {
+      const A = MODELS[from].anim; B = G3AN[from] = { fps: A.fps, order: A.order, restT: new Float32Array(A.restT), restQ: new Float32Array(A.restQ), ibm: new Float32Array(A.ibm), rot: A.rot, tr: A.tr, hz: A.up === 2 ? 1 : 2, up: A.up || 1, clips: {} };   // hz : second axe horizontal des déplacements (racine couchée : Z vers le haut)
+      for (const k in A.clips) { const c = A.clips[k]; B.clips[k] = { n: c.n, q: new Int16Array(raw(c.q).buffer), t: new Float32Array(raw(c.t).buffer) }; }
+    }
+    m.an = Object.assign({}, B, { W: new Float32Array(src.names.length * 12) });
   }
   if (src.fur) { m.fur = true; m.rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW); }
   if (!G3.prog2) {
@@ -400,7 +404,7 @@ function g3model(kind) {
     m.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    m.ready = true;
+    m.img = img; m.ready = true;
   };
   img.src = src.tex;
   return null;
@@ -523,19 +527,33 @@ function g3skin(m) {
 
 // ================= Animations embarquées : pose d'une image, mélange de poses, déformation =================
 // Une pose = rotations locales (quaternions) et positions locales de tous les os.
+// Texture de rechange d'un modèle (tenue), chargée à la première demande ; en attendant, la texture d'origine.
+function g3alt(m, kind, i) {
+  const list = MODELS[kind].texs; if (!list || !list[i]) return m.tex;
+  if (!m.alts || m.alts.of !== m.tex) m.alts = { of: m.tex, t: [] };
+  const A = m.alts; if (A.t[i]) return A.t[i].tex || m.tex;
+  const e = A.t[i] = { tex: null }, img = new Image(), gl = G3.gl;
+  img.onload = () => {
+    if (!G3.ok || m.alts !== A) return;
+    e.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, e.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  };
+  img.src = list[i]; return m.tex;
+}
 function g3poseNew(m) { return { q: new Float32Array(m.an.restQ), t: new Float32Array(m.an.restT) }; }
 // Pose de l'animation « name » à l'image fpos (30 images/s, fractionnaire) ; loop : la dernière image rejoint la première.
 function g3pose(m, name, fpos, out, loop, ramp) {
   const an = m.an, c = an.clips[name]; out = out || g3poseNew(m); out.q.set(an.restQ); out.t.set(an.restT); if (!c) return out;
-  const last = c.n - 1, f = loop ? ((fpos % last) + last) % last : clamp(fpos, 0, last), i0 = Math.min(last - 1, Math.floor(f)), k = f - i0, A = an.rot.length, T = an.tr.length, q = out.q, t = out.t;
+  const last = c.n - 1, f = loop ? ((fpos % last) + last) % last : clamp(fpos, 0, last), i0 = Math.min(last - 1, Math.floor(f)), k = f - i0, A = an.rot.length, T = an.tr.length, q = out.q, t = out.t, hz = an.hz;
   for (let a = 0; a < A; a++) {
     const j = an.rot[a] * 4, o0 = (i0 * A + a) * 4, o1 = o0 + A * 4;
     const x = c.q[o0] + (c.q[o1] - c.q[o0]) * k, y = c.q[o0 + 1] + (c.q[o1 + 1] - c.q[o0 + 1]) * k, z = c.q[o0 + 2] + (c.q[o1 + 2] - c.q[o0 + 2]) * k, w = c.q[o0 + 3] + (c.q[o1 + 3] - c.q[o0 + 3]) * k, l = Math.hypot(x, y, z, w) || 1;
     q[j] = x / l; q[j + 1] = y / l; q[j + 2] = z / l; q[j + 3] = w / l;
   }
   for (let a = 0; a < T; a++) { const j = an.tr[a] * 3, o0 = (i0 * T + a) * 3, o1 = o0 + T * 3; for (let e = 0; e < 3; e++) t[j + e] = c.t[o0 + e] + (c.t[o1 + e] - c.t[o0 + e]) * k;
-    if (ramp === 3) { t[j] = c.t[a * 3]; t[j + 2] = c.t[a * 3 + 2]; }                                  // ramp 3 : l'os reste à l'aplomb de sa première image
-    else if (ramp) { const oe = (last * T + a) * 3, u = f / last; t[j] -= (c.t[oe] - c.t[a * 3]) * (ramp === 2 ? 1 : u) ; t[j + 2] -= (c.t[oe + 2] - c.t[a * 3 + 2]) * (ramp === 2 ? 1 : u); } }   // ramp : le déplacement d'ensemble est retiré (1 : au fil de l'animation, 2 : d'un bloc)
+    if (ramp === 3) { t[j] = c.t[a * 3]; t[j + hz] = c.t[a * 3 + hz]; }                                // ramp 3 : l'os reste à l'aplomb de sa première image
+    else if (ramp) { const oe = (last * T + a) * 3, u = f / last; t[j] -= (c.t[oe] - c.t[a * 3]) * (ramp === 2 ? 1 : u) ; t[j + hz] -= (c.t[oe + hz] - c.t[a * 3 + hz]) * (ramp === 2 ? 1 : u); } }   // ramp : le déplacement d'ensemble est retiré (1 : au fil de l'animation, 2 : d'un bloc)
   return out;
 }
 // Amplifie une pose autour de la pose moyenne de son animation (amp > 1 : gestes plus amples), pour allonger une foulée par exemple.
@@ -613,7 +631,7 @@ function g3drawModel(flash, R, cy) {
   gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
   if (q.fur) { gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); }
   gl.uniform1f(u.uFur, q.fur);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.uniform1i(u.uTex, 0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.tex || m.tex); gl.uniform1i(u.uTex, 0);
   const L = [0.42, 0.72, 0.55], ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(u.uL, L[0] / ll, L[1] / ll, L[2] / ll);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]); gl.uniform1f(u.uF, q.shade);
   if (q.ol) { gl.cullFace(gl.FRONT); gl.uniform1f(u.uO, q.ol); gl.uniform4f(u.uK, 0, 0, 1, 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); }

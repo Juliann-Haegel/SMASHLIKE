@@ -5,7 +5,8 @@
 class AI {
   constructor(level) {
     this.lv = level; this.raw = blankRaw(); this.cd = 0; this.shieldT = 0; this.jumpHold = 0;
-    this.seen = -1; this.rollNext = 0; this.ledgeDelay = 20; this.spHold = 0;
+    this.seen = -1; this.rollNext = 0; this.ledgeDelay = 20; this.spHold = 0; this.egT = 0; this.egSide = 0;
+    this.dis = false; this.esc = 0; this.escT = 0; this.escSide = 1; this.seenA = -1; this.seenP = null; this.offT = 0; this.offSide = 1; this.jug = 0; this.pct0 = 0;
   }
   // Coups propres à chaque personnage. Renvoie true si une action a été choisie.
   kit(g, f, o, r, adx, dy, dir, p, oOff) {
@@ -18,15 +19,20 @@ class AI {
       if (adx > 60 && adx < 230 && ady < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.05)) return sp(dir, 0, 50);   // étau
       if (adx > 190 && adx < 470 && dy > -90 && dy < 60 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50, 22 + Math.round(clamp((adx - 225) / 250, 0, 1) * 45));                           // rocher en cloche
     } else if (id === 'vif') {
-      if (adx > 230 && !own('mine') && rnd() < p * 0.07) return sp(0, 1, 30);                                                         // piège posé à distance
-      if (adx > 110 && adx < 300 && ady < 60 && !own('shard') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                      // éclat boomerang
+      const front = (f.x - o.x) * o.facing > 0;                                                                                       // l'adversaire la regarde
+      if (f.grounded && o.grounded && adx > 95 && adx < 150 && ady < 30 && front && (o.snare ? rnd() < p * 0.8 : o.state !== 'shield' && rnd() < p * 0.09)) return sp(dir, 0, 46);   // pas de l'ombre : ressort dans son dos
+      if (f.grounded && adx > 230 && !own('trap') && rnd() < p * 0.07) return sp(0, 1, 30);                                           // piège posé à distance
+      if (adx > 110 && adx < 300 && ady < 60 && !own('dagger') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 30);                     // dague boomerang
     } else if (id === 'nova') {
+      const sat = own('sat');
+      if (!sat && adx > 150 && rnd() < p * 0.06) return sp(dir, 0, 40);                                                               // satellite mis en orbite à distance
+      if (sat && sat.t > 30 && adx > 130 && adx < 430 && ady < 34 && rnd() < p * 0.12) return sp(dir, 0, 30);                        // … puis tiré quand la cible est en face
       if (adx > 80 && adx < 200 && ady < 80 && !oOff && rnd() < p * 0.1) return sp(dir * 0.3, 1, 50);                                 // puits
     } else if (id === 'braise') {
       if (f.heat >= 100 && adx < 125 && ady < 95 && rnd() < p * 0.7) return sp(0, 1, 50);                                             // déflagration
-      if (f.heat < 100 && (adx > 380 || (oOff && adx > 240)) && rnd() < p * 0.09) return sp(0, 1, 40);                               // attise
       if (adx < 78 && ady < 40 && rnd() < p * 0.09) return sp(dir * 0.3, 0, 40);
-      if (f.heat >= 35 && f.heat < 100 && adx > 60 && adx < 165 && ady < 45 && rnd() < p * 0.1) return sp(dir, 0, 60);               // souffle de flammes                                                      // rafale de poings
+      if (f.heat >= 30 && adx > 130 && adx < 280 && ady < 40 && rnd() < p * 0.08) return sp(dir, 0, 60);                              // crochet-fusée
+      if (f.heat >= 35 && f.heat < 100 && adx > 60 && adx < 165 && ady < 45 && rnd() < p * 0.08) return sp(0, 1, 60);              // souffle de flammes                                                      // rafale de poings
     } else if (id === 'brak') {
       const full = f.store >= 110;
       if (full && adx < 125 && ady < 45 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 50);                                             // poing en réserve
@@ -37,13 +43,37 @@ class AI {
       if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 95 && ady < 50 && rnd() < p * 0.16) return sp(0, 1, 70);              // garde-contre face à une attaque
       if (adx > 120 && adx < 280 && ady < 44 && rnd() < p * 0.06) return sp(0, 0, 45);                                               // onde de choc
       if (adx > 110 && adx < 260 && ady < 36 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 80);                               // charge blindée
+    } else if (id === 'rotin') {
+      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40);   // bâton en travers : renvoie le projectile
+      if (adx > 170 && adx < 400 && ady < 40 && rnd() < p * 0.06) return sp(0, 0, 50);                                                // javelot
+      if (adx > 110 && adx < 190 && ady < 50 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 70);                               // bond-frappe
+      if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 100 && ady < 50 && rnd() < p * 0.1) return sp(0, 1, 60);             // encaisse et repousse
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé
-      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 150 && Math.abs(q.y - (f.y - 40)) < 70 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.6) return sp(0, 1, 40);   // aimant
+      if (adx > 96 && adx < 148 && dy > -30 && dy < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.06)) return sp(0, 1, 60);   // poigne spectrale, surtout sur un bouclier
     } else if (id === 'tic') {
       if (!f.mark && f.x > g.main.x1 + 160 && f.x < g.main.x2 - 160 && rnd() < p * 0.03) return sp(0, 0, 30);                                    // pose un repère
       if (adx > 105 && adx < 185 && ady < 34 && rnd() < p * 0.04) return sp(dir, 0, 70);                                              // grappin
+    } else if (id === 'osgar') {
+      const wind = o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s;
+      if (wind && adx < 100 && ady < 55 && rnd() < p * 0.3) return sp(0, 1, 60);                                                      // tas d'os : s'effondre sous le coup, se relève en frappant
+      if (adx > 190 && adx < 350 && dy > -80 && dy < 50 && !own('axe') && rnd() < p * 0.07) return sp(dir * 0.3, 0, 50);             // hache en cloche
+      if (adx > 110 && adx < 250 && ady < 36 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 70);                               // charge au bouclier
+    } else if (id === 'morvane') {
+      const ox = o.x + o.vx * 20;                                                                                                     // où sera l'adversaire quand la main surgira
+      if (Math.abs(ox - f.x - dir * 180) < 34 && ady < 50 && o.grounded && rnd() < p * 0.3) return sp(dir, 0, 30);                    // main d'os sous les pieds de l'adversaire
+      if (adx > 140 && !own('wisp') && !(o.curse >= 60) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 30);                                // feu follet
+      if (adx > 210 && !own('skull') && rnd() < p * 0.06) return sp(0, 1, 30);                                                        // crâne veilleur
+    } else if (id === 'zig') {
+      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 1, 50);   // morsure : passe la garde et rend des forces
+      const shot = g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 190 && Math.abs(q.y - (f.y - 60)) < 34 && sgn(q.vx) === sgn(f.x - q.x));
+      if (adx > 100 && adx < 240 && ady < 36 && o.grounded && rnd() < p * (shot ? 0.6 : 0.06)) return sp(dir, 0, 50);                // glissade, sous les projectiles
+      if (adx > 180 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 40);                            // crachat de braise
+    } else if (id === 'groik') {
+      if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
+      if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
+      if (adx > 80 && adx < 200 && ady < 34 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 60);                                // charge du groin
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
     }
@@ -61,17 +91,23 @@ class AI {
       const d = Math.abs(q.x - f.x) + Math.abs(q.y - f.y);
       if (d < bd) { bd = d; o = q; }
     }
+    if (!o) o = g.fighters.find(q => q !== f) || null;        // adversaire à terre : il faut quand même revenir sur le terrain
     if (!o || g.over || g.intro > 0) { r.lx = 0; return r; }
     const m = g.main, S = f.state, ch = f.ch;
     const dx = o.x - f.x, dy = o.y - f.y, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
     const p = 0.12 + lv * 0.1;
     const range = ch.range + ch.w * 0.3;
+    // Mémoire du match : chaque coup reçu d'en dessous, en l'air, lui apprend à ne plus retomber sur l'adversaire.
+    const hurt = f.pct > this.pct0 + 0.01; this.pct0 = f.pct;
+    if (this.jug > 0) this.jug -= 0.0005;
+    if (hurt && !f.grounded && adx < 130 && (dy > 20 || (S === 'hitstun' && f.lvy < -4 && Math.abs(f.lvx) < -f.lvy))) this.jug = Math.min(1, this.jug + 0.5);
 
     if (this.spHold > 0) {                       // spécial maintenu (charge)
       this.spHold--;
       if (S === 'attack' && f.move && f.move.charge !== undefined) { r.lx = 0; r.special = true; return r; }
       if (S !== 'ground' && S !== 'attack') this.spHold = 0;
     }
+    if (S === 'attack' && f.move && f.move.burrow) { r.lx = adx > 16 ? dir : 0; return r; }                    // terrier : file sous l'adversaire
     if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
     if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) { r.lx = dir * 0.5; r.special = rnd() < 0.3 + lv * 0.05; return r; }   // enchaînement au bouton spécial
     if (S === 'holding' && f.carry) {             // portage : marche vers le bord le plus proche puis projette
@@ -86,7 +122,13 @@ class AI {
       if (orb && orb.t >= 8 && o.invuln <= 0 && Math.hypot(orb.x - o.x, orb.y - (o.y - o.ch.h / 2)) < 64 && rnd() < 0.2 + lv * 0.08) { r.lx = 0; r.ly = 0; r.special = true; return r; }
     }
     if (S === 'hitstun') {
+      this.dis = true; this.esc = 0;
       r.lx = lv >= 3 ? (f.x > 0 ? -1 : 1) : 0; r.ly = lv >= 5 ? -0.6 : 0;
+      // jonglé d'en dessous : le stick s'écarte de l'adversaire pour dévier le prochain coup, par à-coups pendant l'arrêt sur image
+      if (lv >= 4 && !f.grounded && dy > 20 && adx < 150 && f.x > m.x1 + 70 && f.x < m.x2 - 70 && f.y > -420) {
+        r.lx = adx > 8 ? -dir : (f.x > 0 ? -1 : 1); r.ly = 0;
+        if (lv >= 7 && f.hitlag > 0 && g.frame % 3 === 0) r.lx = 0;
+      }
       // réception au sol
       if (lv >= 4 && f.tumble && !f.grounded && f.vy + f.lvy > 2 && f.y > -70 && f.y < 0 && f.x > m.x1 && f.x < m.x2 && rnd() < 0.04 * lv) r.shield = true;
       return r;
@@ -98,7 +140,7 @@ class AI {
     }
     if (S === 'downbound' || S === 'getup' || S === 'getuproll' || S === 'tech' || S === 'techroll' || S === 'ledgeroll') { r.lx = 0; return r; }
     if (S === 'ledge') {
-      r.lx = 0;
+      r.lx = 0; this.dis = false; this.esc = 0;
       if (f.t <= 1) this.ledgeDelay = 14 + Math.floor(rnd(40));
       if (f.t > this.ledgeDelay) {
         const k = rnd();
@@ -114,19 +156,15 @@ class AI {
       const pr = f.steerP, cy = f.y - ch.h * 0.5;
       if (f.move.steer.hold) {                    // éclat : vers l'adversaire, relâché une fois dessus
         const ax = o.x - pr.x, ay = (o.y - o.ch.h * 0.5) - pr.y, d = Math.hypot(ax, ay) || 1;
-        r.lx = ax / d; r.ly = ay / d; r.special = d > 46 && f.steerT < 112; return r;
+        const sp = f.move.steer.speed, wx = ax / d * sp - pr.vx, wy = ay / d * sp - pr.vy, wd = Math.hypot(wx, wy);      // il a de l'élan : le stick corrige la vitesse, pas la position
+        if (f.move.steer.acc && wd > 0.6) { r.lx = wx / wd; r.ly = wy / wd; } else { r.lx = ax / d; r.ly = ay / d; }
+        r.special = d > 46 && f.steerT < 112; return r;
       }
-      // comète : elle contourne Mio pour la percuter en direction du rebord (ou de l'adversaire si elle est sur le terrain)
+      // comète : il suffit de pointer où partir — le rebord s'il est hors du terrain, sinon l'adversaire
       let gx, gy;
       if (offX !== 0 || f.y > 30) { const side = offX || (f.x < (m.x1 + m.x2) / 2 ? -1 : 1), ex = (side < 0 ? m.x1 : m.x2) + side * 14; gx = ex - f.x; gy = -46 - f.y; }
-      else { gx = o.x - pr.x; gy = (o.y - o.ch.h * 0.5) - pr.y; const d = Math.hypot(gx, gy) || 1; r.lx = gx / d; r.ly = gy / d; return r; }
-      const gd = Math.hypot(gx, gy) || 1; gx /= gd; gy /= gd;
-      // suivi de ligne : la comète rejoint l'axe « derrière Mio → rebord », puis remonte cet axe jusqu'à elle
-      const mx = f.x, my = cy + 8, rx = pr.x - mx, ry = pr.y - my, along = rx * gx + ry * gy, lat = rx * gy - ry * gx;
-      let tx, ty;
-      if (along > -34) { const sd = lat >= 0 ? 1 : -1; tx = mx - gx * 105 + gy * sd * 62; ty = my - gy * 105 - gx * sd * 62; }
-      else { const k = Math.min(150, Math.abs(lat) * 1.7); tx = mx - gx * k; ty = my - gy * k; }
-      const td = Math.hypot(tx - pr.x, ty - pr.y) || 1; r.lx = (tx - pr.x) / td; r.ly = (ty - pr.y) / td;
+      else { gx = o.x - f.x; gy = (o.y - o.ch.h * 0.5) - cy; }
+      const gd = Math.hypot(gx, gy) || 1; r.lx = gx / gd; r.ly = gy / gd;
       return r;
     }
     if (ch.id === 'tic' && !f.grounded && (offX !== 0 || f.y > 30) && (S === 'air' || S === 'helpless')) {
@@ -144,10 +182,17 @@ class AI {
       const toward = offX !== 0 ? -offX : (f.x < (m.x1 + m.x2) / 2 ? -1 : 1);
       r.lx = toward;
       const edgeX = offX < 0 ? m.x1 : m.x2, hdist = offX ? Math.abs(f.x - edgeX) : 0;
+      // sorti exprès pour gêner un retour : il poursuit un instant, tant qu'il peut encore revenir lui-même
+      const chase = this.egT > 0 && S === 'air' && hdist < 150 && f.y < 70 && (f.jumps > 0 || f.y < 10) && o.state !== 'ledge' && o.state !== 'dead';
+      if (this.egT > 0) this.egT--;
+      if (chase) r.lx = adx > 24 ? dir : 0; else this.egT = 0;
       if (S === 'air' && this.cd <= 0) {
         const sm = ch.moves.sspecial;
-        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && f.y < 120 && rnd() < p * 0.5) {
+        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && !o.intang && o.state !== 'ledge' && o.state !== 'ledgeroll' && o.state !== 'ledgeup' && o.state !== 'dead' && f.y < (f.jumps > 0 ? 90 : 10) && rnd() < p * (chase ? 0.9 : 0.5)) {
           r.lx = dir; r.attack = true; this.cd = 16;
+          if (dy < -46 && adx < 54) { r.lx = dir * 0.2; r.ly = -1; }           // (jamais de coup vers le bas hors du terrain : la chute rapide l'emporterait)
+        } else if (chase && f.jumps > 0 && dy < -40 && f.vy >= 0 && f.y < 40) {   // l'adversaire passe au-dessus : il saute vers lui
+          r.jump = true; this.cd = 10;
         } else if (f.y > -10 && f.vy >= 0) {
           if (f.jumps > 0) { r.jump = true; this.cd = 10; }
           else if (ch.glide && f.glideT < 140 && hdist > 90 && f.y < 0) { this.jumpHold = 12; r.jump = true; }   // plane vers le terrain
@@ -164,25 +209,38 @@ class AI {
     const oOff = o.x < m.x1 - 10 || o.x > m.x2 + 10 || o.y > 40;
     const untouch = o.state === 'respawn' || (o.invuln > 30 && o.state !== 'ledge');
     let tx = o.x;
-    if (oOff) tx = clamp(o.x, m.x1 + 70, m.x2 - 70);
+    if (oOff) tx = clamp(o.x, m.x1 + (lv >= 4 ? 34 : 70), m.x2 - (lv >= 4 ? 34 : 70));
     if (untouch) tx = clamp(f.x - dir * 220, m.x1 + 90, m.x2 - 90);
 
     // ---------- défense
     if (S === 'shield' || S === 'shieldstun') {
       r.lx = 0;
       if (this.rollNext) { r.lx = this.rollNext; this.rollNext = 0; r.shield = true; return r; }
+      const om = o.state === 'attack' && o.move && o.move.parts.length ? o.move : null;
+      if (lv >= 7 && om && adx < 190 && o.mt <= om.parts[om.parts.length - 1].e && f.shield > 14) { r.shield = true; if (this.shieldT < 2) this.shieldT = 2; return r; }   // le coup n'est pas fini : il garde
       if (S === 'shield' && f.t > 1 && adx < range + 15 && Math.abs(dy) < 60 && rnd() < p) { r.attack = true; r.shield = true; }
       return r;
     }
     if (S === 'ground' && o.state === 'attack' && o.move && o.moveSeq !== this.seen && adx < 210 && Math.abs(dy) < 150) {
       this.seen = o.moveSeq;
-      if (rnd() < lv * 0.075) {
+      if (rnd() < lv * 0.075 + Math.max(0, lv - 7) * 0.04) {
         const k = rnd();
         if (k < 0.65) { this.shieldT = 16 + Math.floor(rnd(14)); r.shield = true; }
         else if (k < 0.85) { this.shieldT = 4; r.shield = true; this.rollNext = -dir; }
         else { r.jump = true; this.jumpHold = 8; r.lx = -dir; }
         r.lx = r.lx || 0; this.cd = 6;
         return r;
+      }
+    }
+    if (S === 'ground' && lv >= 5 && ch.id !== 'rotin') {                           // un projectile arrive à hauteur de corps : bouclier
+      for (const q of g.projs) {
+        if (q.owner === f.id || !(q.dmg > 0) || q.stuck || q.life <= 0 || q === this.seenP || q.orbit || Math.abs(q.vx) < 2 || sgn(q.vx) !== sgn(f.x - q.x)) continue;
+        const eta = Math.abs(f.x - q.x) / Math.abs(q.vx);
+        if (eta > 13 || eta > q.life) continue;
+        const qy = q.y + q.vy * eta + 0.5 * (q.grav || 0) * eta * eta;
+        if (qy < f.y - ch.h - 22 || qy > f.y + 10) continue;
+        this.seenP = q;
+        if (rnd() < lv * 0.07) { this.shieldT = Math.ceil(eta) + 5; r.shield = true; r.lx = 0; this.cd = 4; return r; }
       }
     }
     if (S === 'holding') {
@@ -199,13 +257,60 @@ class AI {
     }
 
     // ---------- en l'air, au-dessus du terrain
+    const oBusy = o.state === 'hitstun' || o.state === 'lag' || o.state === 'stun' || o.state === 'down' || o.state === 'downbound' || o.state === 'helpless';
     if (!f.grounded) {
-      const ddx = tx - f.x;
+      this.offT = 0;
+      let ddx = tx - f.x;
+      // Au-dessus d'un adversaire prêt à frapper : il ne retombe plus droit sur lui. Il choisit un côté où se poser,
+      // garde son second saut et son esquive pour le moment où le coup part, et ne conteste qu'une fois sur quelques-unes.
+      const free = S === 'air' || S === 'attack' || S === 'airdodge' || S === 'helpless';
+      const thr = free && lv >= 3 && dy > (o.grounded ? 55 : 28) && !oOff && !oBusy && o.state !== 'dead' && o.state !== 'ledge';
+      if (this.esc && !(thr && adx < 320)) this.esc = 0;
+      if (this.esc && --this.escT <= 0) this.esc = 0;
+      if (!this.esc && thr && (this.dis ? adx < 150 : adx < 115 && dy > 120)) {
+        this.escT = 40 + Math.floor(rnd(40));
+        if (!untouch && rnd() > clamp((lv - 3) * 0.05 + this.jug * (0.4 + lv * 0.06), 0, 0.93)) this.esc = 2;                     // conteste : redescend en frappant
+        else {
+          let side = adx < 14 ? (sgn(f.vx) || (f.x > (m.x1 + m.x2) / 2 ? -1 : 1)) : -dir;
+          if (((side > 0 ? m.x2 : m.x1) - o.x) * side < 170 && (f.jumps > 0 || dy > 170 || ((side > 0 ? m.x2 : m.x1) - o.x) * side < 90)) side = -side;   // pas de place de ce côté : il passe par-dessus
+          this.esc = 1; this.escSide = side;
+        }
+      }
+      if (this.esc === 1) {
+        const side = this.escSide, ex = clamp(o.x + side * 240, m.x1 + 36, m.x2 - 36);
+        ddx = ex - f.x;
+        r.lx = Math.abs(ddx) > 24 ? sgn(ddx) : 0;
+        if (S !== 'air' || this.cd > 0) return r;
+        const wind = o.state === 'attack' && o.move && o.moveSeq !== this.seenA && adx < 130 && dy < 200;
+        if (wind) {                                                                   // le coup part : esquive ou second saut
+          this.seenA = o.moveSeq;
+          const k = rnd();
+          if (k < lv * (f.jumps > 0 ? 0.05 : 0.08) && !f.airdodged && dy < 150) {
+            r.shield = true; this.cd = 12;
+            if (dy < 105) { r.lx = side * 0.8; r.ly = 0.6; } else { r.lx = 0; r.ly = 0; }   // près du sol : esquive vers le côté choisi
+            return r;
+          }
+          if (k < lv * 0.09 && f.jumps > 0 && dy > 40) { r.jump = true; this.jumpHold = 4; r.lx = side; this.cd = 10; return r; }
+        }
+        const track = o.vx * side > 2.5 && adx < 70;                                  // il le suit à la course
+        if (f.jumps > 0 && f.vy > 1 && dy < 210 && adx < 95 && rnd() < p * (track ? 0.12 : 0.04)) {
+          if (track && ((side > 0 ? m.x1 : m.x2) - o.x) * -side > 170) { this.escSide = -side; r.lx = -side; }   // demi-tour en l'air
+          r.jump = true; this.jumpHold = 4; this.cd = 10; return r;
+        }
+        if (!f.ff && f.vy > 2 && adx > 95 && f.x > m.x1 + 30 && f.x < m.x2 - 30 && rnd() < p * 0.3) { r.ly = 1; this.cd = 4; return r; }   // la voie est libre : chute rapide
+        if (!untouch && dy < 105 && adx < 62 && rnd() < p * 0.45) {                   // trop tard pour s'écarter : il couvre sa retombée
+          if (dy > 60 && f.x > m.x1 + 24 && f.x < m.x2 - 24 && rnd() < 0.5) { r.ly = 1; r.lx = 0; }
+          r.attack = true; this.cd = 14;
+        }
+        return r;
+      }
+      // sinon il vise le sol à côté de l'adversaire, à portée de coup, plutôt que sa tête
+      if (thr && !this.esc && !untouch) ddx = clamp(o.x + (adx > 14 ? -dir : sgn(f.vx) || 1) * (this.dis ? clamp(adx, 135, 210) : clamp(range * 0.85, 60, 115)), m.x1 + 30, m.x2 - 30) - f.x;
       r.lx = Math.abs(ddx) > 30 ? sgn(ddx) : 0;
       if (S === 'air' && this.cd <= 0) {
         if (!untouch && adx < range + 40 && Math.abs(dy) < 130 && rnd() < p) {
           if (dy < -55 && adx < 70) { r.ly = -1; r.lx *= 0.3; }
-          else if (dy > 60 && adx < 60) { r.ly = 1; r.lx = 0; }
+          else if (dy > 60 && adx < 60 && o.x > m.x1 + 24 && o.x < m.x2 - 24) { r.ly = 1; r.lx = 0; }      // coup vers le bas seulement s'il y a du sol dessous
           else if (adx < 45 && Math.abs(dy) < 50) { r.lx = 0; }
           else r.lx = dir;
           r.attack = true; this.cd = 14;
@@ -214,7 +319,7 @@ class AI {
       return r;
     }
     if (S !== 'ground') {
-      r.lx = 0;
+      r.lx = this.egT > 0 && S === 'air' ? this.egSide : 0;
       if (S === 'attack' && f.move && f.move.next && f.mt >= f.move.nextFrom && rnd() < 0.5) r.attack = true;
       return r;
     }
@@ -223,7 +328,25 @@ class AI {
     const ddx = tx - f.x;
     if (Math.abs(ddx) > range * 0.9) r.lx = sgn(ddx) * (Math.abs(ddx) > range + 90 ? 1 : 0.6);
     else r.lx = dir * 0.3;
-    const oBusy = o.state === 'hitstun' || o.state === 'lag' || o.state === 'stun' || o.state === 'down' || o.state === 'downbound' || o.state === 'helpless';
+    if (lv >= 5 && !untouch && !oOff && dy < -50 && adx < 300 && o.state !== 'dead' && !(o.grounded && o.plat === m)) {   // elle est au-dessus : il va se placer là où elle retombe
+      const px = o.x + (o.grounded ? 0 : (o.vx + o.lvx) * 6) - f.x;
+      r.lx = Math.abs(px) > 22 ? sgn(px) * (Math.abs(px) > 60 ? 1 : 0.6) : 0;
+    }
+    this.dis = false; this.esc = 0;
+    // perché sur une plateforme, l'adversaire dessous : il redescend au lieu d'attendre qu'on vienne le déloger
+    if (f.plat && f.plat !== m && f.plat.soft && dy > 45 && adx < 170 && !oOff && !untouch && o.state !== 'dead') {
+      const pl = f.plat;
+      if (this.offT > 0) { this.offT--; r.lx = this.offSide; return r; }
+      if (rnd() < 0.025 + lv * 0.02) {
+        if (adx < 70 && !oBusy && rnd() < 0.3 + lv * 0.04) {                          // juste dessous et prêt : il sort par le côté
+          let side = adx > 6 ? -dir : (f.x - pl.x1 < pl.x2 - f.x ? -1 : 1);
+          const lx = (side < 0 ? pl.x1 : pl.x2) + side * 50;
+          if (lx < m.x1 + 30 || lx > m.x2 - 30) side = -side;
+          this.offSide = side; this.offT = 50; r.lx = side; return r;
+        }
+        r.ly = 1; r.lx = 0; this.cd = 0; this.esc = 2; this.escT = 50; return r;       // traverse la plateforme et tombe dessus
+      }
+    } else this.offT = 0;
     if (ch.zoner && !untouch && !oOff && !oBusy && adx > range + 10 && adx < 230 && Math.abs(dy) < 120) {
       const room = dir > 0 ? f.x - m.x1 : m.x2 - f.x;
       if (room > 150) r.lx = -dir;
@@ -232,6 +355,16 @@ class AI {
     if (this.cd > 0) return r;
     const canHit = !untouch && o.state !== 'dead';
     if (canHit && this.kit(g, f, o, r, adx, dy, dir, p, oOff)) return r;
+    // ---------- l'adversaire revient de loin : il sort du terrain pour lui couper la route
+    if (this.egT > 0) { if (!oOff) this.egT = 0; else { r.lx = this.egSide; return r; } }
+    if (oOff && canHit && lv >= 4 && f.plat === g.main && o.state !== 'ledge' && o.state !== 'ledgeup' && o.state !== 'ledgeroll' && f.pct < 130) {
+      const side = o.x < (m.x1 + m.x2) / 2 ? -1 : 1, ex = side < 0 ? m.x1 : m.x2, out = (o.x - ex) * side;
+      if (Math.abs(f.x - ex) < 170 && out > 16 && out < 250 && o.y > -150 && o.y < 160 && rnd() < 0.015 + lv * 0.012) {
+        r.lx = side; this.egSide = side; this.egT = 46; this.cd = 4;
+        if (o.y < 20) { r.jump = true; this.jumpHold = o.y < -70 ? 10 : 2; }      // sinon il se laisse tomber du bord pour frapper plus bas
+        return r;
+      }
+    }
     if (!canHit && untouch && o.state === 'respawn' && o.t < 30 && lv >= 4 && rnd() < 0.03) { r.lx = 0; r.taunt = true; this.cd = 70; return r; }
 
     if (canHit && adx < range + 10 && Math.abs(dy) < 45) {
@@ -239,8 +372,12 @@ class AI {
         const k = rnd();
         const lagging = o.state === 'lag' || o.state === 'stun' || o.state === 'helpless' || (o.state === 'attack' && o.mt > 12);
         r.lx = dir * 0.3;
-        if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
-        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 18 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
+        // temps qu'il reste à l'adversaire avant de pouvoir agir : s'il suffit, le coup puissant part à coup sûr
+        const rem = o.state === 'attack' && o.move ? o.move.total - o.mt : o.state === 'lag' ? o.lag - o.t : 0;
+        if (o.state === 'stun' && lv >= 5) { r.rx = dir; this.cd = 30; }               // garde brisée : coup puissant à coup sûr
+        else if (lv >= 7 && o.pct > 55 && adx < range && rem > ch.moves.fsmash.parts[0].s + 1) { r.rx = dir; this.cd = 30; }
+        else if (o.state === 'shield' && k < 0.6) { r.grab = true; this.cd = 20; }
+        else if ((lagging || (o.pct > 75 && (ch.moves.fsmash.parts[0].s <= 20 || rnd() < 0.35))) && k < 0.35) { if (k < 0.07) r.ry = 1; else r.rx = dir; this.cd = 30; }
         else if (k < 0.5) { r.attack = true; this.cd = 8; }
         else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
         else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }
@@ -258,7 +395,7 @@ class AI {
     } else if (dy < -100 && adx < 200 && rnd() < p * 0.4) { r.jump = true; this.jumpHold = 8; this.cd = 14; }
     else if (canHit && adx > range + 10 && adx < range + 130 && Math.abs(dy) < 40 && Math.abs(f.vx) > ch.run * 0.8 && rnd() < p * 0.3) {
       r.lx = dir; if (o.state === 'shield' || rnd() < 0.25) r.grab = true; else r.attack = true; this.cd = 20;
-    } else if (canHit && ch.zoner && adx > 170 && adx < 620 && Math.abs(dy) < 80 && rnd() < p * 0.2) {
+    } else if (canHit && ch.zoner === 1 && adx > 170 && adx < 620 && Math.abs(dy) < 80 && rnd() < p * 0.2) {
       const hasOrb = g.projs.some(q => q.owner === f.id && q.kind === 'orb');
       if (!hasOrb && (adx < 340 || rnd() < 0.5)) r.lx = dir * 0.3; else r.lx = dir;       // un orbe à la fois, sinon trait rapide
       r.special = true; this.cd = 24;

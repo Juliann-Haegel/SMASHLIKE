@@ -2,13 +2,15 @@
 
 Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec une manette), en un seul fichier `index.html` autonome.
 
-- 10 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic
+- 15 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk
 - Terrains « compétitifs », sans objets
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 
 ## Jouer
 
-Ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
+En ligne : https://juliann-haegel.github.io/SMASHLIKE/ (GitHub Pages, branche `main`). Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → « Sur l'écran d'accueil » ; le jeu se lance alors en plein écran depuis son icône.
+
+Ou ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
 
 ## Développer
 
@@ -26,8 +28,11 @@ node build.js
 | `src/render.js`, `src/fighter.js`, `src/skins.js` | Affichage 2D |
 | `src/g3d.js`, `src/g3chars.js` | Personnages en volume (WebGL) : pose des modèles sur le squelette du jeu, lecture des animations embarquées |
 | `src/gorilla.js` | Garok : chaque état et chaque coup lit un passage d'une animation du modèle `models/GORILLE.glb` |
+| `src/pantin.js` | Rotin : mannequin et animations du pack `models/KayKit_Character_Animations_1.1.zip` (Kay Lousberg, CC0), bâton dessiné dans sa main, tenues obtenues en recolorant la palette de sa texture |
+| `src/clipchars.js` | Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
-| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js` |
+| `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb,b.glb bclips=Nom1,Nom2 bmap=os=os_source,…` (plusieurs fichiers possibles, chaque animation est prise dans celui qui la contient). Modèle sans texture (couleurs unies par matériau) : converti tel quel, ses couleurs deviennent des pastilles de palette. `weld` : fusionne les sommets en double (modèles exportés à facettes). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
+| `tools/icone.js [perso]` | Dessine l'icône de l'écran d'accueil (`icon-180.png`, `icon-512.png`) avec le portrait d'un combattant |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests
@@ -52,7 +57,37 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 |---|---|
 | `test/clips.js <dossier> <perso> <animation>` | pellicule d'une animation embarquée |
 | `test/track.js <perso> <animation> <début> <fin>` | trajectoire des mains et des pieds, en unités du jeu |
+| `test/overview.js <dossier> <perso> [filtre] [lacet]` | huit instants de chaque animation embarquée (`KIND=genre` pour essayer un modèle sur un autre combattant) |
+| `test/staff.js <coup[:air]>` ou `@<animation> <début> <fin>` | Rotin : main, pointe et angle du bâton image par image |
+| `test/tip.js <perso> <coup[:air]> [pas]` ou `<perso> @<animation> <début> <fin> [pas]` | n'importe quel combattant animé : bassin, main, bout de l'arme et encombrement, image par image (`OS=os1,os2` pour suivre d'autres os) |
 | `test/strip.js <dossier> <perso> <coup[:air]>…` | huit instants de chaque coup |
 | `test/hits.js <dossier> <perso>` | zones de frappe superposées au dessin |
 | `test/states.js <dossier> <perso>` | états hors attaque (marche, saut, rebord, projections…) |
+| `test/ledge.js <dossier> <perso>` | rebord, sol, relevé et enterré dessinés avec le coin du terrain |
+| `test/tenues.js <dossier> <perso>` | toutes les tenues côte à côte |
+| `test/duel.js <dossier> <p1> <p2> [secondes]` | vrai combat ordinateur contre ordinateur dans la page, avec captures |
+| `test/apercu.js <fichier.png> <perso>` | planche de présentation d’un combattant (tenues et coups marquants) |
+| `test/apercu35.js <fichier.png>` | planche de présentation d'Osgar, Morvane, Zig et Groïk |
+| `test/neufs.js <dossier>` | leurs coups spéciaux en combat (projectiles, malédiction, terrier) |
+| `test/vif.js <dossier>` | Vif en combat : piège à mâchoires, pas de l'ombre, dague boomerang, vrille |
+| `test/kits38.js <dossier> <braise\|nova\|mio>` | planche de captures en combat des kits refaits en v38 (crochet-fusée, souffle, satellite, poigne spectrale, coup d'os…) |
+| `test/apercu38.js <fichier.png>` | planche de présentation de Braise, Nova et Mio |
+| `test/kits40.js <dossier> <mio\|groik>` | planche de captures en combat des coups revus en v40 (esprit, comète, flambée ; gourdin, caillou chargé) |
+| `test/kits41.js <dossier> <zig\|osgar>` | captures en combat, image par image (le jeu de la page est figé, le script l'avance), des coups revus en v41 : gueule de Zig, grande hache d'Osgar |
+| `test/kits42.js <dossier> <bord\|remontee> [perso]` | mêmes captures image par image pour le bord du terrain (équilibre, chute, accroche) et la remontée du rebord en attaque |
+| `test/plein.js [dossier]` | plein écran : demandé au premier appui, bouton de l'écran titre, touche F |
+| `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
+| `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
+| `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
+| `test/iaduel.js <ancienne ai.js> [tours] [niveau]` | nouvelle IA contre une ancienne version, mêmes personnages des deux côtés |
+| `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
+
+## Crédits des modèles et animations
+
+| Élément | Auteur | Licence |
+|---|---|---|
+| Rotin, Braise, animations des squelettes, course de Zig et Groïk — « KayKit Character Animations » | Kay Lousberg | CC0 |
+| Osgar, Morvane, Vif, Mio — « KayKit Skeletons » | Kay Lousberg | CC0 |
+| Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
+| Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |

@@ -16,17 +16,17 @@ function gorG(h, A, m) {
   return { L, t };
 }
 
-SKIN3D.gorilla = function (c) {
-  const m = g3model('gorilla'); if (!m) return false;
-  const f = c.f, A = (f && f.dbgAnim) || c.P.anim || { clip: 'Attack', f: 70, key: 'x' };
-  let st = f ? GOR.st.get(f) : null; if (f && !st) { st = { key: null, last: g3poseNew(m), from: g3poseNew(m), bt: 0, bn: 0, fr: -9 }; GOR.st.set(f, st); }
-  const tg = g3pose(m, A.clip, A.f, GOR.tmp || (GOR.tmp = g3poseNew(m)), A.loop, A.ramp);
+// Dessin d'un combattant joué par les animations de son modèle. O : réglages du personnage (aspect, état du fondu, os…).
+function clipSkin(c, m, O) {
+  const f = c.f, A = (f && f.dbgAnim) || c.P.anim || { clip: O.idle[0], f: O.idle[1], key: 'x' }, buf = k => O[k] || (O[k] = g3poseNew(m));
+  let st = f ? O.st.get(f) : null; if (f && !st) { st = { key: null, last: g3poseNew(m), from: g3poseNew(m), bt: 0, bn: 0, fr: -9 }; O.st.set(f, st); }
+  const tg = g3pose(m, A.clip, A.f, buf('tmp'), A.loop, A.ramp);
   // la pose est exprimée autour du point d'ancrage de son animation : le bassin est ramené à l'origine avant mélange
-  const hip = m.an.tr[0] * 3, cl = m.an.clips[A.clip]; tg.t[hip] -= A.ax !== undefined ? A.ax : cl.t[0]; tg.t[hip + 2] -= A.az !== undefined ? A.az : cl.t[2];
-  if (A.hy !== undefined) tg.t[hip + 1] = A.hy;
+  const hip = m.an.tr[0] * 3, hz = m.an.hz, cl = m.an.clips[A.clip]; tg.t[hip] -= A.ax !== undefined ? A.ax : cl.t[0]; tg.t[hip + hz] -= A.az !== undefined ? A.az : cl.t[hz];
+  if (A.hy !== undefined) tg.t[m.id[O.hips] * 3 + m.an.up] = A.hy;
   if (A.mix) {
-    const X = A.mix, o = g3pose(m, X.clip, X.f, GOR.tmp2 || (GOR.tmp2 = g3poseNew(m)), X.loop, X.ramp), c2 = m.an.clips[X.clip];
-    o.t[hip] -= X.ax !== undefined ? X.ax : c2.t[0]; o.t[hip + 2] -= X.az !== undefined ? X.az : c2.t[2]; g3poseMix(tg, o, X.k, tg);
+    const X = A.mix, o = g3pose(m, X.clip, X.f, buf('tmp2'), X.loop, X.ramp), c2 = m.an.clips[X.clip];
+    o.t[hip] -= X.ax !== undefined ? X.ax : c2.t[0]; o.t[hip + hz] -= X.az !== undefined ? X.az : c2.t[hz]; g3poseMix(tg, o, X.k, tg);
   }
   let out = tg;
   if (st && !(f && f.dbgAnim)) {
@@ -36,27 +36,26 @@ SKIN3D.gorilla = function (c) {
     if (st.bn > 0 && st.bt < st.bn) out = g3poseMix(st.from, tg, easeIO(st.bt / st.bn), st.last); else { st.last.q.set(tg.q); st.last.t.set(tg.t); out = st.last; }
     st.fr = c.fr;
   }
-  if (A.legs) {                                                            // coup aérien : les jambes quittent leur appui au sol pour une pose de saut
-    const lg = g3pose(m, 'slide_right', 6, GOR.tmp2 || (GOR.tmp2 = g3poseNew(m)), false, 3), src = out; out = GOR.tmp3 || (GOR.tmp3 = g3poseNew(m)); out.q.set(src.q); out.t.set(src.t);
-    for (const n of GOR.legBones || (GOR.legBones = m.names.map((n, i) => (/UpLeg|Leg|Foot|Toe/.test(n) ? i : -1)).filter(i => i >= 0))) for (let e = 0; e < 4; e++) out.q[n * 4 + e] = lg.q[n * 4 + e];
-  }
-  if (A.arms) {                                                            // les bras jouent une autre animation que le corps
-    const ar = g3pose(m, A.arms.clip, A.arms.f, GOR.tmp2 || (GOR.tmp2 = g3poseNew(m))), src = out; out = GOR.tmp3 || (GOR.tmp3 = g3poseNew(m)); if (src !== out) { out.q.set(src.q); out.t.set(src.t); }
-    for (const n of GOR.armBones || (GOR.armBones = m.names.map((n, i) => (/Shoulder|Arm|Hand/.test(n) ? i : -1)).filter(i => i >= 0))) for (let e = 0; e < 4; e++) out.q[n * 4 + e] = ar.q[n * 4 + e];
-  }
-  if (A.turn) { if (out === st?.last) { const cp = GOR.tmp3 || (GOR.tmp3 = g3poseNew(m)); cp.q.set(out.q); cp.t.set(out.t); out = cp; } for (const q of A.turn) g3poseTurn(m, out, q[0], q[1], q[2]); }
-  const G = gorG(c.h, Object.assign({}, A, { ax: 0, az: 0 }), m);
-  g3poseApply(m, out, G, GOR);
-  if (A.hang) {                                                            // suspendu au rebord : le poing levé est amené sur le rebord
-    const p = g3jointAt(m, 'RightHand', G), dx = A.hang[0] - p[0], dy = A.hang[1] - p[1] - c.h * 0.06, M = m.mats;
-    for (let j = 0; j < m.names.length; j++) { M[j * 12 + 3] += dx; M[j * 12 + 7] += dy; } G.t[0] += dx; G.t[1] += dy; g3skin(m);
-  }
+  const part = (src, re, key) => {                                         // certains os prennent la pose d'une autre animation
+    const cp = buf('tmp3'); if (out !== cp) { cp.q.set(out.q); cp.t.set(out.t); out = cp; }
+    for (const n of O[key] || (O[key] = m.names.map((n, i) => (re.test(n) ? i : -1)).filter(i => i >= 0))) for (let e = 0; e < 4; e++) out.q[n * 4 + e] = src.q[n * 4 + e];
+  };
+  if (A.legs) part(g3pose(m, O.legs.clip, O.legs.f, buf('tmp2'), false, 3), O.legRe, 'legBones');   // coup aérien : les jambes quittent leur appui au sol pour une pose de saut
+  if (A.arms) part(g3pose(m, A.arms.clip, A.arms.f, buf('tmp2')), O.armRe, 'armBones');             // les bras jouent une autre animation que le corps
+  if (A.turn) { if (out !== O.tmp3) { const cp = buf('tmp3'); cp.q.set(out.q); cp.t.set(out.t); out = cp; } for (const q of A.turn) g3poseTurn(m, out, q[0], q[1], q[2]); }
+  const G = gorG(c.h * (O.k || 1), Object.assign({}, A, { ax: 0, az: 0 }), m);
+  O.A = A; g3poseApply(m, out, G, O);
+  if (A.hide) { const M = m.mats; for (const n of A.hide) { const j = m.id[n] * 12; for (const e of [0, 1, 2, 4, 5, 6, 8, 9, 10]) M[j + e] = 0; } g3skin(m); }   // accessoire lancé ou rangé : ses sommets sont ramenés en un point
+  const shift = (dx, dy) => { const M = m.mats; for (let j = 0; j < m.names.length; j++) { M[j * 12 + 3] += dx; M[j * 12 + 7] += dy; } G.t[0] += dx; G.t[1] += dy; g3skin(m); };
+  if (A.hang) { const p = g3jointAt(m, O.hand, G); shift(A.hang[0] - p[0], A.hang[1] - p[1] - c.h * 0.06); }      // suspendu au rebord : la main levée est amenée sur le rebord
   if (A.floor !== undefined) {                                             // pose couchée ou glissée : rien ne passe sous le sol
     let lo = 1e9; const V = m.out; for (let i = 1, n = m.nv * 6; i < n; i += 6) if (V[i] < lo) lo = V[i];
-    if (lo < A.floor) { const dy = A.floor - lo, M = m.mats; for (let j = 0; j < m.names.length; j++) M[j * 12 + 7] += dy; G.t[1] += dy; g3skin(m); }
+    if (lo < A.floor || A.sit) shift(0, A.floor - lo);
   }
-  GOR.G = G; GOR.m = m;
-};
+  O.G = G; O.m = m; if (O.after) O.after(c, m, G, A);
+}
+Object.assign(GOR, { idle: ['Attack', 70], hips: 'Hips', hand: 'RightHand', legs: { clip: 'slide_right', f: 6 }, legRe: /UpLeg|Leg|Foot|Toe/, armRe: /Shoulder|Arm|Hand/ });
+SKIN3D.gorilla = function (c) { const m = g3model('gorilla'); if (!m) return false; clipSkin(c, m, GOR); };
 
 // ---------- Passages d'animation de chaque coup : [image du jeu, image de l'animation] ----------
 // s0 : image de frappe telle qu'écrite dans le kit (les attaques puissantes sont décalées au chargement, les repères suivent).
@@ -93,7 +92,7 @@ function gorTime(tb, m, mt) {
 // ---------- État du jeu → pose ----------
 function gorPose(P, f, U, fr) {
   const ch = f.ch, h = ch.h, w = ch.w, S = f.state, t = f.t, m = f.move, air = !f.grounded, Y = 1.2;
-  P.rot = 0; P.sx = 1; P.sy = 1;
+  P.rot = 0; P.sx = 1; P.sy = 1; if (S === 'down' || S === 'downbound' || S === 'getup') { P.ox = 0; P.oy = 0; }   // couché : l'animation et le calage au sol s'en chargent
   let A, th = Y, key = S;
   const an = (clip, cf, o) => Object.assign({ clip, f: cf }, o), idle = () => an('Attack', 82 + 1.6 * Math.sin(fr * 0.045 + f.id), { turn: [['Spine1', [1, 0, 0], 0.025 * Math.sin(fr * 0.06 + f.id)]] });
   // en l'air : bond bras écartés, qui s'étire bras levé à mesure que la chute s'accélère
@@ -140,7 +139,7 @@ function gorPose(P, f, U, fr) {
     }
     case 'stun': A = an('Upside_Down_Rope_Hang_2', 40, { pitch: Math.sin(t * 0.13) * 0.14, py: 0, turn: [['Neck', [0, 0, 1], Math.cos(t * 0.13) * 0.3]] }); break;
     case 'taunt': { const k = t / 58, up = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (k > 0.8 ? (1 - k) / 0.2 : 1); A = an('Attack', lerp(1, 22, up) + Math.sin(k * 40) * 1.2 * up); th = Y - 0.5 * up; break; }
-    case 'buried': A = idle(); A.oy = -h * 0.46; break;
+    case 'buried': A = idle(); break;
     case 'rebound': A = an('Block1', 39, { pitch: 0.3, blend: 3 }); break;
     case 'attack': if (m) {
       key = 'atk' + m.name; const tb = GOR.moves[m.name], mt = f.mt;

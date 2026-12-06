@@ -6,7 +6,7 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1 };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
   let c = {};
@@ -24,7 +24,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -61,6 +61,8 @@ const Snd = {
         case 'shield': this.tone('square', 1200, 700, 0.07, 0.1); break;
         case 'break': this.noise(0.4, 0.6, 5000); this.tone('square', 1600, 200, 0.4, 0.2); break;
         case 'grab': this.tone('square', 240, 180, 0.06, 0.12); break;
+        case 'chew': this.noise(0.05, 0.16, 900); this.tone('square', 170, 90, 0.07, 0.14); break;
+        case 'spit': this.noise(0.12, 0.2, 2600); this.tone('triangle', 300, 700, 0.1, 0.14); break;
         case 'shoot': this.tone('sawtooth', 900, 300, 0.12, 0.1); break;
         case 'ledge': this.tone('triangle', 700, 900, 0.05, 0.08); break;
         case 'dash': this.noise(0.04, 0.07, 1400); break;
@@ -72,6 +74,14 @@ const Snd = {
         case 'taunt': [523, 659, 784].forEach((f, i) => this.tone('square', f, f, 0.09, 0.1, i * 0.08)); break;
         case 'clank': this.tone('square', 1900, 1300, 0.07, 0.14); this.tone('triangle', 2600, 2100, 0.12, 0.1, 0.01); this.noise(0.05, 0.2, 6000); break;
         case 'parry': this.tone('square', 1500, 2400, 0.12, 0.14); this.tone('triangle', 900, 1800, 0.18, 0.16, 0.03); break;
+        case 'curse': this.tone('sawtooth', 220, 110, 0.35, 0.12); this.tone('sine', 660, 330, 0.3, 0.1, 0.03); break;
+        case 'backstab': this.tone('sawtooth', 1400, 500, 0.12, 0.14); this.tone('triangle', 2800, 1900, 0.14, 0.12, 0.02); this.noise(0.08, 0.2, 5000); break;
+        case 'tk': this.tone('sine', 520, 980, 0.16, 0.12); this.tone('triangle', 1560, 1040, 0.12, 0.08, 0.04); break;
+        case 'boost': this.noise(0.22, 0.22, 1400); this.tone('sawtooth', 160, 420, 0.2, 0.12); break;
+        case 'shade': this.noise(0.14, 0.1, 900); this.tone('sine', 300, 140, 0.16, 0.08); break;
+        case 'snap': this.tone('square', 1700, 900, 0.05, 0.16); this.noise(0.06, 0.24, 4200); this.tone('triangle', 240, 160, 0.1, 0.12, 0.02); break;
+        case 'tickc': this.tone('sine', 330, 250, 0.08, 0.06); break;
+        case 'leech': this.tone('triangle', 520, 880, 0.1, 0.1); this.tone('sine', 780, 1180, 0.1, 0.07, 0.05); break;
         case 'tick': this.tone('square', 660, 660, 0.03, 0.07); break;
         case 'ok': this.tone('triangle', 520, 1040, 0.12, 0.15); break;
         case 'count': this.tone('square', 440, 440, 0.12, 0.14); break;
@@ -84,18 +94,69 @@ const Snd = {
 
 // ------------------------------------------------ entrées
 const Keys = {};
+// --- plein écran : seulement là où le navigateur l'accorde à la page, et toujours sur un geste (toucher, clic, touche).
+// Au premier geste le jeu le demande de lui-même ; un bouton (écran titre, pause) et la touche F le basculent ensuite.
+const Full = {
+  el: document.documentElement, tried: false, btn: null,
+  can() { const d = document; return !!((d.fullscreenEnabled || d.webkitFullscreenEnabled) && (this.el.requestFullscreen || this.el.webkitRequestFullscreen)) && (!navigator.webdriver || !!window.__fullTest); },
+  on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
+  enter() {
+    this.tried = true;
+    try {
+      const p = this.el.requestFullscreen ? this.el.requestFullscreen({ navigationUI: 'hide' }) : this.el.webkitRequestFullscreen();
+      if (p && p.then) p.then(() => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* non disponible */ } }).catch(() => {});
+    } catch (e) { /* refusé */ }
+  },
+  exit() { try { const f = document.exitFullscreen || document.webkitExitFullscreen, p = f && f.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* refusé */ } },
+  toggle() { if (this.on()) this.exit(); else this.enter(); },
+  hit(p) { const b = this.btn; return !!(b && p && this.can() && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h); },
+  gesture(p) {                                    // à appeler dans le gestionnaire même du geste, sinon le navigateur refuse
+    if (!this.can()) return;
+    if (this.hit(p)) this.toggle(); else if (!this.tried && !this.on()) this.enter();
+  },
+};
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { resize(); setTimeout(resize, 250); });
 window.addEventListener('keydown', e => {
   Keys[e.code] = true; Snd.unlock();
+  if (!e.repeat) { if (e.code === 'KeyF') { if (Full.can()) Full.toggle(); } else if (e.code !== 'Escape') Full.gesture(null); }
   if (e.code === 'KeyH' && !e.repeat) View.debug = !View.debug;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace'].includes(e.code)) e.preventDefault();
 });
 window.addEventListener('keyup', e => { Keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in Keys) Keys[k] = false; });
 
+// Lancé depuis l'écran d'accueil d'un iPhone, WebKit ne transmet la manette que si la page s'adresse à elle alors que la vue web a déjà
+// reçu un vrai tap. Dans ce mode on n'interroge donc pas la manette avant le premier clic du système ; partout ailleurs, tout de suite.
+const Pad = { live: !(navigator.standalone === true), clicks: 0 };
+function padWake() {
+  Pad.clicks++; if (Pad.live || Pad.waking) return; Pad.waking = true;
+  setTimeout(() => { Pad.live = true; window.addEventListener('gamepadconnected', padSeen); }, 250);
+}
+function padSeen() { App.padSeen = true; PadDiag.ev++; }
 function pads() {
-  let list = [];
-  try { list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (e) { list = []; }
+  let list = []; if (!Pad.live) return list;
+  try { list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; PadDiag.err = ''; } catch (e) { list = []; PadDiag.err = String((e && e.name) || e).slice(0, 24); }
+  PadDiag.slots = list.length;
   return list.filter(p => p && p.connected !== false);
+}
+// diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v49' };
+function padDiag() {
+  const n = navigator, ps = pads(), o = [];
+  const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
+  try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  try { app = !!n.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { /* inconnu */ }
+  let focus = false; try { focus = document.hasFocus(); } catch (e) { /* inconnu */ }
+  o.push(PadDiag.ver, 'API ' + (typeof n.getGamepads !== 'function' ? 'NON' : Pad.live ? 'oui' : 'en attente du toucher'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
+  if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
+  o.push('clics ' + Pad.clicks, 'focus ' + (focus ? 'oui' : 'non'), 'emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
+  if (PadDiag.err) o.push('erreur ' + PadDiag.err);
+  const gp = ps[0];
+  if (gp) {
+    const on = []; for (let i = 0; i < gp.buttons.length; i++) if (padBtn(gp, i)) on.push(i);
+    o.push('« ' + (gp.mapping || 'sans disposition') + ' »', gp.buttons.length + ' boutons', gp.axes.length + ' axes', 'appuis ' + (on.length ? on.join(' ') : '–'), 'stick ' + (gp.axes[0] || 0).toFixed(1) + ' ' + (gp.axes[1] || 0).toFixed(1));
+  }
+  return o.join(' · ');
 }
 function padBtn(gp, i) { const b = gp.buttons[i]; return !!(b && (b.pressed || b.value > 0.45)); }
 function readPad(gp) {
@@ -150,9 +211,15 @@ function touchRaw() {
   }
   return r;
 }
-function pointerPos(t) { const b = canvas.getBoundingClientRect(); return { x: t.clientX - b.left, y: t.clientY - b.top }; }
+function pointerPos(t) {
+  const V = View;
+  if (V.rot) return V.rot > 0 ? { x: t.clientY, y: V.ww - t.clientX } : { x: V.wh - t.clientY, y: t.clientX };      // écran tourné d'un quart de tour
+  const b = canvas.getBoundingClientRect(); return { x: t.clientX - b.left, y: t.clientY - b.top };
+}
+// Sur iPhone, la page ne reçoit la manette qu'une fois que l'écran a reçu un vrai « tap » du système (la vue web prend alors la main).
+// On ne bloque donc le geste natif que pour les commandes tactiles du combat ; ailleurs le tap passe, et le clic de synthèse qui le suit est ignoré.
 canvas.addEventListener('touchstart', e => {
-  e.preventDefault(); Snd.unlock(); App.touchMode = true; requestWake();
+  Snd.unlock(); App.touchMode = true; requestWake(); Touch.at = performance.now(); let held = false;
   for (const t of e.changedTouches) {
     const p = pointerPos(t); let role = null;
     if (App.screen === 'fight' && !App.paused) {
@@ -160,18 +227,27 @@ canvas.addEventListener('touchstart', e => {
       for (const k in lay) { const b = lay[k]; if (Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.25) role = k; }
       if (!role && p.x < View.W * 0.45 && p.y > View.H * 0.2 && ![...Touch.map.values()].some(q => q.role === 'stick')) role = 'stick';
     }
+    if (Full.hit(p)) role = 'full';
     Touch.map.set(t.identifier, { x: p.x, y: p.y, sx: p.x, sy: p.y, role });
     if (!role) App.taps.push(p);
+    if (role && role !== 'full') held = true;
   }
+  if (held) e.preventDefault();
 }, { passive: false });
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
   for (const t of e.changedTouches) { const q = Touch.map.get(t.identifier); if (q) { const p = pointerPos(t); q.x = p.x; q.y = p.y; } }
 }, { passive: false });
-const touchEnd = e => { e.preventDefault(); for (const t of e.changedTouches) Touch.map.delete(t.identifier); };
+const touchEnd = e => {
+  let held = false; Touch.at = performance.now();
+  for (const t of e.changedTouches) { const q = Touch.map.get(t.identifier); if (!q || (q.role && q.role !== 'full')) held = true; if (e.type === 'touchend') Full.gesture(pointerPos(t)); Touch.map.delete(t.identifier); }
+  if (held) e.preventDefault();
+};
 canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
-canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); App.taps.push(pointerPos(e)); });
+const afterTouch = () => performance.now() - (Touch.at || -1e9) < 900;        // souris de synthèse qui suit un toucher : déjà traité
+canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); if (afterTouch()) return; const p = pointerPos(e); if (!Full.hit(p)) App.taps.push(p); });
+canvas.addEventListener('click', e => { padWake(); if (!afterTouch()) Full.gesture(pointerPos(e)); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 let wakeLock = null;
@@ -220,6 +296,7 @@ const ROWS = [
   { k: 'stocks', label: 'Vies', vals: () => [1, 2, 3, 4, 5], fmt: v => String(v) },
   { k: 'time', label: 'Durée', vals: () => [3, 5, 7, 10, 0], fmt: v => (v ? v + ' min' : 'Illimitée') },
   { k: 'fx', label: 'Graphismes', vals: () => [2, 1, 0], fmt: v => (v === 2 ? 'Volume 3D' : v ? 'Dessin 2D' : 'Légers (plus fluide)') },
+  { k: 'cadre', label: 'Caméra', vals: () => [1, 0], fmt: v => (v ? 'Rapprochée' : 'Large') },
   { k: 'go', label: 'COMBATTRE !', action: () => startFight() },
   { k: 'controls', label: 'Régler les commandes', action: () => openControls('setup') },
   { k: 'help', label: 'Voir les commandes', action: () => { App.helpFrom = 'setup'; App.screen = 'help'; } },
@@ -432,7 +509,7 @@ function padStatus() {
     const id = String(ps[0].id || '').replace(/\s*\(.*$/, '').slice(0, 26);
     return { ok: true, txt: 'Manette détectée' + (ps.length > 1 ? ' ×' + ps.length : '') + (id ? ' : ' + id : '') + (ps[0].mapping && ps[0].mapping !== 'standard' ? ' (disposition non standard)' : '') };
   }
-  return { ok: false, txt: 'Aucune manette détectée — appuie sur un bouton de la manette' };
+  return { ok: false, txt: 'ontouchstart' in window ? (Pad.live ? 'Aucune manette détectée — appuie sur un bouton de la manette' : 'Touche l’écran une fois pour activer la manette') : 'Aucune manette détectée — appuie sur un bouton de la manette' };
 }
 
 function drawTitle() {
@@ -448,7 +525,8 @@ function drawTitle() {
   ctx.globalAlpha = 1;
   const st = padStatus();
   text((st.ok ? '● ' : '○ ') + st.txt, W / 2, H * 0.84, Math.max(11, H * 0.036), st.ok ? '#86efac' : '#fca5a5', 'center', 600);
-  text('Jeu original · sans objets · terrains plats', W / 2, H - V.inset.b - 14, Math.max(10, H * 0.03), 'rgba(255,255,255,0.5)', 'center', 500);
+  text('Jeu original · sans objets · terrains plats', W / 2, H - V.inset.b - 24, Math.max(10, H * 0.03), 'rgba(255,255,255,0.5)', 'center', 500);
+  text('Manette — ' + padDiag(), W / 2, H - V.inset.b - 9, Math.max(8.5, Math.min(H * 0.026, W * 0.0125)), 'rgba(255,255,255,0.42)', 'center', 500);
 }
 
 function drawStageMini(st, x, y, w, h) {
@@ -518,7 +596,8 @@ function drawSetup() {
     }
     const st = padStatus();
     text((st.ok ? '● ' : '○ ') + (st.ok ? st.txt : 'Aucune manette (appuie sur un bouton)'), rx + rw / 2, H - V.inset.b - 20, 10.5, st.ok ? '#86efac' : '#fca5a5', 'center', 600);
-    text('A : changer / valider · Start : combattre', rx + rw / 2, H - V.inset.b - 7, 9.5, 'rgba(255,255,255,0.5)', 'center', 500);
+    if (st.ok) text('A : changer / valider · Start : combattre', rx + rw / 2, H - V.inset.b - 7, 9.5, 'rgba(255,255,255,0.5)', 'center', 500);
+    else { const d = padDiag(); ctx.font = font(9, 500); text(d, rx + rw / 2, H - V.inset.b - 7, Math.min(9, 9 * rw / Math.max(1, ctx.measureText(d).width)), 'rgba(255,255,255,0.45)', 'center', 500); }
   }
 }
 
@@ -619,12 +698,24 @@ function drawResults() {
   });
 }
 
+// Bouton « plein écran », en haut à droite de l'écran titre et de la pause — absent si le navigateur ne le permet pas.
+function drawFullBtn() {
+  if (!Full.can()) return;
+  const V = View, on = Full.on(), bh = clamp(V.H * 0.085, 28, 38), label = on ? 'Quitter le plein écran' : 'Plein écran';
+  ctx.font = font(bh * 0.4, 800); const bw = ctx.measureText(label).width + bh * 1.5, x = V.W - V.inset.r - bw - 12, y = V.inset.t + 10, s = bh * 0.2, cx = x + bh * 0.62, cy = y + bh / 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(ctx, x, y, bw, bh, bh / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const k = on ? 0.45 : 1, q = on ? 1 : 0.45; ctx.moveTo(cx + sx * s * k, cy + sy * s * q); ctx.lineTo(cx + sx * s * (on ? 0.45 : 1), cy + sy * s * (on ? 0.45 : 1)); ctx.lineTo(cx + sx * s * q, cy + sy * s * k); }
+  ctx.stroke();
+  text(label, x + bh * 1.15, cy + 0.5, bh * 0.4, '#ffffff', 'left', 800);
+  Full.btn = { x: x - 6, y: y - 6, w: bw + 12, h: bh + 12 };
+}
 function render() {
   const V = View;
-  App.regions.length = 0;
+  App.regions.length = 0; Full.btn = null;
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   switch (App.screen) {
-    case 'title': drawTitle(); break;
+    case 'title': drawTitle(); drawFullBtn(); break;
     case 'setup': drawSetup(); break;
     case 'help': drawHelp(); break;
     case 'controls': drawControls(); break;
@@ -632,26 +723,45 @@ function render() {
     case 'fight':
       drawWorld(ctx, App.game); drawHUD(ctx, App.game);
       if (App.touchMode && !App.paused) drawTouchControls();
-      if (App.paused) drawPause();
+      if (App.paused) { drawPause(); drawFullBtn(); }
       break;
   }
 }
 
 // ------------------------------------------------ boucle et dimensionnement
+// Le jeu reste en paysage : si le téléphone passe en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour pour ne pas bouger.
+// Le sens est celui du dernier paysage connu (haut du téléphone à gauche par défaut).
+const Side = { v: 1 };
+try { if (localStorage.getItem('eclats-cote') === '-1') Side.v = -1; } catch (e) { /* stockage indisponible */ }
 function resize() {
-  const V = View, w = window.innerWidth, h = window.innerHeight;
+  const V = View, ww = window.innerWidth, wh = window.innerHeight;
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { /* inconnu */ }
+  const rot = wh > ww && (coarse || !!window.__rotTest);
+  if (!rot && coarse) {
+    let a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0);
+    if (a === 270) a = -90;
+    if (a === 90 || a === -90) { const v = a === 90 ? 1 : -1; if (v !== Side.v) { Side.v = v; try { localStorage.setItem('eclats-cote', String(v)); } catch (e) { /* stockage indisponible */ } } }
+  }
+  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style;
+  V.rot = rot ? Side.v : 0; V.ww = ww; V.wh = wh;
   V.dpr = Math.min(2, window.devicePixelRatio || 1); V.W = w; V.H = h;
   canvas.width = Math.round(w * V.dpr); canvas.height = Math.round(h * V.dpr);
+  if (rot) {
+    st.inset = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
+    st.transform = Side.v > 0 ? `translate(${ww}px, 0) rotate(90deg)` : `translate(0, ${wh}px) rotate(-90deg)`;
+  } else { st.inset = ''; st.left = ''; st.top = ''; st.width = ''; st.height = ''; st.transformOrigin = ''; st.transform = ''; }
   const cs = getComputedStyle(document.getElementById('safe'));
-  V.inset = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  const i = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  V.inset = !rot ? i : Side.v > 0 ? { l: i.t, r: i.b, t: i.r, b: i.l } : { l: i.b, r: i.t, t: i.l, b: i.r };
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-window.addEventListener('gamepadconnected', () => { App.padSeen = true; });
+if (Pad.live) window.addEventListener('gamepadconnected', padSeen);
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
 function loop(ts) {
   View.g3d = App.cfg && App.cfg.fx === 2;
+  View.wide = !!App.cfg && App.cfg.cadre === 0;
   requestAnimationFrame(loop);
   if (!App.last) App.last = ts;
   let dt = Math.min(0.1, (ts - App.last) / 1000); App.last = ts;

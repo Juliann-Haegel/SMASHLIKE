@@ -9,21 +9,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Éclats">
 <meta name="theme-color" content="#0d1024">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
 <style>
   html, body { margin: 0; height: 100%; background: #0d1024; overflow: hidden; overscroll-behavior: none; }
   body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
   #safe { position: fixed; inset: 0; pointer-events: none; visibility: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #rotate { display: none; position: fixed; left: 0; right: 0; top: 0; z-index: 5; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-    background: #e11d48; color: #fff; font: 700 14px system-ui, -apple-system, sans-serif; text-align: center; }
-  @media (orientation: portrait) and (max-width: 700px) { #rotate { display: block; } }
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="safe"></div>
-<div id="rotate">Tourne ton iPhone en paysage pour jouer</div>
 <script>
 /*__JS__*/
 </script>
