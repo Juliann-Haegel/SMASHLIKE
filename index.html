@@ -557,7 +557,7 @@ defChar('brak', {
 
 // ---------- MIO : médium — projectiles guidés au stick, comète qui la propulse, aimant qui absorbe ----------
 defChar('mio', {
-  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Guide ses projectiles au stick : éclat à faire exploser, comète qui la propulse si elle la rattrape, étincelle en colonne. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
+  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Esprit guidé au stick, qui garde son élan et explose quand on relâche ; comète qui la percute et la propulse où pointe le stick ; étincelle en colonne ; flambée de sa bougie vers le haut. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
   trait: 'Projectiles guidés', tipper: 1.15, blunt: true,
   weight: 89, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.5,
   air: 6.0, airAdd: 0.42, airFric: 0.05, grav: 0.4, fall: 7.2, jump: 12.2, shorthop: 8.2, djump: 13.2,
@@ -574,7 +574,10 @@ defChar('mio', {
   dash: move('dash', 36, [hp(6, 13, zone(26, 30, 26), 8, 55, 55, 55)], { vel: { s: 1, e: 13, vx: 7.5 }, pose: 'tackle' }),
   // Coup d'os : elle sort un grand os et frappe comme à la batte. Plus fort au bout ; renvoie les projectiles.
   fsmash: move('fsmash', 50, [hp(15, 18, arc('wpn', 62, -22, 82, 17, { py: 38 }), 17, 38, 36, 102)], { charge: 6, deflect: { s: 12, e: 20, x: 44, r: 46 } }),
-  usmash: move('usmash', 46, [hp(10, 15, zone(0, 98, 31, { magic: 1 }), 13, 88, 35, 98)], { charge: 5, pose: 'cast' }),
+  // Flambée : la flamme de sa bougie jaillit en colonne, loin au-dessus d'elle. Plus forte à la pointe.
+  usmash: move('usmash', 46, [
+    hp(10, 16, zone(0, 150, 24, { magic: 1 }), 14.5, 88, 35, 100),
+    hp(10, 16, zone(0, 108, 22, { magic: 1 }), 12, 88, 35, 96)], { charge: 5, flare: 174 }),
   dsmash: move('dsmash', 44, [
     hp(9, 12, zone(48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' }),
     hp(9, 12, zone(-48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' })], { charge: 4, pose: 'crouch' }),
@@ -591,16 +594,16 @@ defChar('mio', {
     hp(13, 14, zone(0, 86, 27, { magic: 1 }), 1.7, 90, 18, 6, { hl: 0.75, g: 2, link: [0, 90, 6] }), hp(17, 18, zone(0, 86, 27, { magic: 1 }), 1.7, 90, 18, 6, { hl: 0.75, g: 3, link: [0, 90, 7] }),
     hp(22, 24, zone(0, 90, 31, { magic: 1 }), 5, 84, 40, 112, { g: 4, hl: 1.5 })], { air: true, landLag: 9, ac: [2, 30], pose: 'cast' }),
   dair: move('dair', 42, [hp(11, 14, thrust('foot', -90, 14, 54, 20), 12, 270, 20, 80)], { air: true, landLag: 14, ac: [4, 32] }),
-  // Éclat : un orbe lent, guidé au stick tant que spécial est maintenu ; il explose quand on relâche.
-  nspecial: move('nspecial', 50, [], { steer: { at: 16, max: 110, speed: 4.0, turn: 0.1, hold: true,
-    proj: { x: 22, y: 78, vx: 2.4, vy: -3.4, r: 14, life: 220, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'flash', arm: 999, uniq: true },
+  // Esprit : un petit fantôme poussé au stick tant que spécial est maintenu. Il a de l'élan : il faut anticiper ses virages. Il explose quand on relâche.
+  nspecial: move('nspecial', 50, [], { steer: { at: 16, max: 110, speed: 4.8, acc: 0.28, hold: true,
+    proj: { x: 22, y: 78, vx: 1.6, vy: -2.4, r: 14, life: 220, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'spirit', arm: 999, uniq: true },
     burst: { kind: 'blast', r: 60, dmg: 12, ang: 70, bkb: 45, kbg: 68, life: 8, arm: 0 } }, pose: 'cast' }),
   // Étincelle : touche puis se dresse en colonne qui frappe plusieurs fois.
   sspecial: move('sspecial', 50, [], { proj: { at: 16, x: 30, y: 46, vx: 9, r: 11, life: 40, dmg: 3, ang: 60, bkb: 42, kbg: 20, kind: 'spark', uniq: true,
     burst: { kind: 'pillar', r: 30, dmg: 2.2, ang: 86, bkb: 24, kbg: 10, life: 27, rehit: 6, cd: 170, fin: { dmg: 4, ang: 68, bkb: 64, kbg: 62 } } }, turn: true, pose: 'cast' }),
-  // Comète : guidée au stick ; si elle revient percuter Mio, elle la propulse dans sa direction.
-  uspecial: move('uspecial', 40, [], { steer: { at: 12, max: 110, speed: 8, turn: 0.2, rocket: 'rocket',
-    proj: { x: 2, y: 104, vx: 0.4, vy: -7.6, r: 13, life: 140, dmg: 6, ang: 60, bkb: 30, kbg: 20, kind: 'comet', uniq: true } }, helpless: true, once: 'up', pose: 'cast' }),
+  // Comète : elle surgit dans son dos et la percute d'elle-même ; Mio part là où pointe le stick (vers le haut si rien n'est tenu).
+  uspecial: move('uspecial', 40, [], { steer: { at: 12, max: 40, speed: 10.5, auto: 165, rocket: 'rocket',
+    proj: { x: 2, y: 104, vx: 0, vy: 0, r: 13, life: 60, dmg: 6, ang: 60, bkb: 30, kbg: 20, kind: 'comet', uniq: true } }, helpless: true, once: 'up', pose: 'cast' }),
   rocket: move('rocket', 42, [hp(1, 19, zone(0, 38, 38, { magic: 1 }), 19, 52, 68, 100)], { air: true, aim: { at: 1, speed: 16.5, dur: 19, preset: true }, helpless: true, ledgeFrom: 6, pose: 'ball' }),
   // Poigne spectrale : une main surgit à distance, saisit (même derrière un bouclier), soulève et jette où pointe le stick. Ne touche pas au corps à corps.
   dspecial: move('dspecial', 58, [hp(18, 24, zone(122, 42, 30, { magic: 1, nofx: 1 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 48, bkb: 74, kbg: 62, dir: 'face', aim: true, far: true } })], { ghost: [10, 30, 122, 42], turn: true }),
@@ -855,7 +858,7 @@ defChar('zig', {
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('groik', {
-  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit, lourd, difficile à toucher et à éjecter, mais court sur pattes. Gourdin, coup de groin qui soulève, caillou qui ricoche. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
+  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
   trait: 'Terrier', blunt: true,
   weight: 112, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
   air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -864,29 +867,33 @@ defChar('groik', {
   look: { kind: 'puglin', pose: 'blade', main: '#7c8a1e', dark: '#3f4a12', accent: '#f472b6', skin: '#7c8a1e', hair: '#7c2d12',
     alt: { main: '#b0524c', dark: '#4a1818', accent: '#fde047', skin: '#b0524c', hair: '#7c2d12' } },
 }, Object.assign(common('wpn', 'wpn', 56, 15, 7, 6, { py: 24 }), {
-  jab: move('jab', 18, [hp(4, 6, zone(32, 32, 16), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9, vel: { s: 2, e: 5, vx: 3 } }),
-  jab2: move('jab2', 28, [hp(5, 8, thrust('wpn', 0, 20, 68, 15, { px: 2, py: 21 }), 7, 361, 46, 80)], { vel: { s: 3, e: 7, vx: 3 } }),
-  ftilt: move('ftilt', 32, [hp(8, 11, thrust('wpn', 0, 12, 46, 16, { px: 18, py: 26 }), 11, 361, 42, 94)]),
-  utilt: move('utilt', 30, [hp(7, 11, arc('wpn', 50, 125, 55, 16, { px: 0, py: 29 }), 9, 92, 46, 84)]),
-  dtilt: move('dtilt', 28, [hp(7, 10, zone(38, 9, 18), 8, 26, 36, 62)]),
+  jab: move('jab', 18, [hp(4, 6, thrust('wpn', 0, 16, 54, 13, { px: 4, py: 27 }), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9, vel: { s: 2, e: 5, vx: 3 }, club: 1.1 }),
+  jab2: move('jab2', 28, [hp(5, 8, thrust('wpn', 0, 20, 72, 15, { px: 2, py: 21 }), 7, 361, 46, 80)], { vel: { s: 3, e: 7, vx: 3 }, club: 1.2 }),
+  ftilt: move('ftilt', 32, [hp(8, 11, thrust('wpn', 0, 12, 54, 17, { px: 18, py: 26 }), 11, 361, 42, 94)], { club: 1.3 }),
+  utilt: move('utilt', 30, [hp(7, 11, arc('wpn', 50, 125, 62, 16, { px: 0, py: 29 }), 9, 92, 46, 84)], { club: 1.25 }),
+  // Fauche au ras du sol.
+  dtilt: move('dtilt', 28, [hp(7, 10, thrust('wpn', -4, 18, 62, 13, { px: 6, py: 10 }), 8, 26, 36, 62)], { club: 1.25 }),
   // Coup d'épaule en courant.
   dash: move('dash', 40, [hp(8, 16, zone(30, 26, 26), 11, 55, 62, 58)], { vel: { s: 1, e: 16, vx: 8.4 } }),
-  // Le gourdin s'abat de toute sa hauteur.
-  fsmash: move('fsmash', 52, [hp(15, 18, arc('wpn', 120, -30, 60, 19, { px: 8, py: 24 }), 19, 361, 40, 102)], { charge: 10 }),
-  usmash: move('usmash', 48, [hp(12, 16, arc('wpn', -20, 80, 60, 18, { px: 0, py: 24 }), 15.5, 88, 40, 104)], { charge: 7 }),
-  // Saute sur place : le sol tremble des deux côtés.
+  // Le gourdin, énorme, s'abat de toute sa hauteur.
+  fsmash: move('fsmash', 52, [hp(15, 18, arc('wpn', 120, -30, 74, 21, { px: 8, py: 24 }), 19, 361, 40, 102)], { charge: 10, club: 1.7 }),
+  usmash: move('usmash', 48, [hp(12, 16, arc('wpn', -20, 80, 72, 19, { px: 0, py: 24 }), 15.5, 88, 40, 104)], { charge: 7, club: 1.55 }),
+  // Fauche tournante : le gourdin, énorme, balaie le sol des deux côtés.
   dsmash: move('dsmash', 54, [
-    hp(13, 16, zone(48, 14, 28), 14, 36, 40, 90),
-    hp(13, 16, zone(-48, 14, 28), 14, 36, 40, 90, { dir: 'back' })], { charge: 6 }),
-  // Plat du ventre.
-  nair: move('nair', 34, [hp(5, 10, zone(6, 32, 34), 9, 361, 36, 86), hp(11, 24, zone(6, 32, 30), 6, 361, 28, 60)], { air: true, landLag: 8, ac: [3, 28] }),
-  fair: move('fair', 36, [hp(10, 13, arc('wpn', 130, 35, 56, 17, { px: 0, py: 29 }), 12, 361, 34, 100)], { air: true, landLag: 10, ac: [4, 30] }),
-  bair: move('bair', 34, [hp(8, 11, thrust('wpn', 180, 20, 68, 16, { px: -2, py: 22 }), 12, 38, 30, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 28] }),
-  uair: move('uair', 30, [hp(6, 10, arc('wpn', -10, 85, 60, 16, { px: 0, py: 24 }), 9, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 24] }),
-  // Tombe assis.
-  dair: move('dair', 44, [hp(12, 22, zone(0, 12, 28), 12, 270, 26, 78)], { air: true, landLag: 16, ac: [5, 36] }),
-  // Caillou : il ricoche trois fois sur le sol.
-  nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 } }),
+    hp(13, 17, zone(54, 18, 30), 14, 36, 40, 90),
+    hp(13, 17, zone(-54, 18, 30), 14, 36, 40, 90, { dir: 'back' })], { charge: 6, club: 1.6 }),
+  // Moulinet : il tourne sur lui-même, le gourdin à bout de bras.
+  nair: move('nair', 36, [
+    hp(5, 9, zone(46, 34, 22), 10, 361, 36, 88), hp(5, 9, zone(-46, 34, 22), 10, 361, 36, 88, { dir: 'back' }), hp(5, 9, zone(0, 34, 30), 10, 361, 36, 88, { dir: 'away' }),
+    hp(10, 22, zone(44, 34, 20), 7, 361, 28, 62), hp(10, 22, zone(-44, 34, 20), 7, 361, 28, 62, { dir: 'back' }), hp(10, 22, zone(0, 34, 28), 7, 361, 28, 62, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 28], club: 1.45 }),
+  fair: move('fair', 36, [hp(9, 13, arc('wpn', 130, 30, 70, 19, { px: 0, py: 29 }), 13, 361, 34, 100)], { air: true, landLag: 10, ac: [4, 30], club: 1.55 }),
+  bair: move('bair', 34, [hp(8, 11, thrust('wpn', 180, 20, 80, 17, { px: -2, py: 22 }), 13, 38, 30, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 28], club: 1.45 }),
+  uair: move('uair', 30, [hp(6, 10, arc('wpn', -10, 85, 72, 17, { px: 0, py: 24 }), 10, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 24], club: 1.45 }),
+  // Plongeon : le gourdin pointé vers le bas, de tout son poids.
+  dair: move('dair', 44, [hp(11, 24, thrust('wpn', -22, 10, 66, 18, { px: 2, py: 0 }), 13, 270, 26, 80)], { air: true, landLag: 16, ac: [5, 36], club: 1.5 }),
+  // Caillou : il ricoche trois fois sur le sol. Spécial maintenu : il en ramasse un plus gros.
+  nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 },
+    charge: 15, chargeMax: 42, projCharge: 0.12, projGrow: { r: 0.8, dmg: 0.9, kbg: 0.3 } }),
   // Coup de groin : charge tête baissée qui envoie en l'air.
   sspecial: move('sspecial', 58, [hp(12, 30, zone(30, 26, 26), 12, 82, 72, 70)], { vel: { s: 10, e: 30, vx: 10 }, armor: [8, 20] }),
   // Bond, le gourdin dressé.
@@ -1619,16 +1626,23 @@ class Game {
       if (p.life <= 0) { f.steerP = null; }
       else {
         const mag = Math.hypot(c.lx, c.ly);
-        if (mag > 0.4) { const cur = Math.atan2(p.vy, p.vx); let d = Math.atan2(c.ly, c.lx) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const a = cur + clamp(d, -s.turn, s.turn); p.vx = Math.cos(a) * s.speed; p.vy = Math.sin(a) * s.speed; }
+        if (s.auto) {                           // comète : elle fonce d'elle-même sur sa lanceuse, qui n'a qu'à pointer où elle veut partir
+          const tx = f.x - p.x, ty = f.y - ch.h * 0.5 - p.y, d = Math.hypot(tx, ty) || 1;
+          p.vx = tx / d * s.speed + f.vx; p.vy = ty / d * s.speed + f.vy;
+          if (mag > 0.4) { f.aimX = c.lx / mag; f.aimY = c.ly / mag; }
+        } else if (s.acc) {                     // inertie : le stick pousse l'orbe, qui garde son élan
+          if (mag > 0.4) { p.vx += c.lx / mag * s.acc; p.vy += c.ly / mag * s.acc; } else { p.vx *= 0.985; p.vy *= 0.985; }
+          const v = Math.hypot(p.vx, p.vy); if (v > s.speed) { p.vx *= s.speed / v; p.vy *= s.speed / v; }
+        } else if (mag > 0.4) { const cur = Math.atan2(p.vy, p.vx); let d = Math.atan2(c.ly, c.lx) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const a = cur + clamp(d, -s.turn, s.turn); p.vx = Math.cos(a) * s.speed; p.vy = Math.sin(a) * s.speed; }
         if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else { f.vx = approach(f.vx, 0, 0.3); f.vy = Math.min(1.1, f.vy + ch.grav); }
         f.steerT++; f.t++;
         if (s.hold && ((!c.d.special && f.steerT > 10) || f.steerT >= s.max)) {
           Object.assign(p, s.burst, { vx: 0, vy: 0, hit: {}, t: 0, pierce: true, steer: false }); this.ev('blast', p.x, p.y, p.r); f.steerP = null; return;
         }
         if (!s.hold && f.steerT >= s.max) { p.life = 0; f.steerP = null; return; }
-        if (s.rocket && f.steerT > 16 && Math.hypot(p.x - f.x, p.y - (f.y - ch.h * 0.5)) < p.r + ch.w * 0.5 + 8) {
-          const ix = f.x - p.x, iy = f.y - ch.h * 0.5 - p.y, sp = Math.hypot(ix, iy) || 1; p.life = 0; this.ev('blast', f.x, f.y - ch.h * 0.5, 50);
-          this.startMove(f, s.rocket, 's'); f.aimX = ix / sp; f.aimY = iy / sp;      // propulsée à l'opposé du point d'impact if (Math.abs(f.aimX) > 0.3) f.facing = sgn(f.aimX); return;
+        if (s.rocket && (s.auto || f.steerT > 16) && Math.hypot(p.x - f.x, p.y - (f.y - ch.h * 0.5)) < p.r + ch.w * 0.5 + 8) {
+          const ax = f.aimX, ay = f.aimY, ix = f.x - p.x, iy = f.y - ch.h * 0.5 - p.y, sp = Math.hypot(ix, iy) || 1; p.life = 0; this.ev('blast', f.x, f.y - ch.h * 0.5, 50);
+          this.startMove(f, s.rocket, 's'); if (s.auto) { f.aimX = ax; f.aimY = ay; } else { f.aimX = ix / sp; f.aimY = iy / sp; }      // propulsée à l'opposé du point d'impact if (Math.abs(f.aimX) > 0.3) f.facing = sgn(f.aimX); return;
         }
         return;
       }
@@ -1637,7 +1651,13 @@ class Game {
     const t = f.mt;
     if (f.grounded) f.vx = approach(f.vx, 0, ch.traction * 0.9);
     else this.airPhysics(f, 1);
-    if (m.steer && t === m.steer.at) { const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0; }
+    if (m.steer && t === m.steer.at) {
+      const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0;
+      if (m.steer.auto) {                       // elle surgit à l'opposé de la direction voulue (par défaut : d'en dessous, pour monter)
+        const mag = Math.hypot(c.lx, c.ly); f.aimX = mag > 0.4 ? c.lx / mag : 0; f.aimY = mag > 0.4 ? c.ly / mag : -1;
+        pr.x = f.x - f.aimX * m.steer.auto; pr.y = f.y - ch.h * 0.5 - f.aimY * m.steer.auto; pr.vx = f.aimX * m.steer.speed; pr.vy = f.aimY * m.steer.speed; pr.ghost = true;
+      }
+    }
     if (m.warp && t === m.warp && f.mark) {     // retour au repère temporel
       this.ev('warp', f.x, f.y - ch.h * 0.5); f.x = f.mark.x; f.y = f.mark.y - 1; f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.mark = null; f.ff = false;
       this.ev('warp', f.x, f.y - ch.h * 0.5);
@@ -1678,7 +1698,10 @@ class Game {
     if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = true;                // glissade : passe sous les coups hauts
     if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
-    if (m.proj && t === m.proj.at) this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * f.charge / (m.chargeMax || 60) : 1);
+    if (m.proj && t === m.proj.at) {
+      const k = f.charge / (m.chargeMax || 60), pr = this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * k : 1);
+      if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
+    }
     if (m.drain && t >= m.drain.s && t <= m.drain.e) f.heat = Math.max(0, f.heat - m.drain.per);
     if (m.gain && t >= m.gain.s && t <= m.gain.e) f.heat = Math.min(100, f.heat + m.gain.per);
     if (m.pull && t >= m.pull.s && t <= m.pull.e) {
@@ -2166,7 +2189,7 @@ class Game {
           if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
         }
       }
-      if (!p.stuck && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
+      if (!p.stuck && !p.ghost && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
       if (p.life <= 0) continue;
       for (const q of this.projs) {
         if (q === p || q.owner === p.owner || q.life <= 0 || Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) continue;
@@ -2329,7 +2352,7 @@ class AI {
       if (adx > 180 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 40);                            // crachat de braise
     } else if (id === 'groik') {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
-      if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50);                            // caillou ricochet
+      if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
       if (adx > 80 && adx < 200 && ady < 34 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 60);                                // charge du groin
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
@@ -2413,19 +2436,15 @@ class AI {
       const pr = f.steerP, cy = f.y - ch.h * 0.5;
       if (f.move.steer.hold) {                    // éclat : vers l'adversaire, relâché une fois dessus
         const ax = o.x - pr.x, ay = (o.y - o.ch.h * 0.5) - pr.y, d = Math.hypot(ax, ay) || 1;
-        r.lx = ax / d; r.ly = ay / d; r.special = d > 46 && f.steerT < 112; return r;
+        const sp = f.move.steer.speed, wx = ax / d * sp - pr.vx, wy = ay / d * sp - pr.vy, wd = Math.hypot(wx, wy);      // il a de l'élan : le stick corrige la vitesse, pas la position
+        if (f.move.steer.acc && wd > 0.6) { r.lx = wx / wd; r.ly = wy / wd; } else { r.lx = ax / d; r.ly = ay / d; }
+        r.special = d > 46 && f.steerT < 112; return r;
       }
-      // comète : elle contourne Mio pour la percuter en direction du rebord (ou de l'adversaire si elle est sur le terrain)
+      // comète : il suffit de pointer où partir — le rebord s'il est hors du terrain, sinon l'adversaire
       let gx, gy;
       if (offX !== 0 || f.y > 30) { const side = offX || (f.x < (m.x1 + m.x2) / 2 ? -1 : 1), ex = (side < 0 ? m.x1 : m.x2) + side * 14; gx = ex - f.x; gy = -46 - f.y; }
-      else { gx = o.x - pr.x; gy = (o.y - o.ch.h * 0.5) - pr.y; const d = Math.hypot(gx, gy) || 1; r.lx = gx / d; r.ly = gy / d; return r; }
-      const gd = Math.hypot(gx, gy) || 1; gx /= gd; gy /= gd;
-      // suivi de ligne : la comète rejoint l'axe « derrière Mio → rebord », puis remonte cet axe jusqu'à elle
-      const mx = f.x, my = cy + 8, rx = pr.x - mx, ry = pr.y - my, along = rx * gx + ry * gy, lat = rx * gy - ry * gx;
-      let tx, ty;
-      if (along > -34) { const sd = lat >= 0 ? 1 : -1; tx = mx - gx * 105 + gy * sd * 62; ty = my - gy * 105 - gx * sd * 62; }
-      else { const k = Math.min(150, Math.abs(lat) * 1.7); tx = mx - gx * k; ty = my - gy * k; }
-      const td = Math.hypot(tx - pr.x, ty - pr.y) || 1; r.lx = (tx - pr.x) / td; r.ly = (ty - pr.y) / td;
+      else { gx = o.x - f.x; gy = (o.y - o.ch.h * 0.5) - cy; }
+      const gd = Math.hypot(gx, gy) || 1; r.lx = gx / gd; r.ly = gy / gd;
       return r;
     }
     if (ch.id === 'tic' && !f.grounded && (offX !== 0 || f.y > 30) && (S === 'air' || S === 'helpless')) {
@@ -3332,24 +3351,39 @@ function drawProj(ctx, p, g) {
       ctx.beginPath(); ctx.moveTo(-wd, p.r); ctx.quadraticCurveTo(-wd * 1.1, -hh * 0.4, wob, -hh); ctx.quadraticCurveTo(wd * 1.1, -hh * 0.4, wd, p.r); ctx.closePath(); ctx.fill();
     }
     ctx.globalAlpha = 1;
-  } else if (p.kind === 'flash' || p.kind === 'comet') {     // orbe d'orage : cœur blanc, halo, éclairs qui crépitent
-    const big = p.kind === 'flash', R = p.r * (big ? 1.25 : 1), h = n => { const x = Math.sin(n * 127.1 + p.t * 311.7) * 43758.5453; return x - Math.floor(x); };
-    const sp = Math.hypot(p.vx, p.vy) || 1, dx = -Math.abs(p.vx) / sp, dy = -p.vy / sp;
-    const bolt = (x0, y0, x1, y1, n, amp, seed) => { ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 1; i <= n; i++) { const k = i / n, o = i < n ? (h(seed + i) - 0.5) * amp : 0; ctx.lineTo(x0 + (x1 - x0) * k - (y1 - y0) / n * o * 0.12, y0 + (y1 - y0) * k + (x1 - x0) / n * o * 0.12 + (i < n ? (h(seed + i * 3) - 0.5) * amp * 0.5 : 0)); } };
-    const stroke2 = w => { ctx.strokeStyle = L.accent; ctx.lineWidth = w + 3; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w; ctx.globalAlpha = 0.95; ctx.stroke(); };
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // traîne en zigzag derrière l'orbe
-    for (let i = 0; i < (big ? 2 : 3); i++) { const len = R * (big ? 2.6 : 4.2) * (0.7 + 0.3 * h(40 + i)), sx = (h(50 + i) - 0.5) * R, sy = (h(60 + i) - 0.5) * R; bolt(sx, sy, dx * len + sx * 2, dy * len + sy * 2, 5, R * 1.5, 70 + i * 9); stroke2(1.6); }
-    // halo
-    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 2.3); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.3, L.accent); gr.addColorStop(0.6, L.main); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.85; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 2.3, 0, TAU); ctx.fill();
-    // éclairs qui jaillissent du cœur
-    const nb = big ? 6 : 4;
-    for (let i = 0; i < nb; i++) { const a = h(i) * TAU, len = R * (1.4 + h(10 + i) * (big ? 1.5 : 1.0)); bolt(Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, Math.cos(a) * len, Math.sin(a) * len, 4, R * 1.3, 20 + i * 7); stroke2(i % 2 ? 1.4 : 2.2); }
-    // anneau d'énergie + cœur
-    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.15, R * 0.42, p.t * 0.2, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, R * 1.15, R * 0.42, -p.t * 0.16 + 1.3, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 1; const rc = R * (0.62 + 0.1 * Math.sin(p.t * 0.6)); ctx.fillStyle = L.accent; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, rc, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-rc * 0.15, -rc * 0.15, rc * 0.62, 0, TAU); ctx.fill();
+  } else if (p.kind === 'spirit') {             // esprit : petit fantôme pâle, deux yeux, une queue qui ondule derrière lui
+    const sp = Math.hypot(p.vx, p.vy), ux = sp > 0.3 ? -Math.abs(p.vx) / sp : 0, uy = sp > 0.3 ? -p.vy / sp : 1, R = p.r * (1.05 + 0.06 * Math.sin(p.t * 0.3)), nx = -uy, ny = ux;
+    const tl = R * (1.5 + Math.min(1.6, sp * 0.35)), w1 = Math.sin(p.t * 0.35) * R * 0.5, w2 = Math.sin(p.t * 0.35 + 1.7) * R * 0.6;
+    const gl = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 2.4); gl.addColorStop(0, L.main); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.4; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, R * 2.4, 0, TAU); ctx.fill();
+    const head = () => { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); };
+    const tail = () => {                                                             // queue effilée qui ondule
+      ctx.beginPath(); ctx.moveTo(nx * R * 0.96, ny * R * 0.96);
+      ctx.bezierCurveTo(nx * R * 0.9 + ux * tl * 0.5 + nx * w1, ny * R * 0.9 + uy * tl * 0.5 + ny * w1, ux * tl * 0.8 + nx * w2, uy * tl * 0.8 + ny * w2, ux * tl * 1.25 + nx * w2 * 0.6, uy * tl * 1.25 + ny * w2 * 0.6);
+      ctx.bezierCurveTo(ux * tl * 0.75 + nx * (w2 - R * 0.3), uy * tl * 0.75 + ny * (w2 - R * 0.3), -nx * R * 0.9 + ux * tl * 0.45 + nx * w1, -ny * R * 0.9 + uy * tl * 0.45 + ny * w1, -nx * R * 0.96, -ny * R * 0.96);
+      ctx.closePath();
+    };
+    ctx.globalAlpha = 0.95; ctx.lineJoin = 'round'; ctx.strokeStyle = L.main; ctx.lineWidth = 5; head(); ctx.stroke(); tail(); ctx.stroke();
+    ctx.fillStyle = '#f4fbf9'; head(); ctx.fill(); tail(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = '#10121a';                                  // yeux tournés vers là où il va, bouche ronde
+    const ex = -ux * R * 0.3, ey = -uy * R * 0.3 - R * 0.1;
+    for (const o of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + o * R * 0.36, ey, R * 0.17, R * 0.26, 0, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(ex, ey + R * 0.45, R * 0.13, 0, TAU); ctx.fill();
+    ctx.fillStyle = L.accent; ctx.globalAlpha = 0.9; for (const o of [-1, 1]) { ctx.beginPath(); ctx.arc(ex + o * R * 0.36, ey - R * 0.06, R * 0.07, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  } else if (p.kind === 'comet') {              // comète : tête ardente, longue queue effilée, étincelles semées derrière
+    const sp = Math.hypot(p.vx, p.vy) || 1, ux = -Math.abs(p.vx) / sp, uy = -p.vy / sp, nx = -uy, ny = ux, R = p.r, tl = R * 6.5 * Math.min(1, 0.3 + p.t / 6);
+    const h = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < 3; i++) {
+      const w = R * (1.05 - i * 0.3), l = tl * (1 - i * 0.22);
+      ctx.globalAlpha = 0.45 + i * 0.22; ctx.fillStyle = i === 2 ? '#ffffff' : i ? '#fde68a' : L.accent;
+      ctx.beginPath(); ctx.moveTo(nx * w, ny * w); ctx.quadraticCurveTo(ux * l * 0.4 + nx * w * 0.5, uy * l * 0.4 + ny * w * 0.5, ux * l, uy * l); ctx.quadraticCurveTo(ux * l * 0.4 - nx * w * 0.5, uy * l * 0.4 - ny * w * 0.5, -nx * w, -ny * w); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i++) { const k = ((p.t * 0.09 + h(i)) % 1), d = tl * (0.3 + k * 0.9), o = (h(i + 9) - 0.5) * R * 2.2 * k; ctx.globalAlpha = 1 - k; const s = R * 0.2 * (1 - k * 0.5), x = ux * d + nx * o, y = uy * d + ny * o; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.closePath(); ctx.fill(); }
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#fef3c7'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 1.9, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * 0.62, 0, TAU); ctx.fill(); ctx.stroke();
   } else if (p.kind === 'axe') {                // hache lancée : elle tournoie
     ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.25;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -7136,7 +7170,7 @@ IMP.custom = {
     return { A: X.fall(), key: 'bondOut' }; },
 };
 PUG.moves = {
-  jab: { clip: 'Shield_OneShot', blend: 3, out: 6, k: [[0, 0], [4, 2.5], [6, 4.5], [18, 14]] },
+  jab: { clip: 'Sword_Regular_B', blend: 3, out: 6, k: [[0, 3], [4, 7.5], [6, 9], [18, 14]] },
   jab2: { clip: 'Melee_Hook', ramp: 3, blend: 3, out: 10, k: [[0, 2], [5, 7], [8, 8.6], [18, 12], [28, 14]] },
   ftilt: { clip: 'Sword_Regular_B', blend: 3, out: 10, lunge: [[0, 0], [8, 12], [11, 14], [32, 0]], k: [[0, 1], [8, 6.4], [11, 8.2], [20, 12], [32, 14]] },
   utilt: { clip: 'TreeChopping_Loop', blend: 3, out: 10, k: [[0, 5], [7, 9], [11, 18], [20, 22], [30, 24]] },
@@ -7144,7 +7178,7 @@ PUG.moves = {
   dash: { clip: 'Shield_Dash', ramp: 3, out: 8, k: [[0, 0], [8, 3], [16, 12], [28, 20], [40, 30]] },
   fsmash: { clip: 'Sword_Heavy_Combo', ramp: 3, s0: 15, out: 10, lunge: [[0, 0], [15, -4], [18, 8], [52, 0]], k: [[0, 66], [11, 74], [15, 76.5], [18, 81], [34, 96], [52, 106]] },
   usmash: { clip: 'Sword_Regular_A', s0: 12, out: 12, k: [[0, 3], [10, 6], [12, 7], [16, 9.3], [30, 12], [48, 13]] },
-  dsmash: { clip: 'NinjaJump_Land', s0: 13, out: 10, rise: [[0, 0], [7, -22], [13, 0], [54, 0]], k: [[0, 0], [12, 1], [14, 5], [30, 14], [54, 34]] },
+  dsmash: { clip: 'Sword_Heavy_Combo', ramp: 3, s0: 13, out: 10, k: [[0, 0], [10, 5], [13, 8], [17, 20], [30, 28], [54, 36]] },
   nair: { clip: 'Shield_Dash', ramp: 3, out: 10, pitch: 0.35, k: [[0, 0], [5, 4], [24, 10], [34, 16]] },
   fair: { clip: 'TreeChopping_Loop', loop: true, legs: 1, out: 10, k: [[0, 18], [8, 22], [10, 24], [13, 34], [36, 36]] },
   bair: { clip: 'Melee_Hook', legs: 1, ramp: 3, out: 10, yawk: [[0, 0], [7, 2.7], [15, 2.7], [28, 0], [34, 0]], k: [[0, 2], [8, 7], [11, 8.6], [22, 12], [34, 14]] },
@@ -7158,7 +7192,37 @@ PUG.moves = {
   ledgeAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [20, 5], [26, 12], [54, 16]] },
   getupAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [18, 5], [23, 12], [46, 16]] },
 };
+// Le gourdin de Groïk fait partie de son maillage, lié à la main droite. Au premier dessin, ses sommets (ceux que la main
+// gauche n'a pas en miroir) passent sur un os libre du bout de l'index : cet os recopie la main, grossi autour de la poigne.
+PUG.clubBone = 'index_04_leaf_r';
+function pugClub(m) {
+  if (m.club) return; m.club = true;
+  const H = m.id.hand_r, HL = m.id.hand_l, B = m.id[PUG.clubBone], left = [];
+  for (let i = 0; i < m.nv; i++) if (m.jn[i * 4] === HL || m.jn[i * 4 + 1] === HL) left.push(i);
+  for (let i = 0; i < m.nv; i++) {
+    let w = 0; for (let k = 0; k < 4; k++) if (m.jn[i * 4 + k] === H) w += m.wt[i * 4 + k];
+    if (w < 0.9) continue;
+    const x = -m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2]; let near = false;
+    for (const j of left) if (Math.abs(m.pos[j * 3] - x) + Math.abs(m.pos[j * 3 + 1] - y) + Math.abs(m.pos[j * 3 + 2] - z) < 0.02) { near = true; break; }
+    if (!near) { m.jn[i * 4] = B; m.jn[i * 4 + 1] = m.jn[i * 4 + 2] = m.jn[i * 4 + 3] = 0; m.wt[i * 4] = 1; m.wt[i * 4 + 1] = m.wt[i * 4 + 2] = m.wt[i * 4 + 3] = 0; }
+  }
+  const ib = m.an.ibm; for (let e = 0; e < 12; e++) ib[B * 12 + e] = ib[H * 12 + e];
+}
+PUG.cs = 1;
+PUG.tweak = f => {                                // taille du gourdin : elle enfle au départ du coup, dégonfle à la fin
+  const mv = f.state === 'attack' && f.move, c = mv && mv.club ? mv.club : 1;
+  PUG.cs = c > 1 ? 1 + (c - 1) * easeOutQ(clamp(Math.min((f.mt + (f.charge || 0) * 0.2) / 5, (mv.total - f.mt) / 7), 0, 1)) : 1;
+};
+PUG.fix = W => {
+  const m = G3M.puglin; if (!m || !m.an) return; pugClub(m);
+  const a = m.id.hand_r * 12, b = m.id[PUG.clubBone] * 12, s = PUG.cs;
+  for (let r = 0; r < 3; r++) { W[b + r * 4] = W[a + r * 4] * s; W[b + r * 4 + 1] = W[a + r * 4 + 1] * s; W[b + r * 4 + 2] = W[a + r * 4 + 2] * s; W[b + r * 4 + 3] = W[a + r * 4 + 3]; }
+};
 PUG.custom = {
+  // moulinet : il tourne sur lui-même, le gourdin tendu à bout de bras
+  nair: (f, m, X) => ({ A: X.an('Sword_Regular_B', 9.5, { legs: 1, blend: 3 }), th: X.Y + TAU * 2 * easeOutQ(clamp((X.mt - 3) / 22, 0, 1)), snap: true, key: 'moulinet' }),
+  // plongeon : plié en deux, le gourdin planté vers le bas
+  dair: (f, m, X) => ({ A: X.an('Sword_Heavy_Combo', gorTime({ k: [[0, 70], [8, 76], [11, 84], [26, 90], [44, 104]] }, m, X.mt), { legs: 1, blend: 3 }), key: 'plonge' }),
   // bond : détente puis gourdin dressé à deux mains
   uspecial: (f, m, X) => { const t = X.mt;
     if (t < 10) return { A: X.an('NinjaJump_Start', lerp(0, 8, t / 10), { ramp: 3, blend: 3 }) };
@@ -7177,7 +7241,7 @@ MIN.moves = {
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [5, 10], [7, 12], [20, 0]], k: [[0, 4], [5, 11], [7, 14], [20, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
-  usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [15, 26], [30, 44], [46, 60]] },
+  usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [16, 26], [30, 44], [46, 60]] },
   dsmash: { clip: 'Ranged_Magic_Spellcasting_Long', s0: 9, out: 12, k: [[0, 0], [9, 14], [12, 22], [30, 40], [44, 70]] },
   nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [4, 1], [22, 21], [38, 23]] },
   fair: { clip: 'Ranged_Magic_Shoot', legs: 1, out: 10, k: [[0, 1], [6, 9], [20, 12], [26, 14], [44, 28]] },
@@ -7345,8 +7409,18 @@ MIN.after = (c, m, G, A) => {
   const hb = k => clipBoneAt(m, G, 'head', k), k0 = MIN.candle[0], k1 = k0 + MIN.candle[1], r = c.h * 0.034, fl = 1 + 0.18 * Math.sin(c.fr * 0.5 + (c.f ? c.f.id : 0));
   g3ball(hb(k0), [r * 1.9, r * 0.7, r * 1.9], '#f1ead8', { ol: 0.6 }); g3tube(hb(k0), hb(k1), r, r * 0.92, '#f6f0e2', { ol: 0.8 });
   g3ball(hb(k1 + 0.07 * fl), [r * 0.72, r * 1.35 * fl, r * 0.72], c.L.accent, { emis: 1, ol: 0 }); g3ball(hb(k1 + 0.05), r * 0.36, '#ffffff', { emis: 1, ol: 0 });
-  // coup d'os : un grand os tenu à deux mains le temps de la frappe
   const f = c.f;
+  // flambée : la flamme de la bougie jaillit en colonne au-dessus d'elle
+  if (f && f.state === 'attack' && f.move && f.move.flare && f.mt >= f.move.parts[0].s - 5 && f.mt <= f.move.parts[0].e + 6) {
+    const F = [f.move.parts[0].s - 2, f.move.parts[0].e + 2, f.move.flare], k = clamp(Math.min((f.mt - F[0] + 3) / 4, (F[1] + 4 - f.mt) / 6), 0, 1), base = hb(k1), top = F[2] * (c.h / f.ch.h), len = Math.max(0, top - base[1]) * k;   // jusqu'en haut de la zone de frappe
+    const N = 16;
+    for (const [col, wd, zo] of [[c.L.accent, 1, 0], ['#fff6c8', 0.62, 0.6], ['#ffffff', 0.34, 1.2]]) for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), wob = Math.sin(c.fr * 0.8 + i * 0.9) * r * 0.9 * u * u, bulge = Math.sin(Math.min(1, u * 1.25) * Math.PI) * 0.75 + 0.45 * (1 - u);
+      const rr = r * 4.8 * bulge * wd * (0.92 + 0.12 * Math.sin(c.fr * 1.1 + i * 1.7)) * (0.45 + 0.55 * k);
+      g3ball([base[0] * (1 - 0.75 * u) + wob, base[1] + len * u * (zo ? 0.86 : 1), base[2] + zo * r * 5], [rr, rr * 1.6, rr * 0.5], col, { emis: 1, ol: 0 });
+    }
+  }
+  // coup d'os : un grand os tenu à deux mains le temps de la frappe
   if (f && f.state === 'attack' && f.move && f.move.name === 'fsmash' && f.mt > 3 && f.mt < f.move.total - 8) {
     const ap = k => clipBoneAt(m, G, 'handslot.r', k), br = c.h * 0.04, bone = '#efe9d6', s0 = -0.16, s1 = 1.45;
     g3limb(ap(s0), ap(s1), br, br * 0.9, bone, { ol: 0.9 });
@@ -7365,7 +7439,14 @@ function qtTex(c, m, O) {
 }
 IMP.alts = [1, 0, -1]; PUG.alts = [0, 1, -1];
 IMP.after = (c, m) => { if (G3.model) G3.model.tex = qtTex(c, m, IMP); };
-PUG.after = (c, m) => { if (G3.model) G3.model.tex = qtTex(c, m, PUG); };
+PUG.after = (c, m, G) => {
+  if (G3.model) G3.model.tex = qtTex(c, m, PUG);
+  const f = c.f, mv = f && f.state === 'attack' && f.move;                       // caillou ramassé : il grossit dans sa main tant que spécial est tenu
+  if (mv && mv.projGrow && f.mt >= 6 && f.mt < mv.proj.at) {
+    const k = (f.charge || 0) / (mv.chargeMax || 60), r = mv.proj.r * (1 + mv.projGrow.r * k) * 0.9 * (c.h / f.ch.h) * clamp((f.mt - 5) / 6, 0.3, 1), p = g3jointAt(m, 'hand_l', G);
+    g3ball([p[0], p[1] + r * 0.7, p[2]], [r, r * 0.85, r], '#9a9488', { ol: 0.9 }); g3ball([p[0] - r * 0.3, p[1] + r * 1.05, p[2] + r * 0.5], r * 0.4, '#c3bdb0', { ol: 0 });
+  }
+};
 
 'use strict';
 // ============================================================
@@ -7393,7 +7474,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {

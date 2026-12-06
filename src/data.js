@@ -529,7 +529,7 @@ defChar('brak', {
 
 // ---------- MIO : médium — projectiles guidés au stick, comète qui la propulse, aimant qui absorbe ----------
 defChar('mio', {
-  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Guide ses projectiles au stick : éclat à faire exploser, comète qui la propulse si elle la rattrape, étincelle en colonne. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
+  name: 'Mio', title: 'La médium', desc: 'Petite et légère. Esprit guidé au stick, qui garde son élan et explose quand on relâche ; comète qui la percute et la propulse où pointe le stick ; étincelle en colonne ; flambée de sa bougie vers le haut. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
   trait: 'Projectiles guidés', tipper: 1.15, blunt: true,
   weight: 89, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.5,
   air: 6.0, airAdd: 0.42, airFric: 0.05, grav: 0.4, fall: 7.2, jump: 12.2, shorthop: 8.2, djump: 13.2,
@@ -546,7 +546,10 @@ defChar('mio', {
   dash: move('dash', 36, [hp(6, 13, zone(26, 30, 26), 8, 55, 55, 55)], { vel: { s: 1, e: 13, vx: 7.5 }, pose: 'tackle' }),
   // Coup d'os : elle sort un grand os et frappe comme à la batte. Plus fort au bout ; renvoie les projectiles.
   fsmash: move('fsmash', 50, [hp(15, 18, arc('wpn', 62, -22, 82, 17, { py: 38 }), 17, 38, 36, 102)], { charge: 6, deflect: { s: 12, e: 20, x: 44, r: 46 } }),
-  usmash: move('usmash', 46, [hp(10, 15, zone(0, 98, 31, { magic: 1 }), 13, 88, 35, 98)], { charge: 5, pose: 'cast' }),
+  // Flambée : la flamme de sa bougie jaillit en colonne, loin au-dessus d'elle. Plus forte à la pointe.
+  usmash: move('usmash', 46, [
+    hp(10, 16, zone(0, 150, 24, { magic: 1 }), 14.5, 88, 35, 100),
+    hp(10, 16, zone(0, 108, 22, { magic: 1 }), 12, 88, 35, 96)], { charge: 5, flare: 174 }),
   dsmash: move('dsmash', 44, [
     hp(9, 12, zone(48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' }),
     hp(9, 12, zone(-48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' })], { charge: 4, pose: 'crouch' }),
@@ -563,16 +566,16 @@ defChar('mio', {
     hp(13, 14, zone(0, 86, 27, { magic: 1 }), 1.7, 90, 18, 6, { hl: 0.75, g: 2, link: [0, 90, 6] }), hp(17, 18, zone(0, 86, 27, { magic: 1 }), 1.7, 90, 18, 6, { hl: 0.75, g: 3, link: [0, 90, 7] }),
     hp(22, 24, zone(0, 90, 31, { magic: 1 }), 5, 84, 40, 112, { g: 4, hl: 1.5 })], { air: true, landLag: 9, ac: [2, 30], pose: 'cast' }),
   dair: move('dair', 42, [hp(11, 14, thrust('foot', -90, 14, 54, 20), 12, 270, 20, 80)], { air: true, landLag: 14, ac: [4, 32] }),
-  // Éclat : un orbe lent, guidé au stick tant que spécial est maintenu ; il explose quand on relâche.
-  nspecial: move('nspecial', 50, [], { steer: { at: 16, max: 110, speed: 4.0, turn: 0.1, hold: true,
-    proj: { x: 22, y: 78, vx: 2.4, vy: -3.4, r: 14, life: 220, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'flash', arm: 999, uniq: true },
+  // Esprit : un petit fantôme poussé au stick tant que spécial est maintenu. Il a de l'élan : il faut anticiper ses virages. Il explose quand on relâche.
+  nspecial: move('nspecial', 50, [], { steer: { at: 16, max: 110, speed: 4.8, acc: 0.28, hold: true,
+    proj: { x: 22, y: 78, vx: 1.6, vy: -2.4, r: 14, life: 220, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'spirit', arm: 999, uniq: true },
     burst: { kind: 'blast', r: 60, dmg: 12, ang: 70, bkb: 45, kbg: 68, life: 8, arm: 0 } }, pose: 'cast' }),
   // Étincelle : touche puis se dresse en colonne qui frappe plusieurs fois.
   sspecial: move('sspecial', 50, [], { proj: { at: 16, x: 30, y: 46, vx: 9, r: 11, life: 40, dmg: 3, ang: 60, bkb: 42, kbg: 20, kind: 'spark', uniq: true,
     burst: { kind: 'pillar', r: 30, dmg: 2.2, ang: 86, bkb: 24, kbg: 10, life: 27, rehit: 6, cd: 170, fin: { dmg: 4, ang: 68, bkb: 64, kbg: 62 } } }, turn: true, pose: 'cast' }),
-  // Comète : guidée au stick ; si elle revient percuter Mio, elle la propulse dans sa direction.
-  uspecial: move('uspecial', 40, [], { steer: { at: 12, max: 110, speed: 8, turn: 0.2, rocket: 'rocket',
-    proj: { x: 2, y: 104, vx: 0.4, vy: -7.6, r: 13, life: 140, dmg: 6, ang: 60, bkb: 30, kbg: 20, kind: 'comet', uniq: true } }, helpless: true, once: 'up', pose: 'cast' }),
+  // Comète : elle surgit dans son dos et la percute d'elle-même ; Mio part là où pointe le stick (vers le haut si rien n'est tenu).
+  uspecial: move('uspecial', 40, [], { steer: { at: 12, max: 40, speed: 10.5, auto: 165, rocket: 'rocket',
+    proj: { x: 2, y: 104, vx: 0, vy: 0, r: 13, life: 60, dmg: 6, ang: 60, bkb: 30, kbg: 20, kind: 'comet', uniq: true } }, helpless: true, once: 'up', pose: 'cast' }),
   rocket: move('rocket', 42, [hp(1, 19, zone(0, 38, 38, { magic: 1 }), 19, 52, 68, 100)], { air: true, aim: { at: 1, speed: 16.5, dur: 19, preset: true }, helpless: true, ledgeFrom: 6, pose: 'ball' }),
   // Poigne spectrale : une main surgit à distance, saisit (même derrière un bouclier), soulève et jette où pointe le stick. Ne touche pas au corps à corps.
   dspecial: move('dspecial', 58, [hp(18, 24, zone(122, 42, 30, { magic: 1, nofx: 1 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 10, ang: 48, bkb: 74, kbg: 62, dir: 'face', aim: true, far: true } })], { ghost: [10, 30, 122, 42], turn: true }),
@@ -827,7 +830,7 @@ defChar('zig', {
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('groik', {
-  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit, lourd, difficile à toucher et à éjecter, mais court sur pattes. Gourdin, coup de groin qui soulève, caillou qui ricoche. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
+  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
   trait: 'Terrier', blunt: true,
   weight: 112, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
   air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -836,29 +839,33 @@ defChar('groik', {
   look: { kind: 'puglin', pose: 'blade', main: '#7c8a1e', dark: '#3f4a12', accent: '#f472b6', skin: '#7c8a1e', hair: '#7c2d12',
     alt: { main: '#b0524c', dark: '#4a1818', accent: '#fde047', skin: '#b0524c', hair: '#7c2d12' } },
 }, Object.assign(common('wpn', 'wpn', 56, 15, 7, 6, { py: 24 }), {
-  jab: move('jab', 18, [hp(4, 6, zone(32, 32, 16), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9, vel: { s: 2, e: 5, vx: 3 } }),
-  jab2: move('jab2', 28, [hp(5, 8, thrust('wpn', 0, 20, 68, 15, { px: 2, py: 21 }), 7, 361, 46, 80)], { vel: { s: 3, e: 7, vx: 3 } }),
-  ftilt: move('ftilt', 32, [hp(8, 11, thrust('wpn', 0, 12, 46, 16, { px: 18, py: 26 }), 11, 361, 42, 94)]),
-  utilt: move('utilt', 30, [hp(7, 11, arc('wpn', 50, 125, 55, 16, { px: 0, py: 29 }), 9, 92, 46, 84)]),
-  dtilt: move('dtilt', 28, [hp(7, 10, zone(38, 9, 18), 8, 26, 36, 62)]),
+  jab: move('jab', 18, [hp(4, 6, thrust('wpn', 0, 16, 54, 13, { px: 4, py: 27 }), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9, vel: { s: 2, e: 5, vx: 3 }, club: 1.1 }),
+  jab2: move('jab2', 28, [hp(5, 8, thrust('wpn', 0, 20, 72, 15, { px: 2, py: 21 }), 7, 361, 46, 80)], { vel: { s: 3, e: 7, vx: 3 }, club: 1.2 }),
+  ftilt: move('ftilt', 32, [hp(8, 11, thrust('wpn', 0, 12, 54, 17, { px: 18, py: 26 }), 11, 361, 42, 94)], { club: 1.3 }),
+  utilt: move('utilt', 30, [hp(7, 11, arc('wpn', 50, 125, 62, 16, { px: 0, py: 29 }), 9, 92, 46, 84)], { club: 1.25 }),
+  // Fauche au ras du sol.
+  dtilt: move('dtilt', 28, [hp(7, 10, thrust('wpn', -4, 18, 62, 13, { px: 6, py: 10 }), 8, 26, 36, 62)], { club: 1.25 }),
   // Coup d'épaule en courant.
   dash: move('dash', 40, [hp(8, 16, zone(30, 26, 26), 11, 55, 62, 58)], { vel: { s: 1, e: 16, vx: 8.4 } }),
-  // Le gourdin s'abat de toute sa hauteur.
-  fsmash: move('fsmash', 52, [hp(15, 18, arc('wpn', 120, -30, 60, 19, { px: 8, py: 24 }), 19, 361, 40, 102)], { charge: 10 }),
-  usmash: move('usmash', 48, [hp(12, 16, arc('wpn', -20, 80, 60, 18, { px: 0, py: 24 }), 15.5, 88, 40, 104)], { charge: 7 }),
-  // Saute sur place : le sol tremble des deux côtés.
+  // Le gourdin, énorme, s'abat de toute sa hauteur.
+  fsmash: move('fsmash', 52, [hp(15, 18, arc('wpn', 120, -30, 74, 21, { px: 8, py: 24 }), 19, 361, 40, 102)], { charge: 10, club: 1.7 }),
+  usmash: move('usmash', 48, [hp(12, 16, arc('wpn', -20, 80, 72, 19, { px: 0, py: 24 }), 15.5, 88, 40, 104)], { charge: 7, club: 1.55 }),
+  // Fauche tournante : le gourdin, énorme, balaie le sol des deux côtés.
   dsmash: move('dsmash', 54, [
-    hp(13, 16, zone(48, 14, 28), 14, 36, 40, 90),
-    hp(13, 16, zone(-48, 14, 28), 14, 36, 40, 90, { dir: 'back' })], { charge: 6 }),
-  // Plat du ventre.
-  nair: move('nair', 34, [hp(5, 10, zone(6, 32, 34), 9, 361, 36, 86), hp(11, 24, zone(6, 32, 30), 6, 361, 28, 60)], { air: true, landLag: 8, ac: [3, 28] }),
-  fair: move('fair', 36, [hp(10, 13, arc('wpn', 130, 35, 56, 17, { px: 0, py: 29 }), 12, 361, 34, 100)], { air: true, landLag: 10, ac: [4, 30] }),
-  bair: move('bair', 34, [hp(8, 11, thrust('wpn', 180, 20, 68, 16, { px: -2, py: 22 }), 12, 38, 30, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 28] }),
-  uair: move('uair', 30, [hp(6, 10, arc('wpn', -10, 85, 60, 16, { px: 0, py: 24 }), 9, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 24] }),
-  // Tombe assis.
-  dair: move('dair', 44, [hp(12, 22, zone(0, 12, 28), 12, 270, 26, 78)], { air: true, landLag: 16, ac: [5, 36] }),
-  // Caillou : il ricoche trois fois sur le sol.
-  nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 } }),
+    hp(13, 17, zone(54, 18, 30), 14, 36, 40, 90),
+    hp(13, 17, zone(-54, 18, 30), 14, 36, 40, 90, { dir: 'back' })], { charge: 6, club: 1.6 }),
+  // Moulinet : il tourne sur lui-même, le gourdin à bout de bras.
+  nair: move('nair', 36, [
+    hp(5, 9, zone(46, 34, 22), 10, 361, 36, 88), hp(5, 9, zone(-46, 34, 22), 10, 361, 36, 88, { dir: 'back' }), hp(5, 9, zone(0, 34, 30), 10, 361, 36, 88, { dir: 'away' }),
+    hp(10, 22, zone(44, 34, 20), 7, 361, 28, 62), hp(10, 22, zone(-44, 34, 20), 7, 361, 28, 62, { dir: 'back' }), hp(10, 22, zone(0, 34, 28), 7, 361, 28, 62, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 28], club: 1.45 }),
+  fair: move('fair', 36, [hp(9, 13, arc('wpn', 130, 30, 70, 19, { px: 0, py: 29 }), 13, 361, 34, 100)], { air: true, landLag: 10, ac: [4, 30], club: 1.55 }),
+  bair: move('bair', 34, [hp(8, 11, thrust('wpn', 180, 20, 80, 17, { px: -2, py: 22 }), 13, 38, 30, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 28], club: 1.45 }),
+  uair: move('uair', 30, [hp(6, 10, arc('wpn', -10, 85, 72, 17, { px: 0, py: 24 }), 10, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 24], club: 1.45 }),
+  // Plongeon : le gourdin pointé vers le bas, de tout son poids.
+  dair: move('dair', 44, [hp(11, 24, thrust('wpn', -22, 10, 66, 18, { px: 2, py: 0 }), 13, 270, 26, 80)], { air: true, landLag: 16, ac: [5, 36], club: 1.5 }),
+  // Caillou : il ricoche trois fois sur le sol. Spécial maintenu : il en ramasse un plus gros.
+  nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 },
+    charge: 15, chargeMax: 42, projCharge: 0.12, projGrow: { r: 0.8, dmg: 0.9, kbg: 0.3 } }),
   // Coup de groin : charge tête baissée qui envoie en l'air.
   sspecial: move('sspecial', 58, [hp(12, 30, zone(30, 26, 26), 12, 82, 72, 70)], { vel: { s: 10, e: 30, vx: 10 }, armor: [8, 20] }),
   // Bond, le gourdin dressé.

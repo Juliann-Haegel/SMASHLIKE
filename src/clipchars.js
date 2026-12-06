@@ -261,7 +261,7 @@ IMP.custom = {
     return { A: X.fall(), key: 'bondOut' }; },
 };
 PUG.moves = {
-  jab: { clip: 'Shield_OneShot', blend: 3, out: 6, k: [[0, 0], [4, 2.5], [6, 4.5], [18, 14]] },
+  jab: { clip: 'Sword_Regular_B', blend: 3, out: 6, k: [[0, 3], [4, 7.5], [6, 9], [18, 14]] },
   jab2: { clip: 'Melee_Hook', ramp: 3, blend: 3, out: 10, k: [[0, 2], [5, 7], [8, 8.6], [18, 12], [28, 14]] },
   ftilt: { clip: 'Sword_Regular_B', blend: 3, out: 10, lunge: [[0, 0], [8, 12], [11, 14], [32, 0]], k: [[0, 1], [8, 6.4], [11, 8.2], [20, 12], [32, 14]] },
   utilt: { clip: 'TreeChopping_Loop', blend: 3, out: 10, k: [[0, 5], [7, 9], [11, 18], [20, 22], [30, 24]] },
@@ -269,7 +269,7 @@ PUG.moves = {
   dash: { clip: 'Shield_Dash', ramp: 3, out: 8, k: [[0, 0], [8, 3], [16, 12], [28, 20], [40, 30]] },
   fsmash: { clip: 'Sword_Heavy_Combo', ramp: 3, s0: 15, out: 10, lunge: [[0, 0], [15, -4], [18, 8], [52, 0]], k: [[0, 66], [11, 74], [15, 76.5], [18, 81], [34, 96], [52, 106]] },
   usmash: { clip: 'Sword_Regular_A', s0: 12, out: 12, k: [[0, 3], [10, 6], [12, 7], [16, 9.3], [30, 12], [48, 13]] },
-  dsmash: { clip: 'NinjaJump_Land', s0: 13, out: 10, rise: [[0, 0], [7, -22], [13, 0], [54, 0]], k: [[0, 0], [12, 1], [14, 5], [30, 14], [54, 34]] },
+  dsmash: { clip: 'Sword_Heavy_Combo', ramp: 3, s0: 13, out: 10, k: [[0, 0], [10, 5], [13, 8], [17, 20], [30, 28], [54, 36]] },
   nair: { clip: 'Shield_Dash', ramp: 3, out: 10, pitch: 0.35, k: [[0, 0], [5, 4], [24, 10], [34, 16]] },
   fair: { clip: 'TreeChopping_Loop', loop: true, legs: 1, out: 10, k: [[0, 18], [8, 22], [10, 24], [13, 34], [36, 36]] },
   bair: { clip: 'Melee_Hook', legs: 1, ramp: 3, out: 10, yawk: [[0, 0], [7, 2.7], [15, 2.7], [28, 0], [34, 0]], k: [[0, 2], [8, 7], [11, 8.6], [22, 12], [34, 14]] },
@@ -283,7 +283,37 @@ PUG.moves = {
   ledgeAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [20, 5], [26, 12], [54, 16]] },
   getupAtk: { clip: 'Sword_Regular_B', k: [[0, 0], [18, 5], [23, 12], [46, 16]] },
 };
+// Le gourdin de Groïk fait partie de son maillage, lié à la main droite. Au premier dessin, ses sommets (ceux que la main
+// gauche n'a pas en miroir) passent sur un os libre du bout de l'index : cet os recopie la main, grossi autour de la poigne.
+PUG.clubBone = 'index_04_leaf_r';
+function pugClub(m) {
+  if (m.club) return; m.club = true;
+  const H = m.id.hand_r, HL = m.id.hand_l, B = m.id[PUG.clubBone], left = [];
+  for (let i = 0; i < m.nv; i++) if (m.jn[i * 4] === HL || m.jn[i * 4 + 1] === HL) left.push(i);
+  for (let i = 0; i < m.nv; i++) {
+    let w = 0; for (let k = 0; k < 4; k++) if (m.jn[i * 4 + k] === H) w += m.wt[i * 4 + k];
+    if (w < 0.9) continue;
+    const x = -m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2]; let near = false;
+    for (const j of left) if (Math.abs(m.pos[j * 3] - x) + Math.abs(m.pos[j * 3 + 1] - y) + Math.abs(m.pos[j * 3 + 2] - z) < 0.02) { near = true; break; }
+    if (!near) { m.jn[i * 4] = B; m.jn[i * 4 + 1] = m.jn[i * 4 + 2] = m.jn[i * 4 + 3] = 0; m.wt[i * 4] = 1; m.wt[i * 4 + 1] = m.wt[i * 4 + 2] = m.wt[i * 4 + 3] = 0; }
+  }
+  const ib = m.an.ibm; for (let e = 0; e < 12; e++) ib[B * 12 + e] = ib[H * 12 + e];
+}
+PUG.cs = 1;
+PUG.tweak = f => {                                // taille du gourdin : elle enfle au départ du coup, dégonfle à la fin
+  const mv = f.state === 'attack' && f.move, c = mv && mv.club ? mv.club : 1;
+  PUG.cs = c > 1 ? 1 + (c - 1) * easeOutQ(clamp(Math.min((f.mt + (f.charge || 0) * 0.2) / 5, (mv.total - f.mt) / 7), 0, 1)) : 1;
+};
+PUG.fix = W => {
+  const m = G3M.puglin; if (!m || !m.an) return; pugClub(m);
+  const a = m.id.hand_r * 12, b = m.id[PUG.clubBone] * 12, s = PUG.cs;
+  for (let r = 0; r < 3; r++) { W[b + r * 4] = W[a + r * 4] * s; W[b + r * 4 + 1] = W[a + r * 4 + 1] * s; W[b + r * 4 + 2] = W[a + r * 4 + 2] * s; W[b + r * 4 + 3] = W[a + r * 4 + 3]; }
+};
 PUG.custom = {
+  // moulinet : il tourne sur lui-même, le gourdin tendu à bout de bras
+  nair: (f, m, X) => ({ A: X.an('Sword_Regular_B', 9.5, { legs: 1, blend: 3 }), th: X.Y + TAU * 2 * easeOutQ(clamp((X.mt - 3) / 22, 0, 1)), snap: true, key: 'moulinet' }),
+  // plongeon : plié en deux, le gourdin planté vers le bas
+  dair: (f, m, X) => ({ A: X.an('Sword_Heavy_Combo', gorTime({ k: [[0, 70], [8, 76], [11, 84], [26, 90], [44, 104]] }, m, X.mt), { legs: 1, blend: 3 }), key: 'plonge' }),
   // bond : détente puis gourdin dressé à deux mains
   uspecial: (f, m, X) => { const t = X.mt;
     if (t < 10) return { A: X.an('NinjaJump_Start', lerp(0, 8, t / 10), { ramp: 3, blend: 3 }) };
@@ -302,7 +332,7 @@ MIN.moves = {
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [5, 10], [7, 12], [20, 0]], k: [[0, 4], [5, 11], [7, 14], [20, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
-  usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [15, 26], [30, 44], [46, 60]] },
+  usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [16, 26], [30, 44], [46, 60]] },
   dsmash: { clip: 'Ranged_Magic_Spellcasting_Long', s0: 9, out: 12, k: [[0, 0], [9, 14], [12, 22], [30, 40], [44, 70]] },
   nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [4, 1], [22, 21], [38, 23]] },
   fair: { clip: 'Ranged_Magic_Shoot', legs: 1, out: 10, k: [[0, 1], [6, 9], [20, 12], [26, 14], [44, 28]] },
@@ -470,8 +500,18 @@ MIN.after = (c, m, G, A) => {
   const hb = k => clipBoneAt(m, G, 'head', k), k0 = MIN.candle[0], k1 = k0 + MIN.candle[1], r = c.h * 0.034, fl = 1 + 0.18 * Math.sin(c.fr * 0.5 + (c.f ? c.f.id : 0));
   g3ball(hb(k0), [r * 1.9, r * 0.7, r * 1.9], '#f1ead8', { ol: 0.6 }); g3tube(hb(k0), hb(k1), r, r * 0.92, '#f6f0e2', { ol: 0.8 });
   g3ball(hb(k1 + 0.07 * fl), [r * 0.72, r * 1.35 * fl, r * 0.72], c.L.accent, { emis: 1, ol: 0 }); g3ball(hb(k1 + 0.05), r * 0.36, '#ffffff', { emis: 1, ol: 0 });
-  // coup d'os : un grand os tenu à deux mains le temps de la frappe
   const f = c.f;
+  // flambée : la flamme de la bougie jaillit en colonne au-dessus d'elle
+  if (f && f.state === 'attack' && f.move && f.move.flare && f.mt >= f.move.parts[0].s - 5 && f.mt <= f.move.parts[0].e + 6) {
+    const F = [f.move.parts[0].s - 2, f.move.parts[0].e + 2, f.move.flare], k = clamp(Math.min((f.mt - F[0] + 3) / 4, (F[1] + 4 - f.mt) / 6), 0, 1), base = hb(k1), top = F[2] * (c.h / f.ch.h), len = Math.max(0, top - base[1]) * k;   // jusqu'en haut de la zone de frappe
+    const N = 16;
+    for (const [col, wd, zo] of [[c.L.accent, 1, 0], ['#fff6c8', 0.62, 0.6], ['#ffffff', 0.34, 1.2]]) for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), wob = Math.sin(c.fr * 0.8 + i * 0.9) * r * 0.9 * u * u, bulge = Math.sin(Math.min(1, u * 1.25) * Math.PI) * 0.75 + 0.45 * (1 - u);
+      const rr = r * 4.8 * bulge * wd * (0.92 + 0.12 * Math.sin(c.fr * 1.1 + i * 1.7)) * (0.45 + 0.55 * k);
+      g3ball([base[0] * (1 - 0.75 * u) + wob, base[1] + len * u * (zo ? 0.86 : 1), base[2] + zo * r * 5], [rr, rr * 1.6, rr * 0.5], col, { emis: 1, ol: 0 });
+    }
+  }
+  // coup d'os : un grand os tenu à deux mains le temps de la frappe
   if (f && f.state === 'attack' && f.move && f.move.name === 'fsmash' && f.mt > 3 && f.mt < f.move.total - 8) {
     const ap = k => clipBoneAt(m, G, 'handslot.r', k), br = c.h * 0.04, bone = '#efe9d6', s0 = -0.16, s1 = 1.45;
     g3limb(ap(s0), ap(s1), br, br * 0.9, bone, { ol: 0.9 });
@@ -490,4 +530,11 @@ function qtTex(c, m, O) {
 }
 IMP.alts = [1, 0, -1]; PUG.alts = [0, 1, -1];
 IMP.after = (c, m) => { if (G3.model) G3.model.tex = qtTex(c, m, IMP); };
-PUG.after = (c, m) => { if (G3.model) G3.model.tex = qtTex(c, m, PUG); };
+PUG.after = (c, m, G) => {
+  if (G3.model) G3.model.tex = qtTex(c, m, PUG);
+  const f = c.f, mv = f && f.state === 'attack' && f.move;                       // caillou ramassé : il grossit dans sa main tant que spécial est tenu
+  if (mv && mv.projGrow && f.mt >= 6 && f.mt < mv.proj.at) {
+    const k = (f.charge || 0) / (mv.chargeMax || 60), r = mv.proj.r * (1 + mv.projGrow.r * k) * 0.9 * (c.h / f.ch.h) * clamp((f.mt - 5) / 6, 0.3, 1), p = g3jointAt(m, 'hand_l', G);
+    g3ball([p[0], p[1] + r * 0.7, p[2]], [r, r * 0.85, r], '#9a9488', { ol: 0.9 }); g3ball([p[0] - r * 0.3, p[1] + r * 1.05, p[2] + r * 0.5], r * 0.4, '#c3bdb0', { ol: 0 });
+  }
+};

@@ -637,16 +637,23 @@ class Game {
       if (p.life <= 0) { f.steerP = null; }
       else {
         const mag = Math.hypot(c.lx, c.ly);
-        if (mag > 0.4) { const cur = Math.atan2(p.vy, p.vx); let d = Math.atan2(c.ly, c.lx) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const a = cur + clamp(d, -s.turn, s.turn); p.vx = Math.cos(a) * s.speed; p.vy = Math.sin(a) * s.speed; }
+        if (s.auto) {                           // comète : elle fonce d'elle-même sur sa lanceuse, qui n'a qu'à pointer où elle veut partir
+          const tx = f.x - p.x, ty = f.y - ch.h * 0.5 - p.y, d = Math.hypot(tx, ty) || 1;
+          p.vx = tx / d * s.speed + f.vx; p.vy = ty / d * s.speed + f.vy;
+          if (mag > 0.4) { f.aimX = c.lx / mag; f.aimY = c.ly / mag; }
+        } else if (s.acc) {                     // inertie : le stick pousse l'orbe, qui garde son élan
+          if (mag > 0.4) { p.vx += c.lx / mag * s.acc; p.vy += c.ly / mag * s.acc; } else { p.vx *= 0.985; p.vy *= 0.985; }
+          const v = Math.hypot(p.vx, p.vy); if (v > s.speed) { p.vx *= s.speed / v; p.vy *= s.speed / v; }
+        } else if (mag > 0.4) { const cur = Math.atan2(p.vy, p.vx); let d = Math.atan2(c.ly, c.lx) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const a = cur + clamp(d, -s.turn, s.turn); p.vx = Math.cos(a) * s.speed; p.vy = Math.sin(a) * s.speed; }
         if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else { f.vx = approach(f.vx, 0, 0.3); f.vy = Math.min(1.1, f.vy + ch.grav); }
         f.steerT++; f.t++;
         if (s.hold && ((!c.d.special && f.steerT > 10) || f.steerT >= s.max)) {
           Object.assign(p, s.burst, { vx: 0, vy: 0, hit: {}, t: 0, pierce: true, steer: false }); this.ev('blast', p.x, p.y, p.r); f.steerP = null; return;
         }
         if (!s.hold && f.steerT >= s.max) { p.life = 0; f.steerP = null; return; }
-        if (s.rocket && f.steerT > 16 && Math.hypot(p.x - f.x, p.y - (f.y - ch.h * 0.5)) < p.r + ch.w * 0.5 + 8) {
-          const ix = f.x - p.x, iy = f.y - ch.h * 0.5 - p.y, sp = Math.hypot(ix, iy) || 1; p.life = 0; this.ev('blast', f.x, f.y - ch.h * 0.5, 50);
-          this.startMove(f, s.rocket, 's'); f.aimX = ix / sp; f.aimY = iy / sp;      // propulsée à l'opposé du point d'impact if (Math.abs(f.aimX) > 0.3) f.facing = sgn(f.aimX); return;
+        if (s.rocket && (s.auto || f.steerT > 16) && Math.hypot(p.x - f.x, p.y - (f.y - ch.h * 0.5)) < p.r + ch.w * 0.5 + 8) {
+          const ax = f.aimX, ay = f.aimY, ix = f.x - p.x, iy = f.y - ch.h * 0.5 - p.y, sp = Math.hypot(ix, iy) || 1; p.life = 0; this.ev('blast', f.x, f.y - ch.h * 0.5, 50);
+          this.startMove(f, s.rocket, 's'); if (s.auto) { f.aimX = ax; f.aimY = ay; } else { f.aimX = ix / sp; f.aimY = iy / sp; }      // propulsée à l'opposé du point d'impact if (Math.abs(f.aimX) > 0.3) f.facing = sgn(f.aimX); return;
         }
         return;
       }
@@ -655,7 +662,13 @@ class Game {
     const t = f.mt;
     if (f.grounded) f.vx = approach(f.vx, 0, ch.traction * 0.9);
     else this.airPhysics(f, 1);
-    if (m.steer && t === m.steer.at) { const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0; }
+    if (m.steer && t === m.steer.at) {
+      const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0;
+      if (m.steer.auto) {                       // elle surgit à l'opposé de la direction voulue (par défaut : d'en dessous, pour monter)
+        const mag = Math.hypot(c.lx, c.ly); f.aimX = mag > 0.4 ? c.lx / mag : 0; f.aimY = mag > 0.4 ? c.ly / mag : -1;
+        pr.x = f.x - f.aimX * m.steer.auto; pr.y = f.y - ch.h * 0.5 - f.aimY * m.steer.auto; pr.vx = f.aimX * m.steer.speed; pr.vy = f.aimY * m.steer.speed; pr.ghost = true;
+      }
+    }
     if (m.warp && t === m.warp && f.mark) {     // retour au repère temporel
       this.ev('warp', f.x, f.y - ch.h * 0.5); f.x = f.mark.x; f.y = f.mark.y - 1; f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.mark = null; f.ff = false;
       this.ev('warp', f.x, f.y - ch.h * 0.5);
@@ -696,7 +709,10 @@ class Game {
     if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = true;                // glissade : passe sous les coups hauts
     if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
-    if (m.proj && t === m.proj.at) this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * f.charge / (m.chargeMax || 60) : 1);
+    if (m.proj && t === m.proj.at) {
+      const k = f.charge / (m.chargeMax || 60), pr = this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * k : 1);
+      if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
+    }
     if (m.drain && t >= m.drain.s && t <= m.drain.e) f.heat = Math.max(0, f.heat - m.drain.per);
     if (m.gain && t >= m.gain.s && t <= m.gain.e) f.heat = Math.min(100, f.heat + m.gain.per);
     if (m.pull && t >= m.pull.s && t <= m.pull.e) {
@@ -1184,7 +1200,7 @@ class Game {
           if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
         }
       }
-      if (!p.stuck && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
+      if (!p.stuck && !p.ghost && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
       if (p.life <= 0) continue;
       for (const q of this.projs) {
         if (q === p || q.owner === p.owner || q.life <= 0 || Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) continue;

@@ -424,10 +424,25 @@ console.log('Mio et Tic');
     ok('mio : le coup d’os renvoie un projectile', nm === 'fsmash' && pr.owner === 0 && pr.vx > 0 && f.pct === 0, nm + ', tir ' + (pr.owner === 0 ? 'renvoyé' : 'non renvoyé')); }
   { const dmgAt = x => { const g = mk('mio', 'tonk', 'socle'), [a, w] = g.fighters; a.x = 0; w.x = x; a.facing = 1; run(g, 3, i => ({ lx: 1, attack: i === 1 ? 1 : 0 })); run(g, 40); return w.pct; }; const tip = dmgAt(96), mid = dmgAt(52);
     ok('mio : le coup d’os frappe plus fort au bout', tip > mid && mid > 0, 'bout ' + tip.toFixed(1) + ' % / près ' + mid.toFixed(1) + ' %'); }
-  // comète : direction opposée au point d'impact
-  g = mk('mio', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -300); f.jumps = 0; let rk = false, x0 = 0;
-  for (let i = 0; i < 140 && !rk; i++) { run(g, 1, () => ({ ly: f.steerP ? 0 : -1, special: i < 2 ? 1 : 0 })); const p = f.steerP; if (p && f.steerT === 18) { p.x = f.x - 70; p.y = f.y - 40; p.vx = 8; p.vy = 0; } if (mvName(f) === 'rocket') { rk = true; x0 = f.x; } }
-  run(g, 15); ok('mio : la comète qui la percute par la gauche la propulse à droite', rk && f.x > x0 + 120, rk ? (f.x - x0).toFixed(0) : 'pas de propulsion');
+  // comète : elle vient percuter Mio toute seule, qui part là où pointe le stick (vers le haut par défaut)
+  { const go = inp => { const g = mk('mio', 'kael', 'socle'), f = g.fighters[0]; air(f, 0, -300); f.jumps = 0; let rk = -1, from = null, mx = 0, my = 0;
+      for (let i = 0; i < 80; i++) { run(g, 1, () => Object.assign({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 }, i >= 2 ? inp(i) : {})); if (f.steerP && !from) from = { x: f.steerP.x - f.x, y: f.steerP.y - (f.y - 39) }; if (rk < 0 && mvName(f) === 'rocket') rk = i; if (Math.abs(f.x) > Math.abs(mx)) mx = f.x; my = Math.min(my, f.y + 300); }
+      return { dx: mx, dy: my, rk, from }; };
+    let r = go(() => ({}));
+    ok('mio : comète sans direction, elle arrive d’en dessous et la propulse vers le haut', r.rk > 0 && r.rk < 34 && r.from && r.from.y > 100 && r.dy < -200 && Math.abs(r.dx) < 60, `propulsion à l’image ${r.rk}, ${r.dx.toFixed(0)} / ${r.dy.toFixed(0)}`);
+    r = go(() => ({ lx: 1 }));
+    ok('mio : comète stick à droite, elle arrive par la gauche et la propulse à droite', r.rk > 0 && r.from && r.from.x < -100 && r.dx > 200, `${r.dx.toFixed(0)} / ${r.dy.toFixed(0)}`);
+    r = go(i => (i < 14 ? { lx: -1 } : { lx: 0.7, ly: -0.7 }));
+    ok('mio : la direction peut encore changer avant l’impact', r.rk > 0 && r.dx > 120 && r.dy < -120, `${r.dx.toFixed(0)} / ${r.dy.toFixed(0)}`);
+  }
+  // esprit : il garde son élan, un coup de stick inverse ne le retourne pas tout de suite
+  { const g = mk('mio', 'kael', 'socle'), f = g.fighters[0]; f.x = -200; g.fighters[1].x = 400; f.facing = 1; let v0 = 0, v1 = 0, v2 = 0;
+    for (let i = 0; i < 100; i++) { run(g, 1, () => ({ special: 1, lx: i < 20 ? 0 : i < 60 ? 1 : -1 })); const p = f.steerP; if (p && i === 59) v0 = p.vx; if (p && i === 64) v1 = p.vx; if (p && i === 99) v2 = p.vx; }
+    ok('mio : l’esprit a de l’inertie', v0 > 4 && v1 > 2 && v2 < -3, `vitesse ${v0.toFixed(1)} → ${v1.toFixed(1)} (5 images après l’inversion) → ${v2.toFixed(1)}`);
+  }
+  // flambée : la pointe touche bien plus haut que l'ancien coup
+  { const g = mk('mio', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = 0; air(v, 4, -150); v.vy = 0;
+    run(g, 20, i => ({ ry: i < 2 ? -1 : 0 })); ok('mio : la flambée touche loin au-dessus d’elle', v.pct > 12, v.pct.toFixed(1) + ' %'); }
   // Tic : repère temporel
   g = mk('tic', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; v.x = 300; f.x = -100;
   run(g, 40, i => ({ special: i < 2 ? 1 : 0 })); ok('tic : pose un repère', !!f.mark && Math.abs(f.mark.x + 100) < 2);
@@ -523,6 +538,14 @@ const sgn0 = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
   for (let i = 0; i < 110; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); }
   ok('groik : le caillou ricoche jusqu’à sa cible', v.pct > 0 && seen.filter(e => e === 'land').length >= 1, `${v.pct.toFixed(1)} %, ${seen.filter(e => e === 'land').length} rebond(s)`);
   // terrier : caché et intouchable, guidé au stick, ressort sous l'adversaire
+  // caillou chargé : plus gros, plus fort
+  { const thr = hold => { const g = mk('groik', 'tonk', 'socle'), [a, w] = g.fighters; a.x = -260; w.x = 40; a.facing = 1; let r = 0; for (let i = 0; i < 150; i++) { run(g, 1, () => ({ special: i < hold ? 1 : 0 })); for (const q of g.projs) r = Math.max(r, q.r); } return { r, pct: w.pct }; };
+    const sm = thr(3), bg = thr(70);
+    ok('groik : le caillou chargé est plus gros et frappe plus fort', bg.r > sm.r * 1.6 && bg.pct > sm.pct * 1.5 && sm.pct > 0, `rayon ${sm.r.toFixed(0)} → ${bg.r.toFixed(0)}, dégâts ${sm.pct.toFixed(1)} → ${bg.pct.toFixed(1)} %`); }
+  // gourdin : les coups aériens portent plus loin, le plongeon frappe dessous
+  { const hit = (inp, vx, vy) => { const g = mk('groik', 'tonk', 'socle'), [a, w] = g.fighters; air(a, 0, -200); air(w, vx, -200 + vy); a.facing = 1; run(g, 30, i => { a.vy = 0; w.vy = 0; a.y = -200; w.y = -200 + vy; return i < 2 ? inp : {}; }); return w.pct; };
+    const fa = hit({ lx: 1, attack: 1 }, 84, 10), na = hit({ attack: 1 }, -62, 0), da = hit({ ly: 1, attack: 1 }, 6, 62);
+    ok('groik : coups aériens au gourdin (avant, moulinet des deux côtés, plongeon)', fa > 10 && na > 6 && na < 14 && da > 10, `avant ${fa.toFixed(1)} %, moulinet derrière ${na.toFixed(1)} %, plongeon ${da.toFixed(1)} %`); }
   g = mk('groik', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -150; v.x = 60; f.facing = 1; let hid = 0;
   for (let i = 0; i < 52; i++) { run(g, 1, () => ({ lx: Math.abs(v.x - f.x) > 12 ? sgn0(v.x - f.x) : 0, ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 }), () => ({ attack: i % 14 === 0 ? 1 : 0, lx: -0.2 })); if (f.hidden) hid++; }
   const pm = f.pct, dxm = Math.abs(v.x - f.x); run(g, 30);

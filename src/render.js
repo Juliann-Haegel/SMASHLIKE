@@ -659,24 +659,39 @@ function drawProj(ctx, p, g) {
       ctx.beginPath(); ctx.moveTo(-wd, p.r); ctx.quadraticCurveTo(-wd * 1.1, -hh * 0.4, wob, -hh); ctx.quadraticCurveTo(wd * 1.1, -hh * 0.4, wd, p.r); ctx.closePath(); ctx.fill();
     }
     ctx.globalAlpha = 1;
-  } else if (p.kind === 'flash' || p.kind === 'comet') {     // orbe d'orage : cœur blanc, halo, éclairs qui crépitent
-    const big = p.kind === 'flash', R = p.r * (big ? 1.25 : 1), h = n => { const x = Math.sin(n * 127.1 + p.t * 311.7) * 43758.5453; return x - Math.floor(x); };
-    const sp = Math.hypot(p.vx, p.vy) || 1, dx = -Math.abs(p.vx) / sp, dy = -p.vy / sp;
-    const bolt = (x0, y0, x1, y1, n, amp, seed) => { ctx.beginPath(); ctx.moveTo(x0, y0); for (let i = 1; i <= n; i++) { const k = i / n, o = i < n ? (h(seed + i) - 0.5) * amp : 0; ctx.lineTo(x0 + (x1 - x0) * k - (y1 - y0) / n * o * 0.12, y0 + (y1 - y0) * k + (x1 - x0) / n * o * 0.12 + (i < n ? (h(seed + i * 3) - 0.5) * amp * 0.5 : 0)); } };
-    const stroke2 = w => { ctx.strokeStyle = L.accent; ctx.lineWidth = w + 3; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w; ctx.globalAlpha = 0.95; ctx.stroke(); };
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // traîne en zigzag derrière l'orbe
-    for (let i = 0; i < (big ? 2 : 3); i++) { const len = R * (big ? 2.6 : 4.2) * (0.7 + 0.3 * h(40 + i)), sx = (h(50 + i) - 0.5) * R, sy = (h(60 + i) - 0.5) * R; bolt(sx, sy, dx * len + sx * 2, dy * len + sy * 2, 5, R * 1.5, 70 + i * 9); stroke2(1.6); }
-    // halo
-    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 2.3); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.3, L.accent); gr.addColorStop(0.6, L.main); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.85; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 2.3, 0, TAU); ctx.fill();
-    // éclairs qui jaillissent du cœur
-    const nb = big ? 6 : 4;
-    for (let i = 0; i < nb; i++) { const a = h(i) * TAU, len = R * (1.4 + h(10 + i) * (big ? 1.5 : 1.0)); bolt(Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, Math.cos(a) * len, Math.sin(a) * len, 4, R * 1.3, 20 + i * 7); stroke2(i % 2 ? 1.4 : 2.2); }
-    // anneau d'énergie + cœur
-    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.15, R * 0.42, p.t * 0.2, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 0, R * 1.15, R * 0.42, -p.t * 0.16 + 1.3, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = 1; const rc = R * (0.62 + 0.1 * Math.sin(p.t * 0.6)); ctx.fillStyle = L.accent; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, rc, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-rc * 0.15, -rc * 0.15, rc * 0.62, 0, TAU); ctx.fill();
+  } else if (p.kind === 'spirit') {             // esprit : petit fantôme pâle, deux yeux, une queue qui ondule derrière lui
+    const sp = Math.hypot(p.vx, p.vy), ux = sp > 0.3 ? -Math.abs(p.vx) / sp : 0, uy = sp > 0.3 ? -p.vy / sp : 1, R = p.r * (1.05 + 0.06 * Math.sin(p.t * 0.3)), nx = -uy, ny = ux;
+    const tl = R * (1.5 + Math.min(1.6, sp * 0.35)), w1 = Math.sin(p.t * 0.35) * R * 0.5, w2 = Math.sin(p.t * 0.35 + 1.7) * R * 0.6;
+    const gl = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 2.4); gl.addColorStop(0, L.main); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.4; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, R * 2.4, 0, TAU); ctx.fill();
+    const head = () => { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); };
+    const tail = () => {                                                             // queue effilée qui ondule
+      ctx.beginPath(); ctx.moveTo(nx * R * 0.96, ny * R * 0.96);
+      ctx.bezierCurveTo(nx * R * 0.9 + ux * tl * 0.5 + nx * w1, ny * R * 0.9 + uy * tl * 0.5 + ny * w1, ux * tl * 0.8 + nx * w2, uy * tl * 0.8 + ny * w2, ux * tl * 1.25 + nx * w2 * 0.6, uy * tl * 1.25 + ny * w2 * 0.6);
+      ctx.bezierCurveTo(ux * tl * 0.75 + nx * (w2 - R * 0.3), uy * tl * 0.75 + ny * (w2 - R * 0.3), -nx * R * 0.9 + ux * tl * 0.45 + nx * w1, -ny * R * 0.9 + uy * tl * 0.45 + ny * w1, -nx * R * 0.96, -ny * R * 0.96);
+      ctx.closePath();
+    };
+    ctx.globalAlpha = 0.95; ctx.lineJoin = 'round'; ctx.strokeStyle = L.main; ctx.lineWidth = 5; head(); ctx.stroke(); tail(); ctx.stroke();
+    ctx.fillStyle = '#f4fbf9'; head(); ctx.fill(); tail(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = '#10121a';                                  // yeux tournés vers là où il va, bouche ronde
+    const ex = -ux * R * 0.3, ey = -uy * R * 0.3 - R * 0.1;
+    for (const o of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + o * R * 0.36, ey, R * 0.17, R * 0.26, 0, 0, TAU); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(ex, ey + R * 0.45, R * 0.13, 0, TAU); ctx.fill();
+    ctx.fillStyle = L.accent; ctx.globalAlpha = 0.9; for (const o of [-1, 1]) { ctx.beginPath(); ctx.arc(ex + o * R * 0.36, ey - R * 0.06, R * 0.07, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  } else if (p.kind === 'comet') {              // comète : tête ardente, longue queue effilée, étincelles semées derrière
+    const sp = Math.hypot(p.vx, p.vy) || 1, ux = -Math.abs(p.vx) / sp, uy = -p.vy / sp, nx = -uy, ny = ux, R = p.r, tl = R * 6.5 * Math.min(1, 0.3 + p.t / 6);
+    const h = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < 3; i++) {
+      const w = R * (1.05 - i * 0.3), l = tl * (1 - i * 0.22);
+      ctx.globalAlpha = 0.45 + i * 0.22; ctx.fillStyle = i === 2 ? '#ffffff' : i ? '#fde68a' : L.accent;
+      ctx.beginPath(); ctx.moveTo(nx * w, ny * w); ctx.quadraticCurveTo(ux * l * 0.4 + nx * w * 0.5, uy * l * 0.4 + ny * w * 0.5, ux * l, uy * l); ctx.quadraticCurveTo(ux * l * 0.4 - nx * w * 0.5, uy * l * 0.4 - ny * w * 0.5, -nx * w, -ny * w); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i++) { const k = ((p.t * 0.09 + h(i)) % 1), d = tl * (0.3 + k * 0.9), o = (h(i + 9) - 0.5) * R * 2.2 * k; ctx.globalAlpha = 1 - k; const s = R * 0.2 * (1 - k * 0.5), x = ux * d + nx * o, y = uy * d + ny * o; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y + s); ctx.closePath(); ctx.fill(); }
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#fef3c7'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 1.9, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * 0.62, 0, TAU); ctx.fill(); ctx.stroke();
   } else if (p.kind === 'axe') {                // hache lancée : elle tournoie
     ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.25;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';

@@ -72,7 +72,7 @@ class AI {
       if (adx > 180 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 40);                            // crachat de braise
     } else if (id === 'groik') {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
-      if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50);                            // caillou ricochet
+      if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
       if (adx > 80 && adx < 200 && ady < 34 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 60);                                // charge du groin
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
@@ -156,19 +156,15 @@ class AI {
       const pr = f.steerP, cy = f.y - ch.h * 0.5;
       if (f.move.steer.hold) {                    // éclat : vers l'adversaire, relâché une fois dessus
         const ax = o.x - pr.x, ay = (o.y - o.ch.h * 0.5) - pr.y, d = Math.hypot(ax, ay) || 1;
-        r.lx = ax / d; r.ly = ay / d; r.special = d > 46 && f.steerT < 112; return r;
+        const sp = f.move.steer.speed, wx = ax / d * sp - pr.vx, wy = ay / d * sp - pr.vy, wd = Math.hypot(wx, wy);      // il a de l'élan : le stick corrige la vitesse, pas la position
+        if (f.move.steer.acc && wd > 0.6) { r.lx = wx / wd; r.ly = wy / wd; } else { r.lx = ax / d; r.ly = ay / d; }
+        r.special = d > 46 && f.steerT < 112; return r;
       }
-      // comète : elle contourne Mio pour la percuter en direction du rebord (ou de l'adversaire si elle est sur le terrain)
+      // comète : il suffit de pointer où partir — le rebord s'il est hors du terrain, sinon l'adversaire
       let gx, gy;
       if (offX !== 0 || f.y > 30) { const side = offX || (f.x < (m.x1 + m.x2) / 2 ? -1 : 1), ex = (side < 0 ? m.x1 : m.x2) + side * 14; gx = ex - f.x; gy = -46 - f.y; }
-      else { gx = o.x - pr.x; gy = (o.y - o.ch.h * 0.5) - pr.y; const d = Math.hypot(gx, gy) || 1; r.lx = gx / d; r.ly = gy / d; return r; }
-      const gd = Math.hypot(gx, gy) || 1; gx /= gd; gy /= gd;
-      // suivi de ligne : la comète rejoint l'axe « derrière Mio → rebord », puis remonte cet axe jusqu'à elle
-      const mx = f.x, my = cy + 8, rx = pr.x - mx, ry = pr.y - my, along = rx * gx + ry * gy, lat = rx * gy - ry * gx;
-      let tx, ty;
-      if (along > -34) { const sd = lat >= 0 ? 1 : -1; tx = mx - gx * 105 + gy * sd * 62; ty = my - gy * 105 - gx * sd * 62; }
-      else { const k = Math.min(150, Math.abs(lat) * 1.7); tx = mx - gx * k; ty = my - gy * k; }
-      const td = Math.hypot(tx - pr.x, ty - pr.y) || 1; r.lx = (tx - pr.x) / td; r.ly = (ty - pr.y) / td;
+      else { gx = o.x - f.x; gy = (o.y - o.ch.h * 0.5) - cy; }
+      const gd = Math.hypot(gx, gy) || 1; r.lx = gx / gd; r.ly = gy / gd;
       return r;
     }
     if (ch.id === 'tic' && !f.grounded && (offX !== 0 || f.y > 30) && (S === 'air' || S === 'helpless')) {
