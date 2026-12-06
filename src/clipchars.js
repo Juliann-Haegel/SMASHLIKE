@@ -111,6 +111,7 @@ function clipPose(P, f, U, fr, O) {
         A = an(tb.clip, gorTime(tb, m, mt), { ramp: tb.ramp, loop: tb.loop, blend: tb.blend, floor: tb.floor });
         if (tb.pitch) { const s0 = m.parts[0].s, e1 = m.parts[m.parts.length - 1].e; A.pitch = tb.pitch * (mt < s0 ? easeIO(mt / s0) : mt <= e1 ? 1 : 1 - easeIO((mt - e1) / Math.max(1, m.total - e1))); A.py = h * 0.5; }
         if (tb.legs && air) A.legs = 1;
+        if (tb.hy !== undefined) A.hy = tb.hy;
         if (tb.arms) A.arms = { clip: tb.arms, f: gorTime({ k: tb.ka }, m, mt) };
         if (tb.lunge) A.ox = gorTime({ k: tb.lunge, s0: tb.s0 }, m, mt);
         if (tb.rise) A.oy = gorTime({ k: tb.rise }, m, mt);
@@ -140,9 +141,9 @@ SQU.moves = {
   usmash: { clip: 'Melee_Dualwield_Attack_Slice', s0: 11, out: 12, k: [[0, 1], [11, 5.5], [16.8, 15], [26.6, 16], [48, 5]] },
   dsmash: { clip: 'Melee_2H_Attack_Spin', s0: 12, out: 20, k: [[0, 10], [12, 20.5], [15, 23.5], [21, 27.5], [24, 32], [56, 34]] },
   nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [5, 1], [24, 22], [38, 24]] },
-  fair: { clip: 'Melee_1H_Attack_Chop', legs: 1, out: 10, k: [[0, 6], [7, 14], [9, 16], [13, 18.6], [19, 21], [36, 30]] },
-  bair: { clip: 'Melee_1H_Attack_Slice_Horizontal', legs: 1, out: 10, yawk: [[0, 0], [6.2, 2.7], [14.7, 2.7], [28.2, 0], [34, 0]], k: [[0, 3], [8, 7], [10.9, 10], [18.6, 16], [34, 30]] },
-  uair: { clip: 'Melee_Dualwield_Attack_Slice', legs: 1, out: 10, k: [[0, 2], [6, 5.5], [11, 15], [20, 16], [32, 6]] },
+  fair: { clip: 'Melee_1H_Attack_Jump_Chop', legs: 1, out: 10, k: [[0, 11], [7, 18], [9, 20.5], [13, 24], [22, 28], [36, 38]] },          // bond : la hache levée à deux mains retombe devant lui
+  bair: { clip: 'Melee_Block_Attack', legs: 1, out: 10, yawk: [[0, 0], [6.2, 2.7], [14.7, 2.7], [28.2, 0], [34, 0]], k: [[0, 3], [6, 9], [8, 12], [12, 15], [20, 20], [34, 30]] },   // volte : coup de bouclier dans le dos
+  uair: { clip: 'Melee_1H_Attack_Stab', legs: 1, out: 10, pitch: 1.15, k: [[0, 4], [6, 12], [8, 15], [11, 17], [20, 24], [32, 40]] },      // renversé en arrière, il plante la hache droit au-dessus
   dair: { clip: 'Melee_2H_Attack_Chop', legs: 1, ramp: 3, out: 12, pitch: -0.6, k: [[0, 12], [10, 21], [13, 27], [19, 28.5], [32, 32], [48, 40]] },
   nspecial: { clip: 'Throw', hide: [16, 37.2, ['handslot.r']], k: [[0, 4], [9.6, 16], [16, 24], [23.1, 30], [46, 41]] },
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
@@ -170,7 +171,7 @@ NEC.moves = {
   fsmash: { clip: 'Ranged_Magic_Shoot', s0: 17, k: [[0, 0], [13.6, 5], [17, 9], [20.9, 13], [36.5, 18], [54, 28]] },
   usmash: { clip: 'Ranged_Magic_Raise', s0: 12, out: 12, k: [[0, 2], [12, 17], [20, 28], [34, 44], [50, 60]] },
   dsmash: { clip: 'Ranged_Magic_Spellcasting_Long', s0: 12, out: 12, k: [[0, 0], [12, 14], [15.1, 22], [35, 40], [56, 70]] },
-  nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [5, 1], [23, 21], [36, 23]] },
+  nair: { clip: 'Ranged_Magic_Spellcasting_Long', legs: 1, spin: [4, 24, 2], out: 10, k: [[0, 12], [38, 58]] },                          // incantation : il tourne sur lui-même, les âmes autour de lui
   fair: { clip: 'Ranged_Magic_Shoot', legs: 1, out: 10, k: [[0, 1], [9, 9], [12, 12], [22, 18], [36, 28]] },
   bair: { clip: 'Melee_2H_Attack_Spin', legs: 1, out: 20, k: [[0, 21], [9, 27], [12, 33], [16, 34], [36, 35]] },
   uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 6], [6, 16], [10.8, 22], [20.4, 40], [30, 60]] },
@@ -199,8 +200,7 @@ ROG.moves = {
   fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 12, out: 10, lunge: [[0, 0], [9, -3], [12, 8], [15.5, 12], [44, 0]], k: [[0, 2], [9, 10], [12, 13], [15.5, 17.5], [26, 28], [44, 38]] },
   usmash: { clip: 'Melee_Dualwield_Attack_Slice', s0: 7, out: 12, rise: [[0, 0], [13, 3], [19, -16], [32, 0], [50, 0]], k: [[0, 1], [7, 5.5], [13, 15], [24, 16], [44, 5]] },
   dsmash: { clip: 'Melee_Dualwield_Attack_Slice', s0: 6, out: 10, k: [[0, 14], [6, 18.5], [8.5, 22], [10, 24], [12.5, 27], [24, 31], [44, 36]] },
-  nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [3, 1], [24, 23], [40, 27]] },
-  fair: { clip: 'Melee_1H_Attack_Chop', legs: 1, out: 8, k: [[0, 2], [6, 6], [9.5, 13.5], [16, 16], [34, 24]] },
+  fair: { clip: 'Melee_Dualwield_Attack_Chop', legs: 1, out: 8, k: [[0, 5], [5, 11.5], [6, 13], [9, 17.5], [18, 26], [34, 36]] },         // les deux dagues s'abattent ensemble
   bair: { clip: 'Melee_1H_Attack_Slice_Horizontal', legs: 1, out: 10, yawk: [[0, 0], [3.5, 2.7], [9, 2.7], [24, 0], [32, 0]], k: [[0, 4], [4, 7], [6.5, 10], [14, 16], [32, 30]] },
   uair: { clip: 'Melee_Dualwield_Attack_Slice', legs: 1, out: 8, k: [[0, 3], [4, 6], [8.5, 14.5], [16, 16], [30, 6]] },
   dair: { clip: 'Melee_Dualwield_Attack_Slice', legs: 1, out: 10, pitch: -Math.PI, spin: [4, 24, 3], k: [[0, 5], [5, 11], [21, 13], [30, 14], [42, 8]] },   // tête en bas, dagues tendues vers le sol, elle tourne sur elle-même
@@ -213,6 +213,11 @@ ROG.moves = {
   getupAtk: { clip: 'Melee_2H_Attack_Spin', k: [[0, 14], [18, 21.5], [23, 30], [46, 34]] },
 };
 ROG.custom = {
+  // aérienne neutre : roue de lames — corps tendu, dagues écartées, elle fait deux tours complets
+  nair: (f, m, X) => {
+    if (X.mt > m.total - 8) return { A: Object.assign(X.fall(), { blend: 8 }), key: 'outnair' };
+    return { A: X.an('Melee_Dualwield_Attack_Slice', 15, { pitch: -easeIO(clamp((X.mt - 1) / 26, 0, 1)) * TAU * 2, py: X.h * 0.5, legs: 1, blend: 3 }), key: 'roue' };
+  },
   // pas de l'ombre : elle se ramasse et disparaît ; ressortie retournée, elle poignarde
   sspecial: (f, m, X) => { const t = X.mt;
     if (t < 16) return { A: X.an('Dodge_Forward', lerp(0, 8, t / 16), { blend: 3, pitch: -0.3 * clamp(t / 6, 0, 1) }), key: 'shadeIn' };
@@ -395,11 +400,11 @@ MIN.moves = {
   fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
   usmash: { clip: 'Ranged_Magic_Raise', s0: 10, out: 12, k: [[0, 2], [10, 17], [16, 26], [30, 44], [46, 60]] },
   dsmash: { clip: 'Ranged_Magic_Spellcasting_Long', s0: 9, out: 12, k: [[0, 0], [9, 14], [12, 22], [30, 40], [44, 70]] },
-  nair: { clip: 'Melee_2H_Attack_Spinning', loop: true, legs: 1, out: 10, k: [[0, 0], [4, 1], [22, 21], [38, 23]] },
-  fair: { clip: 'Ranged_Magic_Shoot', legs: 1, out: 10, k: [[0, 1], [6, 9], [20, 12], [26, 14], [44, 28]] },
+  nair: { clip: 'Sit_Floor_Idle', hy: 0.42, spin: [3, 24, 2], out: 10, k: [[0, 0], [38, 30]] },                                          // assise en tailleur, elle lévite et tourne
+  fair: { clip: 'Jump_Idle', loop: true, arms: 'Melee_Unarmed_Attack_Punch_A', ka: [[0, 6], [6, 17], [8, 13], [10, 17], [12, 13], [14, 17], [16, 13], [18, 17], [21, 11], [23, 18], [30, 22], [44, 34]], out: 10, k: [[0, 4], [44, 20]] },   // rafale de paumes : quatre poussées, puis une grande
   bair: { clip: 'Melee_Unarmed_Attack_Kick', out: 8, yawk: [[0, 0], [6, 2.7], [13, 2.7], [26, 0], [34, 0]], k: [[0, 4], [7, 11], [10, 14], [34, 26]] },
-  uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 6], [5, 18], [24, 34], [38, 60]] },
-  dair: { clip: 'Melee_2H_Attack_Stab', legs: 1, ramp: 3, out: 12, pitch: -1.25, k: [[0, 3], [11, 13], [14, 16], [30, 24], [42, 40]] },
+  uair: { clip: 'Cheering', legs: 1, out: 10, k: [[0, 6], [5, 14], [24, 34], [38, 46]] },                                                 // les deux bras levés, elle agite les esprits
+  dair: { clip: 'Jump_Start', out: 10, k: [[0, 2], [8, 5], [11, 13], [14, 18], [42, 18]] },                                               // genoux repliés, puis elle tend les deux pieds
   sspecial: { clip: 'Ranged_Magic_Shoot', out: 8, k: [[0, 1], [12, 9], [16, 13], [30, 20], [50, 28]] },
   uspecial: { clip: 'Ranged_Magic_Raise', legs: 1, out: 8, k: [[0, 4], [12, 22], [40, 60]] },
   dspecial: { clip: 'Ranged_Magic_Shoot', out: 10, k: [[0, 1], [14, 9], [18, 12], [26, 13], [40, 18], [58, 28]] },

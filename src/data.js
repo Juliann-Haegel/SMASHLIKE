@@ -723,7 +723,8 @@ defChar('osgar', {
     hp(20, 24, thrust('wpn', 0, 30, 72, 17, { px: 6, py: 44 }), 8, 361, 40, 106, { g: 2 })], { air: true, landLag: 8, ac: [3, 32] }),
   fair: move('fair', 36, [hp(9, 13, arc('wpn', 100, -10, 68, 17, { px: 8, py: 46 }), 12.5, 42, 34, 100)], { air: true, landLag: 10, ac: [4, 30] }),
   bair: move('bair', 34, [hp(8, 12, thrust('wpn', 180, 20, 66, 17, { px: -4, py: 42 }), 13.5, 38, 32, 104, { dir: 'back' })], { air: true, landLag: 10, ac: [4, 30] }),
-  uair: move('uair', 32, [hp(6, 11, arc('wpn', 30, 120, 68, 16, { px: 4, py: 56 }), 10.5, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 26] }),
+  // Renversé en arrière, il plante la hache droit au-dessus de lui.
+  uair: move('uair', 32, [hp(6, 11, thrust('wpn', 84, 26, 74, 17, { px: 4, py: 54 }), 10.5, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 26] }),
   dair: move('dair', 48, [hp(13, 19, thrust('wpn', -70, 20, 66, 17, { px: 4, py: 36 }), 14, 275, 28, 84)], { air: true, landLag: 16, ac: [5, 40] }),
   // Hache lancée en cloche : une grande hache de jet, qui passe au-dessus des tirs tendus, retombe et éjecte fort.
   nspecial: move('nspecial', 46, [], { proj: { at: 16, x: 40, y: 70, vx: 8.6, vy: -8.2, grav: 0.44, r: 26, life: 80, dmg: 14, ang: 48, bkb: 60, kbg: 94, kind: 'axe', uniq: true, spin: 0.42 } }),
@@ -765,10 +766,11 @@ defChar('morvane', {
   dsmash: move('dsmash', 56, [
     hp(12, 16, zone(60, 18, 30, { magic: 1 }), 14, 32, 42, 96),
     hp(12, 16, zone(-60, 18, 30, { magic: 1 }), 14, 32, 42, 96, { dir: 'back' })], { charge: 7 }),
+  // Incantation tournante : une âme passe devant, une derrière, puis elles éclatent tout autour.
   nair: move('nair', 36, [
-    hp(5, 8, thrust('wpn', 0, 30, 72, 15, { px: 6, py: 44 }), 3, 70, 30, 15, { hl: 0.6 }),
-    hp(12, 15, thrust('wpn', 180, 30, 72, 15, { px: -6, py: 44 }), 3, 70, 30, 15, { hl: 0.6, dir: 'back', g: 1 }),
-    hp(20, 23, thrust('wpn', 0, 30, 72, 16, { px: 6, py: 44 }), 6, 361, 40, 96, { g: 2 })], { air: true, landLag: 8, ac: [3, 30] }),
+    hp(5, 8, zone(40, 46, 24, { magic: 1 }), 3, 70, 30, 15, { hl: 0.6 }),
+    hp(12, 15, zone(-40, 46, 24, { magic: 1 }), 3, 70, 30, 15, { hl: 0.6, dir: 'back', g: 1 }),
+    hp(20, 23, zone(0, 46, 44, { magic: 1 }), 6, 361, 40, 96, { g: 2, dir: 'away' })], { air: true, landLag: 8, ac: [3, 30] }),
   fair: move('fair', 36, [hp(9, 14, zone(82, 50, 26, { magic: 1 }), 12, 44, 38, 104), hp(9, 13, thrust('wpn', 0, 10, 60, 14, { px: 4, py: 46 }), 8, 44, 36, 80)], { air: true, landLag: 10, ac: [4, 32] }),
   bair: move('bair', 36, [hp(9, 12, thrust('wpn', 180, 30, 76, 15, { px: -8, py: 42 }), 12, 38, 34, 102, { dir: 'back' })], { air: true, landLag: 9, ac: [4, 30] }),
   uair: move('uair', 30, [hp(6, 12, zone(12, 120, 28, { magic: 1 }), 10, 82, 34, 96), hp(6, 11, thrust('wpn', 82, 14, 84, 14, { px: 8, py: 46 }), 7, 82, 30, 70)], { air: true, landLag: 8, ac: [3, 26] }),
