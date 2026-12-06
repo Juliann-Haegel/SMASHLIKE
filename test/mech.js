@@ -396,7 +396,7 @@ console.log('Refonte des kits');
   // Braise : rafale
   { const g = mk('braise', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -30; v.x = 30; run(g, 3, () => ({ special: 1 })); run(g, 60); ok('Braise : rafale, plusieurs touches puis éjection', v.pct > 14, v.pct.toFixed(1)); }
   // vitesses de course réduites
-  ok('course : personne au-dessus de 9,6', CHAR_IDS.every(id => CHARS[id].run <= 9.6), CHAR_IDS.map(id => CHARS[id].run.toFixed(1)).join(' '));
+  ok('course : personne au-dessus de 9,6, sauf Sylve (la plus rapide, 10 au plus)', CHAR_IDS.every(id => CHARS[id].run <= (id === 'sylve' ? 10 : 9.6)), CHAR_IDS.map(id => CHARS[id].run.toFixed(1)).join(' '));
   // variété des angles d'éjection par personnage
   for (const id of CHAR_IDS) { const set = new Set(); for (const k of ['ftilt', 'utilt', 'dtilt', 'fsmash', 'fair', 'bair', 'uair', 'dair']) set.add(CHARS[id].moves[k].parts[0].ang); ok(id + ' : au moins 6 angles différents sur 8 coups', set.size >= 6, [...set].join(' ')); }
   // coups latéraux et aériens bas tous différents
@@ -738,6 +738,28 @@ console.log('Sylve, Brom, Mirel');
   g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; a.x = -200; v.x = 60; a.facing = 1;
   for (let i = 0; i < 80; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); if (v.pct === 0) { v.x = 60; v.vx = 0; } }
   ok('mirel : le météore tombe du ciel devant elle et touche', v.pct > 8, v.pct.toFixed(1) + ' %');
+}
+{ // Aldric : affûtage, brise-garde, vrille, aplomb
+  const hit = (honed, mvn) => { const g = mk('aldric', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -40; v.x = 40; a.facing = 1; a.honed = honed; g.startMove(a, mvn || 'ftilt'); run(g, 40); return [v.pct, a.honed]; };
+  const [d0] = hit(0), [d1, h1] = hit(1);
+  ok('aldric : une lame affûtée frappe 40 % plus fort, une seule fois', Math.abs(d1 / d0 - 1.4) < 0.02 && !h1, `${d0.toFixed(1)} → ${d1.toFixed(1)}, affûtée ensuite : ${h1}`);
+  let g = mk('aldric', 'kael', 'socle'), [a, v] = g.fighters; v.x = 2000; a.x = 0;
+  for (let i = 0; i < 68; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0 }));
+  ok('aldric : l’affûtage prépare la lame', a.honed === 1 && a.state !== 'attack', 'affûtée ' + a.honed + ', état ' + a.state);
+  a.x = 0; a.y = 3000; a.grounded = false; a.plat = null; g.setState(a, 'air'); run(g, 200);
+  ok('aldric : le fil est perdu avec la vie', !a.honed, 'affûtée ' + a.honed);
+  g = mk('aldric', 'tonk', 'socle'); [a, v] = g.fighters; a.x = -60; v.x = 40; a.facing = 1; g.setState(v, 'shield'); v.shield = 50;
+  for (let i = 0; i < 50; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 }), () => ({ shield: 1 }));
+  ok('aldric : le brise-garde fait voler un bouclier plein', v.state === 'stun', 'état ' + v.state + ', bouclier ' + v.shield.toFixed(0));
+  g = mk('aldric', 'kael', 'socle'); [a, v] = g.fighters; v.x = 2000; air(a, 0, -200); const y0 = a.y; let top = a.y;
+  for (let i = 0; i < 60; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 })); top = Math.min(top, a.y); }
+  ok('aldric : la vrille monte, puis le laisse sans défense', y0 - top > 150 && y0 - top < 230 && a.state === 'helpless', 'monte de ' + (y0 - top).toFixed(0) + ', état ' + a.state);
+  g = mk('aldric', 'tonk', 'socle'); [a, v] = g.fighters; a.x = 0; a.facing = 1; a.honed = 1; air(v, 6, a.y - 100); g.startMove(a, 'uspecial'); let hits = 0, last = 0, lost = -1;
+  for (let i = 0; i < 75; i++) { run(g, 1); if (v.pct > last) { hits++; last = v.pct; } if (!a.honed && lost < 0) lost = hits; }
+  ok('aldric : les petites touches de la vrille gardent le fil, le dernier coup le dépense', hits >= 4 && lost === hits, hits + ' touches, fil dépensé à la touche ' + lost + ', ' + v.pct.toFixed(1) + ' %');
+  g = mk('aldric', 'kael', 'socle'); [a, v] = g.fighters; a.x = 0; v.x = 70; a.facing = 1; v.facing = -1; const x0 = a.x;
+  g.startMove(a, 'dspecial'); run(g, 6); g.startMove(v, 'ftilt'); run(g, 16);
+  ok('aldric : l’aplomb encaisse sans reculer et affûte la lame', a.honed === 1 && a.pct > 0 && Math.abs(a.x - x0) < 6 && a.state === 'attack', 'affûtée ' + a.honed + ', ' + a.pct.toFixed(1) + ' %, déplacé de ' + (a.x - x0).toFixed(0));
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

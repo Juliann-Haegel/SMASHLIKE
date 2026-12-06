@@ -207,6 +207,13 @@ function consumeEvents(g, snd) {
       case 'heal':
         for (let i = 0; i < 10; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-24, 24), y: e.y + rnd(-30, 30), vy: -1.2, life: rnd(14, 26), max: 26, col: '#86efac', size: rnd(6, 12) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#86efac', size: 50 }); snd && snd.play('tip'); break;
+      case 'hone':
+        for (let i = 0; i < 9; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-20, 20), y: e.y + rnd(-40, 30), vy: -0.8, life: rnd(12, 24), max: 24, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(6, 12) });
+        addPart({ kind: 'star', x: e.x, y: e.y - 10, life: 14, max: 14, col: '#ffffff', size: 70, rot: 0.3 }); snd && snd.play('tip'); break;
+      case 'honehit':
+        addPart({ kind: 'star', x: e.x, y: e.y, life: 16, max: 16, col: '#fde68a', size: 120, rot: 0.5 }); addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#ffffff', size: 70 });
+        for (let i = 0; i < 8; i++) { const a = rnd(0, TAU), sp = rnd(4, 10); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(10, 20), max: 20, col: '#fde68a', size: rnd(4, 8) }); }
+        View.shake = Math.max(View.shake, 7); break;
       case 'bury':
         for (let i = 0; i < 12; i++) { const a = -Math.PI * rnd(0.1, 0.9), sp = rnd(3, 9); addPart({ kind: 'spark', x: e.x + rnd(-14, 14), y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(14, 26), max: 26, col: i % 2 ? '#a8a29e' : '#57534e', size: rnd(4, 8) }); }
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#ffffff', size: 44 }); View.shake = Math.max(View.shake, 9); snd && snd.play('land'); break;

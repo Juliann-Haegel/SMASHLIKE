@@ -743,6 +743,7 @@ class Game {
       if (pr && m.proj.fan) for (const a of m.proj.fan) { const q = this.spawnProj(f, m.proj, 1); if (q) tiltProj(q, a); }   // volée : d'autres traits en éventail
       if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
     }
+    if (m.hone && t === m.hone) { f.honed = 1; this.ev('hone', f.x + f.facing * 20, f.y - ch.h * 0.6); }                 // affûtage : la lame est prête
     if (m.heal && t === m.heal.at) {                                                   // lampée : quelques gorgées par vie
       if ((f.sips || 0) < m.heal.max) { f.sips = (f.sips || 0) + 1; f.pct = Math.max(0, f.pct - m.heal.amt); this.ev('heal', f.x, f.y - ch.h * 0.6); }
       else this.ev('fizz', f.x + f.facing * 14, f.y - ch.h * 0.7);
@@ -1010,6 +1011,7 @@ class Game {
     const dirx = proj ? (proj.orbit ? sgn(v.x - a.x) || a.facing : sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
       : h.dir === 'back' ? -a.facing : h.dir === 'away' ? (sgn(v.x - a.x) || a.facing) : h.dir === 'in' ? (sgn(a.x - v.x) || -a.facing) : a.facing;
     if (v.state === 'held' && v.grabbedBy !== a) return;
+    if (a.honed && !proj && !h.grab && !h.nh && dmg > 0) { dmg *= a.ch.hone || 1.4; a.honed = 0; this.ev('honehit', hx, hy, 0, dirx); }   // lame affûtée : le coup d'épée suivant frappe plus fort, une fois
     if (proj && proj.wind) {               // bourrasque : pousse sans blesser
       const vs = v.state;
       if (vs === 'ledge' || vs === 'ledgeup' || vs === 'ledgeroll' || v.armor) return;
@@ -1033,7 +1035,7 @@ class Game {
     }
     // bouclier
     if (!h.grab && (v.state === 'shield' || v.state === 'shieldstun')) {
-      v.shield -= dmg * 1.19 + (h.sd && mv ? h.sd * a.charge / (mv.chargeMax || 60) : 0);
+      v.shield -= dmg * 1.19 + (h.sd && mv ? h.sd * a.charge / (mv.chargeMax || 60) : 0) + (h.sdf || 0);
       if (v.shield <= 0) { this.shieldBreak(v); return; }
       const shl = Math.max(3, Math.floor(hl * 0.67));
       v.stun = Math.floor(dmg * 0.8 + 3); this.setState(v, 'shieldstun');
@@ -1123,6 +1125,7 @@ class Game {
     if (v.crouch && !isThrow) kb *= 0.85;                    // accroupi : encaisse mieux
     const hl = isThrow ? 0 : Math.min(30, Math.floor((d.dmg * 0.65 + 6) * (d.hl || 1)));
     if (v.armor && !isThrow) {
+      if (v.state === 'attack' && v.move && v.move.brace && !v.honed) { v.honed = 1; this.ev('hone', v.x, v.y - v.ch.h * 0.6); }   // aplomb : le coup encaissé affûte la lame
       v.hitlag = Math.floor(hl / 2); if (!isProj) a.hitlag = hl;
       this.ev('hit', hx, hy, kb * 0.3, dirx);
       return;
@@ -1305,7 +1308,7 @@ class Game {
     if (f.lastHit !== null && this.frame - f.lastHitT < 600) { const kl = this.fighters[f.lastHit]; kl.kos++; kl.koT = this.frame; f.koBy = kl.id; }
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
-    f.pct = 0; f.sips = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
+    f.pct = 0; f.sips = 0; f.honed = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
     f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
   }
   finish(timeout) {

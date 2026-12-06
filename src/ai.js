@@ -82,6 +82,10 @@ class AI {
       if (f.pct > 45 && (f.sips || 0) < 3 && f.grounded && (adx > 330 || oOff) && rnd() < p * 0.2) return sp(0, 1, 30);                // lampée, quand il a le temps
       if (adx > 230 && adx < 330 && dy > -60 && dy < 30 && rnd() < p * 0.04) return sp(dir, 0, 60);                                   // chope en cloche
       if (adx < 120 && ady < 50 && (o.state === 'attack' || oOff) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 60);                   // cri de guerre
+    } else if (id === 'aldric') {
+      if (!f.honed && f.grounded && (adx > 300 || oOff) && rnd() < p * 0.25) return sp(dir * 0.3, 0, 30);                                     // affûtage, quand il a le temps
+      if (adx > 70 && adx < 170 && ady < 40 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.05)) return sp(dir, 0, 70);   // brise-garde, surtout sur un bouclier
+      if (adx < 120 && ady < 50 && f.grounded && o.state === 'attack' && rnd() < p * 0.14) return sp(dir * 0.3, 1, 50);               // aplomb : encaisse, repousse, affûte
     } else if (id === 'mirel') {
       const rune = own('rune'), off = f.x < g.main.x1 || f.x > g.main.x2;
       if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
