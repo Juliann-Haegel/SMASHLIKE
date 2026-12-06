@@ -140,7 +140,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v48' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v49' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -211,7 +211,11 @@ function touchRaw() {
   }
   return r;
 }
-function pointerPos(t) { const b = canvas.getBoundingClientRect(); return { x: t.clientX - b.left, y: t.clientY - b.top }; }
+function pointerPos(t) {
+  const V = View;
+  if (V.rot) return V.rot > 0 ? { x: t.clientY, y: V.ww - t.clientX } : { x: V.wh - t.clientY, y: t.clientX };      // écran tourné d'un quart de tour
+  const b = canvas.getBoundingClientRect(); return { x: t.clientX - b.left, y: t.clientY - b.top };
+}
 // Sur iPhone, la page ne reçoit la manette qu'une fois que l'écran a reçu un vrai « tap » du système (la vue web prend alors la main).
 // On ne bloque donc le geste natif que pour les commandes tactiles du combat ; ailleurs le tap passe, et le clic de synthèse qui le suit est ignoré.
 canvas.addEventListener('touchstart', e => {
@@ -725,12 +729,30 @@ function render() {
 }
 
 // ------------------------------------------------ boucle et dimensionnement
+// Le jeu reste en paysage : si le téléphone passe en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour pour ne pas bouger.
+// Le sens est celui du dernier paysage connu (haut du téléphone à gauche par défaut).
+const Side = { v: 1 };
+try { if (localStorage.getItem('eclats-cote') === '-1') Side.v = -1; } catch (e) { /* stockage indisponible */ }
 function resize() {
-  const V = View, w = window.innerWidth, h = window.innerHeight;
+  const V = View, ww = window.innerWidth, wh = window.innerHeight;
+  let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { /* inconnu */ }
+  const rot = wh > ww && (coarse || !!window.__rotTest);
+  if (!rot && coarse) {
+    let a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0);
+    if (a === 270) a = -90;
+    if (a === 90 || a === -90) { const v = a === 90 ? 1 : -1; if (v !== Side.v) { Side.v = v; try { localStorage.setItem('eclats-cote', String(v)); } catch (e) { /* stockage indisponible */ } } }
+  }
+  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style;
+  V.rot = rot ? Side.v : 0; V.ww = ww; V.wh = wh;
   V.dpr = Math.min(2, window.devicePixelRatio || 1); V.W = w; V.H = h;
   canvas.width = Math.round(w * V.dpr); canvas.height = Math.round(h * V.dpr);
+  if (rot) {
+    st.inset = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
+    st.transform = Side.v > 0 ? `translate(${ww}px, 0) rotate(90deg)` : `translate(0, ${wh}px) rotate(-90deg)`;
+  } else { st.inset = ''; st.left = ''; st.top = ''; st.width = ''; st.height = ''; st.transformOrigin = ''; st.transform = ''; }
   const cs = getComputedStyle(document.getElementById('safe'));
-  V.inset = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  const i = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  V.inset = !rot ? i : Side.v > 0 ? { l: i.t, r: i.b, t: i.r, b: i.l } : { l: i.b, r: i.t, t: i.l, b: i.r };
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));

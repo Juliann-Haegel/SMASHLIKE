@@ -77,6 +77,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/kits42.js <dossier> <bord\|remontee> [perso]` | mêmes captures image par image pour le bord du terrain (équilibre, chute, accroche) et la remontée du rebord en attaque |
 | `test/plein.js [dossier]` | plein écran : demandé au premier appui, bouton de l'écran titre, touche F |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
+| `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
 | `test/iaduel.js <ancienne ai.js> [tours] [niveau]` | nouvelle IA contre une ancienne version, mêmes personnages des deux côtés |
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
