@@ -203,8 +203,10 @@ function touchRaw() {
   return r;
 }
 function pointerPos(t) { const b = canvas.getBoundingClientRect(); return { x: t.clientX - b.left, y: t.clientY - b.top }; }
+// Sur iPhone, la page ne reçoit la manette qu'une fois que l'écran a reçu un vrai « tap » du système (la vue web prend alors la main).
+// On ne bloque donc le geste natif que pour les commandes tactiles du combat ; ailleurs le tap passe, et le clic de synthèse qui le suit est ignoré.
 canvas.addEventListener('touchstart', e => {
-  e.preventDefault(); Snd.unlock(); App.touchMode = true; requestWake();
+  Snd.unlock(); App.touchMode = true; requestWake(); Touch.at = performance.now(); let held = false;
   for (const t of e.changedTouches) {
     const p = pointerPos(t); let role = null;
     if (App.screen === 'fight' && !App.paused) {
@@ -215,17 +217,24 @@ canvas.addEventListener('touchstart', e => {
     if (Full.hit(p)) role = 'full';
     Touch.map.set(t.identifier, { x: p.x, y: p.y, sx: p.x, sy: p.y, role });
     if (!role) App.taps.push(p);
+    if (role && role !== 'full') held = true;
   }
+  if (held) e.preventDefault();
 }, { passive: false });
 canvas.addEventListener('touchmove', e => {
   e.preventDefault();
   for (const t of e.changedTouches) { const q = Touch.map.get(t.identifier); if (q) { const p = pointerPos(t); q.x = p.x; q.y = p.y; } }
 }, { passive: false });
-const touchEnd = e => { e.preventDefault(); for (const t of e.changedTouches) { if (e.type === 'touchend') Full.gesture(pointerPos(t)); Touch.map.delete(t.identifier); } };
+const touchEnd = e => {
+  let held = false; Touch.at = performance.now();
+  for (const t of e.changedTouches) { const q = Touch.map.get(t.identifier); if (!q || (q.role && q.role !== 'full')) held = true; if (e.type === 'touchend') Full.gesture(pointerPos(t)); Touch.map.delete(t.identifier); }
+  if (held) e.preventDefault();
+};
 canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
-canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); const p = pointerPos(e); if (!Full.hit(p)) App.taps.push(p); });
-canvas.addEventListener('click', e => Full.gesture(pointerPos(e)));
+const afterTouch = () => performance.now() - (Touch.at || -1e9) < 900;        // souris de synthèse qui suit un toucher : déjà traité
+canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); if (afterTouch()) return; const p = pointerPos(e); if (!Full.hit(p)) App.taps.push(p); });
+canvas.addEventListener('click', e => { if (!afterTouch()) Full.gesture(pointerPos(e)); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 let wakeLock = null;
@@ -487,7 +496,7 @@ function padStatus() {
     const id = String(ps[0].id || '').replace(/\s*\(.*$/, '').slice(0, 26);
     return { ok: true, txt: 'Manette détectée' + (ps.length > 1 ? ' ×' + ps.length : '') + (id ? ' : ' + id : '') + (ps[0].mapping && ps[0].mapping !== 'standard' ? ' (disposition non standard)' : '') };
   }
-  return { ok: false, txt: 'Aucune manette détectée — appuie sur un bouton de la manette' };
+  return { ok: false, txt: 'ontouchstart' in window ? 'Aucune manette détectée — touche l’écran une fois, puis appuie sur un bouton de la manette' : 'Aucune manette détectée — appuie sur un bouton de la manette' };
 }
 
 function drawTitle() {
