@@ -791,40 +791,40 @@ defChar('zig', {
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
-  h: 92, w: 38, range: 64,
+  h: 100, w: 40, range: 64,
   sk: { hip: [0, 40], sh: [2, 66], headR: 13, headD: 13, armU: 15, armL: 15, legU: 20, legL: 20, th: 9, blade: 40 },
   look: { kind: 'imp', pose: 'blade', main: '#c2412d', dark: '#4a1d1d', accent: '#fbbf24', skin: '#c2412d', hair: '#e7e5e4',
     alt: { main: '#5b8fc0', dark: '#1e3a5f', accent: '#f472b6', skin: '#5b8fc0', hair: '#e7e5e4' } },
-}, Object.assign(common('wpn', 'wpn', 64, 14, 6, 8, { py: 44 }), {
+}, Object.assign(common('wpn', 'wpn', 69, 14, 6, 8, { py: 48 }), {
   // Trois coups de massue : de bas en haut, en biais, puis d'estoc.
-  jab: move('jab', 16, [hp(3, 5, arc('wpn', -15, 40, 60, 13, { px: 2, py: 40 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
-  jab2: move('jab2', 18, [hp(4, 6, thrust('wpn', 0, 26, 56, 14, { px: 0, py: 38 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 8 }),
-  jab3: move('jab3', 30, [hp(6, 9, thrust('wpn', 4, 30, 76, 14, { px: 0, py: 44 }), 5.5, 361, 50, 84)]),
-  ftilt: move('ftilt', 28, [hp(7, 10, thrust('wpn', 0, 26, 66, 14, { px: 10, py: 42 }), 9, 361, 40, 92)]),
-  utilt: move('utilt', 26, [hp(5, 9, arc('wpn', -10, 85, 64, 14, { px: 0, py: 48 }), 7.5, 92, 44, 84)]),
+  jab: move('jab', 16, [hp(3, 5, arc('wpn', -15, 40, 65, 13, { px: 2, py: 43 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
+  jab2: move('jab2', 18, [hp(4, 6, thrust('wpn', 0, 26, 60, 14, { px: 0, py: 41 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 8 }),
+  jab3: move('jab3', 30, [hp(6, 9, thrust('wpn', 4, 30, 82, 14, { px: 0, py: 48 }), 5.5, 361, 50, 84)]),
+  ftilt: move('ftilt', 28, [hp(7, 10, thrust('wpn', 0, 26, 71, 14, { px: 10, py: 45 }), 9, 361, 40, 92)]),
+  utilt: move('utilt', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 7.5, 92, 44, 84)]),
   // Petit tacle glissé.
   dtilt: move('dtilt', 24, [hp(5, 8, thrust('foot', 0, 14, 50, 13, { px: 0, py: 12 }), 6.5, 72, 40, 56)], { vel: { s: 3, e: 8, vx: 4 } }),
-  dash: move('dash', 36, [hp(7, 13, thrust('wpn', 0, 26, 60, 15, { px: 4, py: 46 }), 9.5, 55, 60, 58)], { vel: { s: 1, e: 13, vx: 9.6 } }),
-  fsmash: move('fsmash', 46, [hp(13, 16, thrust('wpn', 0, 26, 70, 17, { px: 12, py: 42 }), 16, 361, 38, 100)], { charge: 8 }),
-  usmash: move('usmash', 44, [hp(10, 15, arc('wpn', 150, 50, 66, 17, { px: 0, py: 46 }), 14, 88, 40, 104)], { charge: 6 }),
-  dsmash: move('dsmash', 48, [hp(10, 14, arc('wpn', 70, -35, 62, 17, { px: 6, py: 38 }), 13, 28, 44, 88)], { charge: 6 }),
+  dash: move('dash', 36, [hp(7, 13, thrust('wpn', 0, 26, 65, 15, { px: 4, py: 50 }), 9.5, 55, 60, 58)], { vel: { s: 1, e: 13, vx: 9.6 } }),
+  fsmash: move('fsmash', 46, [hp(13, 16, thrust('wpn', 0, 26, 76, 17, { px: 12, py: 45 }), 16, 361, 38, 100)], { charge: 8 }),
+  usmash: move('usmash', 44, [hp(10, 15, arc('wpn', 150, 50, 71, 17, { px: 0, py: 50 }), 14, 88, 40, 104)], { charge: 6 }),
+  dsmash: move('dsmash', 48, [hp(10, 14, arc('wpn', 70, -35, 67, 17, { px: 6, py: 41 }), 13, 28, 44, 88)], { charge: 6 }),
   // Roulade : tout le corps frappe.
-  nair: move('nair', 30, [hp(4, 9, zone(0, 42, 36), 7, 361, 36, 80), hp(10, 20, zone(0, 42, 32), 5, 361, 28, 60)], { air: true, landLag: 7, ac: [3, 24] }),
-  fair: move('fair', 28, [hp(6, 9, arc('wpn', 30, -20, 58, 14, { px: 0, py: 40 }), 9, 44, 34, 98)], { air: true, landLag: 8, ac: [3, 22] }),
-  bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 76, 15, { px: -4, py: 32 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
-  uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 64, 14, { px: 0, py: 48 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
-  dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 62, 15, { px: 6, py: 38 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
+  nair: move('nair', 30, [hp(4, 9, zone(0, 46, 36), 7, 361, 36, 80), hp(10, 20, zone(0, 46, 32), 5, 361, 28, 60)], { air: true, landLag: 7, ac: [3, 24] }),
+  fair: move('fair', 28, [hp(6, 9, arc('wpn', 30, -20, 63, 14, { px: 0, py: 43 }), 9, 44, 34, 98)], { air: true, landLag: 8, ac: [3, 22] }),
+  bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 82, 15, { px: -4, py: 35 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
+  uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
+  dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 67, 15, { px: 6, py: 41 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
   // Crachat de braise, en cloche.
-  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 34, y: 72, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
+  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 37, y: 78, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
   // Glissade : au ras du sol, sous les tirs, et elle soulève ce qu'elle touche.
-  sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30] }),
+  sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30], lowK: 0.27 }),   // plus grand qu'avant, mais aussi ras du sol en glissant
   // Bond du diable : il jaillit, puis frappe vers le haut.
   uspecial: move('uspecial', 52, [
-    hp(6, 10, zone(0, 46, 36), 4, 86, 70, 20, { dir: 'away' }),
-    hp(16, 22, arc('wpn', -10, 85, 64, 16, { px: 0, py: 48 }), 7, 78, 56, 88, { g: 1 })],
+    hp(6, 10, zone(0, 50, 36), 4, 86, 70, 20, { dir: 'away' }),
+    hp(16, 22, arc('wpn', -10, 85, 69, 16, { px: 0, py: 52 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
   // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
-  dspecial: move('dspecial', 52, [hp(13, 17, zone(42, 58, 24), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
+  dspecial: move('dspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------

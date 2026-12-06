@@ -791,6 +791,7 @@ function drawWorld(ctx, g, opts) {
   }
   for (const f of g.fighters) if (f.state === 'held') drawFighter(ctx, f, g, opts);
   for (const f of g.fighters) if (f.state !== 'held') drawFighter(ctx, f, g, opts);
+  for (const f of g.fighters) drawLedgeSlash(ctx, f);
   for (const p of g.projs) drawProj(ctx, p, g);
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
@@ -835,6 +836,20 @@ function trapJaws(ctx, open, col, glow) {
 }
 
 // Ombre portée sur la surface située sous chaque combattant : elle rétrécit avec la hauteur.
+// Remontée en attaque : un grand croissant lumineux accompagne le coup porté à la retombée du salto.
+function drawLedgeSlash(ctx, f) {
+  const m = f.move; if (f.state !== 'attack' || !m || m.name !== 'ledgeAtk' || f.hidden) return;
+  const k = (f.mt - m.parts[0].s + 3) / 11; if (k < 0 || k > 1) return;
+  const L = colorsOf(f), ch = f.ch, R = Math.min(ch.range * 0.7 + 22, 92), a0 = -1.7, a1 = lerp(a0, 0.8, easeOut(Math.min(1, k * 2.4))), N = 14;
+  ctx.save(); ctx.translate(f.x + f.facing * ch.w * 0.1, f.y - ch.h * 0.48); ctx.scale(f.facing, 1); ctx.lineCap = 'round';
+  for (const [col, wd, al] of [[L.accent, 20, 0.5], ['#ffffff', 9, 0.95]]) {
+    ctx.strokeStyle = col;
+    for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, th = Math.sin(((u0 + u1) / 2) * Math.PI);
+      ctx.globalAlpha = al * (1 - k) * (0.35 + 0.65 * u1); ctx.lineWidth = Math.max(1, wd * th * (1 - k * 0.5));
+      ctx.beginPath(); ctx.arc(0, 0, R * (1 + 0.05 * th), lerp(a0, a1, u0), lerp(a0, a1, u1) + 0.02); ctx.stroke(); }
+  }
+  ctx.restore();
+}
 function drawShadows(ctx, g) {
   for (const f of g.fighters) {
     if (f.state === 'dead' || f.hidden) continue;

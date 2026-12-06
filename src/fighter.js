@@ -1120,6 +1120,13 @@ function drawFighter(ctx, f, g, opts) {
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
+  if (S === 'attack' && f.move && f.move.name === 'ledgeAtk' && f.mt < 17) {           // remontée en attaque : il se hisse d'un salto par-dessus le rebord et retombe sur le terrain
+    const k = f.mt / 17;
+    P.ox = -(38 + w * 0.3) * (1 - easeOut(k)); P.oy = h * 0.72 * Math.pow(1 - Math.min(1, k * 1.6), 2) - Math.sin(k * Math.PI) * h * 0.5;
+    P.rot = easeIO(clamp((f.mt - 1.5) / 15, 0, 1)) * TAU;
+  } else if (S === 'ground' && f.gm === 'stand' && !f.crouch && f.grounded && f.plat && (f.facing > 0 ? f.plat.x2 - f.x : f.x - f.plat.x1) < 5) {
+    P.rot = (P.rot || 0) + 0.09 + Math.sin(fr * 0.33) * 0.07;                           // en équilibre au bord : il vacille
+  }
   ctx.save(); ctx.translate(f.x, f.y);
   if (f.eat) { ctx.translate(0, -h * 0.4); ctx.scale(1 - f.eat, 1 - f.eat); ctx.translate(0, h * 0.4); }   // happé : il rapetisse en entrant dans la gueule
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }

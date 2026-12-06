@@ -819,40 +819,40 @@ defChar('zig', {
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
-  h: 92, w: 38, range: 64,
+  h: 100, w: 40, range: 64,
   sk: { hip: [0, 40], sh: [2, 66], headR: 13, headD: 13, armU: 15, armL: 15, legU: 20, legL: 20, th: 9, blade: 40 },
   look: { kind: 'imp', pose: 'blade', main: '#c2412d', dark: '#4a1d1d', accent: '#fbbf24', skin: '#c2412d', hair: '#e7e5e4',
     alt: { main: '#5b8fc0', dark: '#1e3a5f', accent: '#f472b6', skin: '#5b8fc0', hair: '#e7e5e4' } },
-}, Object.assign(common('wpn', 'wpn', 64, 14, 6, 8, { py: 44 }), {
+}, Object.assign(common('wpn', 'wpn', 69, 14, 6, 8, { py: 48 }), {
   // Trois coups de massue : de bas en haut, en biais, puis d'estoc.
-  jab: move('jab', 16, [hp(3, 5, arc('wpn', -15, 40, 60, 13, { px: 2, py: 40 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
-  jab2: move('jab2', 18, [hp(4, 6, thrust('wpn', 0, 26, 56, 14, { px: 0, py: 38 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 8 }),
-  jab3: move('jab3', 30, [hp(6, 9, thrust('wpn', 4, 30, 76, 14, { px: 0, py: 44 }), 5.5, 361, 50, 84)]),
-  ftilt: move('ftilt', 28, [hp(7, 10, thrust('wpn', 0, 26, 66, 14, { px: 10, py: 42 }), 9, 361, 40, 92)]),
-  utilt: move('utilt', 26, [hp(5, 9, arc('wpn', -10, 85, 64, 14, { px: 0, py: 48 }), 7.5, 92, 44, 84)]),
+  jab: move('jab', 16, [hp(3, 5, arc('wpn', -15, 40, 65, 13, { px: 2, py: 43 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
+  jab2: move('jab2', 18, [hp(4, 6, thrust('wpn', 0, 26, 60, 14, { px: 0, py: 41 }), 3, 361, 26, 15, { hl: 0.7 })], { next: 'jab3', nextFrom: 8 }),
+  jab3: move('jab3', 30, [hp(6, 9, thrust('wpn', 4, 30, 82, 14, { px: 0, py: 48 }), 5.5, 361, 50, 84)]),
+  ftilt: move('ftilt', 28, [hp(7, 10, thrust('wpn', 0, 26, 71, 14, { px: 10, py: 45 }), 9, 361, 40, 92)]),
+  utilt: move('utilt', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 7.5, 92, 44, 84)]),
   // Petit tacle glissé.
   dtilt: move('dtilt', 24, [hp(5, 8, thrust('foot', 0, 14, 50, 13, { px: 0, py: 12 }), 6.5, 72, 40, 56)], { vel: { s: 3, e: 8, vx: 4 } }),
-  dash: move('dash', 36, [hp(7, 13, thrust('wpn', 0, 26, 60, 15, { px: 4, py: 46 }), 9.5, 55, 60, 58)], { vel: { s: 1, e: 13, vx: 9.6 } }),
-  fsmash: move('fsmash', 46, [hp(13, 16, thrust('wpn', 0, 26, 70, 17, { px: 12, py: 42 }), 16, 361, 38, 100)], { charge: 8 }),
-  usmash: move('usmash', 44, [hp(10, 15, arc('wpn', 150, 50, 66, 17, { px: 0, py: 46 }), 14, 88, 40, 104)], { charge: 6 }),
-  dsmash: move('dsmash', 48, [hp(10, 14, arc('wpn', 70, -35, 62, 17, { px: 6, py: 38 }), 13, 28, 44, 88)], { charge: 6 }),
+  dash: move('dash', 36, [hp(7, 13, thrust('wpn', 0, 26, 65, 15, { px: 4, py: 50 }), 9.5, 55, 60, 58)], { vel: { s: 1, e: 13, vx: 9.6 } }),
+  fsmash: move('fsmash', 46, [hp(13, 16, thrust('wpn', 0, 26, 76, 17, { px: 12, py: 45 }), 16, 361, 38, 100)], { charge: 8 }),
+  usmash: move('usmash', 44, [hp(10, 15, arc('wpn', 150, 50, 71, 17, { px: 0, py: 50 }), 14, 88, 40, 104)], { charge: 6 }),
+  dsmash: move('dsmash', 48, [hp(10, 14, arc('wpn', 70, -35, 67, 17, { px: 6, py: 41 }), 13, 28, 44, 88)], { charge: 6 }),
   // Roulade : tout le corps frappe.
-  nair: move('nair', 30, [hp(4, 9, zone(0, 42, 36), 7, 361, 36, 80), hp(10, 20, zone(0, 42, 32), 5, 361, 28, 60)], { air: true, landLag: 7, ac: [3, 24] }),
-  fair: move('fair', 28, [hp(6, 9, arc('wpn', 30, -20, 58, 14, { px: 0, py: 40 }), 9, 44, 34, 98)], { air: true, landLag: 8, ac: [3, 22] }),
-  bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 76, 15, { px: -4, py: 32 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
-  uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 64, 14, { px: 0, py: 48 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
-  dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 62, 15, { px: 6, py: 38 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
+  nair: move('nair', 30, [hp(4, 9, zone(0, 46, 36), 7, 361, 36, 80), hp(10, 20, zone(0, 46, 32), 5, 361, 28, 60)], { air: true, landLag: 7, ac: [3, 24] }),
+  fair: move('fair', 28, [hp(6, 9, arc('wpn', 30, -20, 63, 14, { px: 0, py: 43 }), 9, 44, 34, 98)], { air: true, landLag: 8, ac: [3, 22] }),
+  bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 82, 15, { px: -4, py: 35 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
+  uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
+  dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 67, 15, { px: 6, py: 41 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
   // Crachat de braise, en cloche.
-  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 34, y: 72, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
+  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 37, y: 78, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
   // Glissade : au ras du sol, sous les tirs, et elle soulève ce qu'elle touche.
-  sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30] }),
+  sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30], lowK: 0.27 }),   // plus grand qu'avant, mais aussi ras du sol en glissant
   // Bond du diable : il jaillit, puis frappe vers le haut.
   uspecial: move('uspecial', 52, [
-    hp(6, 10, zone(0, 46, 36), 4, 86, 70, 20, { dir: 'away' }),
-    hp(16, 22, arc('wpn', -10, 85, 64, 16, { px: 0, py: 48 }), 7, 78, 56, 88, { g: 1 })],
+    hp(6, 10, zone(0, 50, 36), 4, 86, 70, 20, { dir: 'away' }),
+    hp(16, 22, arc('wpn', -10, 85, 69, 16, { px: 0, py: 52 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
   // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
-  dspecial: move('dspecial', 52, [hp(13, 17, zone(42, 58, 24), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
+  dspecial: move('dspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
@@ -991,7 +991,7 @@ const STAGE_IDS = [];
 // ============================================================
 //  ÉCLATS — moteur de simulation (60 images/s, sans dépendance au DOM)
 // ============================================================
-const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
+const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
 // Usure : chaque coup déjà placé parmi les 9 derniers perd de sa force ; un coup « frais » gagne 5 %.
 const STALE = [0.09, 0.0855, 0.0764, 0.0679, 0.0595, 0.0504, 0.0426, 0.0335, 0.025];
 const BTN = ['attack', 'special', 'jump', 'shield', 'grab', 'taunt'];
@@ -1068,7 +1068,7 @@ class Fighter {
     this.jumps = ch.airJumps; this.ff = false; this.hitlag = 0; this.frozen = false; this.stun = 0; this.lag = 0;
     this.sh = false; this.bufAir = null; this.shortHopped = false; this.tumble = false; this.lying = false;
     this.shield = K.SHIELD_MAX; this.invuln = 0; this.intang = false; this.hidden = false; this.armor = false; this.crouch = false;
-    this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeNeutral = false;
+    this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeGrabs = 0; this.offT = 0; this.ledgeNeutral = false;
     this.dropT = 0; this.used = {}; this.airdodged = false; this.adDir = false;
     this.grabbed = null; this.grabbedBy = null; this.holdMax = 0; this.pummelCd = 0; this.throwDir = 'f';
     this.rollDir = 1; this.rollFwd = true; this.aimX = 0; this.aimY = -1; this.counterDmg = 0;
@@ -1145,7 +1145,7 @@ class Game {
     if (s !== 'attack') f.move = null;
     f.lying = s === 'down' || s === 'downbound';
     if (s === 'ground') {
-      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false;
+      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false; f.ledgeGrabs = 0;
       f.gm = 'stand'; f.gmT = 0; f.tumble = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     }
   }
@@ -1238,6 +1238,7 @@ class Game {
     f.t++;
     if (f.invuln > 0) f.invuln--;
     if (f.ledgeCd > 0) f.ledgeCd--;
+    if (f.offT > 0) f.offT--;
     if (f.dropT > 0) f.dropT--;
     if (f.wallT > 0) f.wallT--;
     if (f.footCd > 0) f.footCd--;
@@ -1701,7 +1702,8 @@ class Game {
     if (m.fxAt) for (const q of m.fxAt) if (t === q[0]) this.ev(q[1], f.x, f.y - ch.h * 0.5, f.facing);
     if (m.intang && t >= m.intang[0] && t <= m.intang[1]) f.intang = true;
     if (m.hidden && t >= m.hidden[0] && t <= m.hidden[1]) f.hidden = true;
-    if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = true;                // glissade : passe sous les coups hauts
+    if (m.name === 'ledgeAtk' && t === 17) this.ev('land', f.x, f.y);        // fin du salto par-dessus le rebord
+    if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = m.lowK || 0.3;                // glissade : passe sous les coups hauts
     if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
     if (m.proj && t === m.proj.at) {
@@ -1749,9 +1751,13 @@ class Game {
       const p = f.plat;
       nx += p.vx; ny = p.y; f.vy = 0; f.lvy = 0;
       if (nx < p.x1 || nx > p.x2) {
-        if (s === 'ground' || s === 'hitstun' || (s === 'holding' && f.carry)) {
+        // Comme dans Smash : en marchant doucement, en freinant ou en se retournant, on s'arrête au bord (en équilibre) ;
+        // on ne quitte le sol qu'en courant, ou en marchant le stick poussé à fond vers le vide.
+        const out = nx < p.x1 ? -1 : 1, go = s === 'ground' && (f.gm === 'dash' || f.gm === 'run' || (f.gm === 'walk' && f.ctl.lx * out > K.EDGE_GO));
+        const far = nx < p.x1 - 80 || nx > p.x2 + 80;                // posé bien au-delà du bord (plateforme disparue, déplacement forcé) : il tombe
+        if (go || far || s === 'hitstun' || (s === 'holding' && f.carry)) {
           this.unground(f);
-          if (s === 'ground') { this.setState(f, 'air'); f.jumps = f.ch.airJumps; }
+          if (s === 'ground') { this.setState(f, 'air'); f.jumps = f.ch.airJumps; f.ledgeCd = Math.max(f.ledgeCd, 8); f.offT = 8; f.vx = clamp(f.vx, -f.ch.air * 1.1, f.ch.air * 1.1); }   // un pas dans le vide : pas d'accroche immédiate ; l'élan de course retombe à la vitesse aérienne, pour pouvoir revenir au rebord
         } else { nx = clamp(nx, p.x1, p.x2); f.vx = 0; f.lvx = 0; }
       }
       f.x = nx; f.y = ny;
@@ -1760,7 +1766,7 @@ class Game {
     let landed = null;
     if (ny - py >= 0) {
       for (const sf of this.surfaces) {
-        const mg = sf.soft ? 0 : 8;
+        const mg = sf.soft || f.offT > 0 ? 0 : 8;                 // il vient de quitter le bord en marchant : le terrain ne le rattrape pas
         if (py <= sf.y + 0.01 && ny >= sf.y && nx >= sf.x1 - mg && nx <= sf.x2 + mg) {
           if (sf.soft && !(sf.fresh > 0 && sf.owner === f.id) && (f.dropT > 0 || (f.ctl.ly > 0.65 && s !== 'hitstun'))) continue;
           if (!landed || sf.y < landed.y) landed = sf;
@@ -1800,7 +1806,7 @@ class Game {
   onLand(f, surf) {
     const lvy0 = f.lvy, lsp = Math.hypot(f.lvx, f.lvy), s = f.state, tumble = f.tumble, hard = f.ff;
     f.grounded = true; f.plat = surf; f.y = surf.y; f.vy = 0; f.lvy = 0; f.ff = false;
-    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
+    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.ledgeGrabs = 0; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     this.ev('land', f.x, f.y);
     if (s === 'hitstun' || (s === 'air' && tumble)) {
       f.tumble = false;
@@ -1836,11 +1842,14 @@ class Game {
     const s = f.state, special = s === 'attack' && f.move && f.move.ledgeFrom && f.mt >= f.move.ledgeFrom;
     if (!(s === 'air' || s === 'helpless' || special)) return;
     if (f.vy + f.lvy < 0 && !special && f.y < 12) return;       // en montant, on agrippe dès que la tête arrive au rebord
-    if (f.ctl.ly > 0.65) return;
+    if (f.ctl.ly > 0.5) return;                                  // stick vers le bas : on ne s'accroche pas
+    if (f.ledgeGrabs >= K.LEDGE_MAX) return;                     // six accroches de suite sans toucher le sol ni être frappé, pas une de plus
     const m = this.main;
     for (const side of [-1, 1]) {
       const ex = side < 0 ? m.x1 : m.x2, d = (f.x - ex) * side;
-      if (d < -10 || d > 54 || f.y < -6 || f.y > f.ch.h + 30) continue;
+      if (s === 'air' && !f.glide && f.ctl.lx * side > 0.3) continue;       // stick poussé vers le vide : on s'éloigne, on ne s'accroche pas
+      const back = s === 'air' && f.facing === side && f.ctl.lx * side > -0.3;   // dos au rebord, sans ramener le stick vers lui : portée réduite de 40 %
+      if (d < (back ? -6 : -10) || d > (back ? 32 : 54) || f.y < -6 || f.y > f.ch.h + 30) continue;
       if (this.fighters.some(o => o !== f && (o.state === 'ledgeup' || o.state === 'ledgeroll') && o.ledgeSide === side)) continue;
       for (const o of this.fighters) {            // rebord déjà occupé : l'occupant est délogé
         if (o === f || o.state !== 'ledge' || o.ledgeSide !== side) continue;
@@ -1850,6 +1859,7 @@ class Game {
       f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
       f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
       if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, K.LEDGE_INV); f.ledgeUsed = true; }
+      f.ledgeGrabs++;
       f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
       this.ev('ledge', ex, 0);
       return;
@@ -1884,7 +1894,7 @@ class Game {
     return !(s === 'dead' || s === 'respawn' || v.intang || v.invuln > 0);
   }
   overlap(hx, hy, r, v) {
-    let hw = v.ch.w / 2, h = v.low ? v.ch.h * 0.3 : v.crouch ? v.ch.h * 0.65 : v.ch.h;
+    let hw = v.ch.w / 2, h = v.low ? v.ch.h * v.low : v.crouch ? v.ch.h * 0.65 : v.ch.h;
     if (v.lying) { hw = v.ch.h * 0.45; h = v.ch.h * 0.32; }
     const cx = clamp(hx, v.x - hw, v.x + hw), cy = clamp(hy, v.y - h, v.y);
     return (hx - cx) * (hx - cx) + (hy - cy) * (hy - cy) <= r * r;
@@ -2095,7 +2105,7 @@ class Game {
     if (v.state === 'ledge' || v.state === 'ledgeup' || v.state === 'ledgeroll') v.ledgeCd = 30;
     v.lvx = lx * sp; v.lvy = ly * sp; v.vx = 0; v.vy = 0;
     v.stun = Math.max(5, Math.floor(k * K.HITSTUN));
-    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0;
+    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0; v.ledgeGrabs = 0;
     this.setState(v, 'hitstun');
     v.tumble = k >= K.TUMBLE;
     if (v.grounded) {
@@ -3490,6 +3500,7 @@ function drawWorld(ctx, g, opts) {
   }
   for (const f of g.fighters) if (f.state === 'held') drawFighter(ctx, f, g, opts);
   for (const f of g.fighters) if (f.state !== 'held') drawFighter(ctx, f, g, opts);
+  for (const f of g.fighters) drawLedgeSlash(ctx, f);
   for (const p of g.projs) drawProj(ctx, p, g);
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
@@ -3534,6 +3545,20 @@ function trapJaws(ctx, open, col, glow) {
 }
 
 // Ombre portée sur la surface située sous chaque combattant : elle rétrécit avec la hauteur.
+// Remontée en attaque : un grand croissant lumineux accompagne le coup porté à la retombée du salto.
+function drawLedgeSlash(ctx, f) {
+  const m = f.move; if (f.state !== 'attack' || !m || m.name !== 'ledgeAtk' || f.hidden) return;
+  const k = (f.mt - m.parts[0].s + 3) / 11; if (k < 0 || k > 1) return;
+  const L = colorsOf(f), ch = f.ch, R = Math.min(ch.range * 0.7 + 22, 92), a0 = -1.7, a1 = lerp(a0, 0.8, easeOut(Math.min(1, k * 2.4))), N = 14;
+  ctx.save(); ctx.translate(f.x + f.facing * ch.w * 0.1, f.y - ch.h * 0.48); ctx.scale(f.facing, 1); ctx.lineCap = 'round';
+  for (const [col, wd, al] of [[L.accent, 20, 0.5], ['#ffffff', 9, 0.95]]) {
+    ctx.strokeStyle = col;
+    for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, th = Math.sin(((u0 + u1) / 2) * Math.PI);
+      ctx.globalAlpha = al * (1 - k) * (0.35 + 0.65 * u1); ctx.lineWidth = Math.max(1, wd * th * (1 - k * 0.5));
+      ctx.beginPath(); ctx.arc(0, 0, R * (1 + 0.05 * th), lerp(a0, a1, u0), lerp(a0, a1, u1) + 0.02); ctx.stroke(); }
+  }
+  ctx.restore();
+}
 function drawShadows(ctx, g) {
   for (const f of g.fighters) {
     if (f.state === 'dead' || f.hidden) continue;
@@ -4773,6 +4798,13 @@ function drawFighter(ctx, f, g, opts) {
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
+  if (S === 'attack' && f.move && f.move.name === 'ledgeAtk' && f.mt < 17) {           // remontée en attaque : il se hisse d'un salto par-dessus le rebord et retombe sur le terrain
+    const k = f.mt / 17;
+    P.ox = -(38 + w * 0.3) * (1 - easeOut(k)); P.oy = h * 0.72 * Math.pow(1 - Math.min(1, k * 1.6), 2) - Math.sin(k * Math.PI) * h * 0.5;
+    P.rot = easeIO(clamp((f.mt - 1.5) / 15, 0, 1)) * TAU;
+  } else if (S === 'ground' && f.gm === 'stand' && !f.crouch && f.grounded && f.plat && (f.facing > 0 ? f.plat.x2 - f.x : f.x - f.plat.x1) < 5) {
+    P.rot = (P.rot || 0) + 0.09 + Math.sin(fr * 0.33) * 0.07;                           // en équilibre au bord : il vacille
+  }
   ctx.save(); ctx.translate(f.x, f.y);
   if (f.eat) { ctx.translate(0, -h * 0.4); ctx.scale(1 - f.eat, 1 - f.eat); ctx.translate(0, h * 0.4); }   // happé : il rapetisse en entrant dans la gueule
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
@@ -6932,7 +6964,7 @@ const KK = { hips: 'hips', hand: 'hand.r', legs: { clip: 'Jump_Idle', f: 8 }, le
 const QT = { hips: 'pelvis', hand: 'hand_r', legs: { clip: 'NinjaJump_Idle_Loop', f: 0 }, legRe: /thigh|calf|foot|ball/, armRe: /clavicle|arm|hand|index|middle|ring|thumb/ };
 const SQU = Object.assign({ model: 'squel', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
 const NEC = Object.assign({ model: 'necro', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
-const IMP = Object.assign({ model: 'imp', k: 1.08, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
+const IMP = Object.assign({ model: 'imp', k: 1.17, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const PUG = Object.assign({ model: 'puglin', k: 1.08, look: [1.35, 1.35, 1.3], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const ROG = Object.assign({ model: 'rogue', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
 const LRG = Object.assign({ model: 'large', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
@@ -7027,7 +7059,8 @@ function clipPose(P, f, U, fr, O) {
     case 'rebound': A = fix(C.rebound, { pitch: 0.2, blend: 3 }); break;
     case 'attack': if (m) {
       key = 'atk' + m.name; const tb = O.moves[m.name], mt = f.mt, X = { an, fix, span, cyc, idle, fall, Y, h, air, fr, mt, P };
-      const r = O.custom && O.custom[m.name] ? O.custom[m.name](f, m, X) : null;
+      const r = m.name === 'ledgeAtk' && mt < 13 && C.ball ? { A: fix(C.ball, { hy: C.ball[2], blend: 3 }), key: 'vault' }     // salto groupé par-dessus le rebord (la rotation est donnée au dessin)
+        : O.custom && O.custom[m.name] ? O.custom[m.name](f, m, X) : null;
       if (r) { A = r.A || r; if (r.th !== undefined) th = r.th; if (r.snap) P.snap = true; if (r.key) key = r.key; }
       else if (tb) {
         A = an(tb.clip, gorTime(tb, m, mt), { ramp: tb.ramp, loop: tb.loop, blend: tb.blend, floor: tb.floor });
@@ -7228,8 +7261,10 @@ IMP.tweak = (f, A, S) => {                        // taille de la tête, ouvertu
   }
   A.hs = hs; A.jaw = jaw; A.puff = puff;
 };
+IMP.cs = 1.26;                                    // sa massue, grossie autour de la poigne (même procédé que le gourdin de Groïk)
 IMP.fix = W => {
-  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m);
+  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m); pugClub(m);
+  { const a = m.id.hand_r * 12, b = m.id[IMP.clubBone] * 12, s = IMP.cs; for (let r = 0; r < 3; r++) { W[b + r * 4] = W[a + r * 4] * s; W[b + r * 4 + 1] = W[a + r * 4 + 1] * s; W[b + r * 4 + 2] = W[a + r * 4 + 2] * s; W[b + r * 4 + 3] = W[a + r * 4 + 3]; } }
   const a = m.id.Head * 12, b = m.id[IMP.jawBone] * 12, s = (A && A.hs) || 1, ja = (A && A.jaw) || 0, px = (A && A.puff) || 0, ib = m.an.ibm, h = IMP.hinge;
   if (s !== 1 || px) for (let r = 0; r < 3; r++) { W[a + r * 4] *= s * (1 + px); W[a + r * 4 + 1] *= s * (1 - px * 0.3); W[a + r * 4 + 2] *= s * (1 + px * 0.4); }
   // mâchoire = tête · (repos inverse de la tête) · rotation autour de la charnière
@@ -7266,7 +7301,7 @@ PUG.moves = {
 };
 // Le gourdin de Groïk fait partie de son maillage, lié à la main droite. Au premier dessin, ses sommets (ceux que la main
 // gauche n'a pas en miroir) passent sur un os libre du bout de l'index : cet os recopie la main, grossi autour de la poigne.
-PUG.clubBone = 'index_04_leaf_r';
+PUG.clubBone = IMP.clubBone = 'index_04_leaf_r';
 function pugClub(m) {
   if (m.club) return; m.club = true;
   const H = m.id.hand_r, HL = m.id.hand_l, B = m.id[PUG.clubBone], left = [];

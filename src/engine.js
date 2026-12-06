@@ -2,7 +2,7 @@
 // ============================================================
 //  ÉCLATS — moteur de simulation (60 images/s, sans dépendance au DOM)
 // ============================================================
-const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
+const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
 // Usure : chaque coup déjà placé parmi les 9 derniers perd de sa force ; un coup « frais » gagne 5 %.
 const STALE = [0.09, 0.0855, 0.0764, 0.0679, 0.0595, 0.0504, 0.0426, 0.0335, 0.025];
 const BTN = ['attack', 'special', 'jump', 'shield', 'grab', 'taunt'];
@@ -79,7 +79,7 @@ class Fighter {
     this.jumps = ch.airJumps; this.ff = false; this.hitlag = 0; this.frozen = false; this.stun = 0; this.lag = 0;
     this.sh = false; this.bufAir = null; this.shortHopped = false; this.tumble = false; this.lying = false;
     this.shield = K.SHIELD_MAX; this.invuln = 0; this.intang = false; this.hidden = false; this.armor = false; this.crouch = false;
-    this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeNeutral = false;
+    this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeGrabs = 0; this.offT = 0; this.ledgeNeutral = false;
     this.dropT = 0; this.used = {}; this.airdodged = false; this.adDir = false;
     this.grabbed = null; this.grabbedBy = null; this.holdMax = 0; this.pummelCd = 0; this.throwDir = 'f';
     this.rollDir = 1; this.rollFwd = true; this.aimX = 0; this.aimY = -1; this.counterDmg = 0;
@@ -156,7 +156,7 @@ class Game {
     if (s !== 'attack') f.move = null;
     f.lying = s === 'down' || s === 'downbound';
     if (s === 'ground') {
-      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false;
+      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false; f.ledgeGrabs = 0;
       f.gm = 'stand'; f.gmT = 0; f.tumble = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     }
   }
@@ -249,6 +249,7 @@ class Game {
     f.t++;
     if (f.invuln > 0) f.invuln--;
     if (f.ledgeCd > 0) f.ledgeCd--;
+    if (f.offT > 0) f.offT--;
     if (f.dropT > 0) f.dropT--;
     if (f.wallT > 0) f.wallT--;
     if (f.footCd > 0) f.footCd--;
@@ -712,7 +713,8 @@ class Game {
     if (m.fxAt) for (const q of m.fxAt) if (t === q[0]) this.ev(q[1], f.x, f.y - ch.h * 0.5, f.facing);
     if (m.intang && t >= m.intang[0] && t <= m.intang[1]) f.intang = true;
     if (m.hidden && t >= m.hidden[0] && t <= m.hidden[1]) f.hidden = true;
-    if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = true;                // glissade : passe sous les coups hauts
+    if (m.name === 'ledgeAtk' && t === 17) this.ev('land', f.x, f.y);        // fin du salto par-dessus le rebord
+    if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = m.lowK || 0.3;                // glissade : passe sous les coups hauts
     if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
     if (m.proj && t === m.proj.at) {
@@ -760,9 +762,13 @@ class Game {
       const p = f.plat;
       nx += p.vx; ny = p.y; f.vy = 0; f.lvy = 0;
       if (nx < p.x1 || nx > p.x2) {
-        if (s === 'ground' || s === 'hitstun' || (s === 'holding' && f.carry)) {
+        // Comme dans Smash : en marchant doucement, en freinant ou en se retournant, on s'arrête au bord (en équilibre) ;
+        // on ne quitte le sol qu'en courant, ou en marchant le stick poussé à fond vers le vide.
+        const out = nx < p.x1 ? -1 : 1, go = s === 'ground' && (f.gm === 'dash' || f.gm === 'run' || (f.gm === 'walk' && f.ctl.lx * out > K.EDGE_GO));
+        const far = nx < p.x1 - 80 || nx > p.x2 + 80;                // posé bien au-delà du bord (plateforme disparue, déplacement forcé) : il tombe
+        if (go || far || s === 'hitstun' || (s === 'holding' && f.carry)) {
           this.unground(f);
-          if (s === 'ground') { this.setState(f, 'air'); f.jumps = f.ch.airJumps; }
+          if (s === 'ground') { this.setState(f, 'air'); f.jumps = f.ch.airJumps; f.ledgeCd = Math.max(f.ledgeCd, 8); f.offT = 8; f.vx = clamp(f.vx, -f.ch.air * 1.1, f.ch.air * 1.1); }   // un pas dans le vide : pas d'accroche immédiate ; l'élan de course retombe à la vitesse aérienne, pour pouvoir revenir au rebord
         } else { nx = clamp(nx, p.x1, p.x2); f.vx = 0; f.lvx = 0; }
       }
       f.x = nx; f.y = ny;
@@ -771,7 +777,7 @@ class Game {
     let landed = null;
     if (ny - py >= 0) {
       for (const sf of this.surfaces) {
-        const mg = sf.soft ? 0 : 8;
+        const mg = sf.soft || f.offT > 0 ? 0 : 8;                 // il vient de quitter le bord en marchant : le terrain ne le rattrape pas
         if (py <= sf.y + 0.01 && ny >= sf.y && nx >= sf.x1 - mg && nx <= sf.x2 + mg) {
           if (sf.soft && !(sf.fresh > 0 && sf.owner === f.id) && (f.dropT > 0 || (f.ctl.ly > 0.65 && s !== 'hitstun'))) continue;
           if (!landed || sf.y < landed.y) landed = sf;
@@ -811,7 +817,7 @@ class Game {
   onLand(f, surf) {
     const lvy0 = f.lvy, lsp = Math.hypot(f.lvx, f.lvy), s = f.state, tumble = f.tumble, hard = f.ff;
     f.grounded = true; f.plat = surf; f.y = surf.y; f.vy = 0; f.lvy = 0; f.ff = false;
-    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
+    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.ledgeGrabs = 0; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     this.ev('land', f.x, f.y);
     if (s === 'hitstun' || (s === 'air' && tumble)) {
       f.tumble = false;
@@ -847,11 +853,14 @@ class Game {
     const s = f.state, special = s === 'attack' && f.move && f.move.ledgeFrom && f.mt >= f.move.ledgeFrom;
     if (!(s === 'air' || s === 'helpless' || special)) return;
     if (f.vy + f.lvy < 0 && !special && f.y < 12) return;       // en montant, on agrippe dès que la tête arrive au rebord
-    if (f.ctl.ly > 0.65) return;
+    if (f.ctl.ly > 0.5) return;                                  // stick vers le bas : on ne s'accroche pas
+    if (f.ledgeGrabs >= K.LEDGE_MAX) return;                     // six accroches de suite sans toucher le sol ni être frappé, pas une de plus
     const m = this.main;
     for (const side of [-1, 1]) {
       const ex = side < 0 ? m.x1 : m.x2, d = (f.x - ex) * side;
-      if (d < -10 || d > 54 || f.y < -6 || f.y > f.ch.h + 30) continue;
+      if (s === 'air' && !f.glide && f.ctl.lx * side > 0.3) continue;       // stick poussé vers le vide : on s'éloigne, on ne s'accroche pas
+      const back = s === 'air' && f.facing === side && f.ctl.lx * side > -0.3;   // dos au rebord, sans ramener le stick vers lui : portée réduite de 40 %
+      if (d < (back ? -6 : -10) || d > (back ? 32 : 54) || f.y < -6 || f.y > f.ch.h + 30) continue;
       if (this.fighters.some(o => o !== f && (o.state === 'ledgeup' || o.state === 'ledgeroll') && o.ledgeSide === side)) continue;
       for (const o of this.fighters) {            // rebord déjà occupé : l'occupant est délogé
         if (o === f || o.state !== 'ledge' || o.ledgeSide !== side) continue;
@@ -861,6 +870,7 @@ class Game {
       f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
       f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
       if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, K.LEDGE_INV); f.ledgeUsed = true; }
+      f.ledgeGrabs++;
       f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
       this.ev('ledge', ex, 0);
       return;
@@ -895,7 +905,7 @@ class Game {
     return !(s === 'dead' || s === 'respawn' || v.intang || v.invuln > 0);
   }
   overlap(hx, hy, r, v) {
-    let hw = v.ch.w / 2, h = v.low ? v.ch.h * 0.3 : v.crouch ? v.ch.h * 0.65 : v.ch.h;
+    let hw = v.ch.w / 2, h = v.low ? v.ch.h * v.low : v.crouch ? v.ch.h * 0.65 : v.ch.h;
     if (v.lying) { hw = v.ch.h * 0.45; h = v.ch.h * 0.32; }
     const cx = clamp(hx, v.x - hw, v.x + hw), cy = clamp(hy, v.y - h, v.y);
     return (hx - cx) * (hx - cx) + (hy - cy) * (hy - cy) <= r * r;
@@ -1106,7 +1116,7 @@ class Game {
     if (v.state === 'ledge' || v.state === 'ledgeup' || v.state === 'ledgeroll') v.ledgeCd = 30;
     v.lvx = lx * sp; v.lvy = ly * sp; v.vx = 0; v.vy = 0;
     v.stun = Math.max(5, Math.floor(k * K.HITSTUN));
-    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0;
+    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0; v.ledgeGrabs = 0;
     this.setState(v, 'hitstun');
     v.tumble = k >= K.TUMBLE;
     if (v.grounded) {

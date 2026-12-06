@@ -294,7 +294,8 @@ console.log('Nouveautés');
       let done = false, up = -1;
       for (let i = 0; i < 260 && !done && f.state !== 'dead'; i++) {
         if (up < 0 && i > 12 && f.state === 'air' && f.vy > 0) up = i;
-        run(g, 1, () => ({ lx: id === 'brak' ? (f.x < 0 ? -1 : 1) : 0, jump: i < 10 ? 1 : 0, special: up >= 0 && i - up < 3 ? 1 : 0, ly: up >= 0 && i - up < 16 ? -1 : 0 }));
+        run(g, 1, () => ({ lx: id === 'brak' ? (f.x < 0 ? -1 : 1) * (Math.abs(f.x) < g.main.x2 + 6 ? 1 : -1) : 0,   // sort de sous le terrain, puis revient vers le rebord (stick vers le vide : pas d'accroche)
+          jump: i < 10 ? 1 : 0, special: up >= 0 && i - up < 3 ? 1 : 0, ly: up >= 0 && i - up < 16 ? -1 : 0 }));
         done = f.state === 'ledge' || f.grounded;
       }
       if (!done) stuck++;
@@ -639,6 +640,47 @@ console.log('Gueule de Zig, grande hache d’Osgar');
   g = mk('osgar', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -260; v.x = 40; f.facing = 1; v.pct = 60;
   const s1 = v.stocks; let hit = false, out = false; for (let i = 0; i < 260 && !out; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); if (v.pct > 60) hit = true; if (hit && v.state !== 'hitstun') out = true; }
   ok('osgar : à 60 %, elle ne tue pas', hit && v.stocks === s1 && v.state !== 'dead', v.pct.toFixed(1) + ' %, ' + v.state);
+}
+console.log('Bord du terrain et rebord, façon Smash');
+{
+  const at = (dx, id = 'kael') => { const g = mk(id, 'kael', 'socle'), f = g.fighters[0]; f.x = g.main.x2 - dx; f.facing = 1; g.fighters[1].x = -300; return [g, f, g.main.x2]; };
+  // marche lente : il s'arrête au bord au lieu de tomber
+  let [g, f, ex] = at(60); run(g, 120, () => ({ lx: 0.55 }));
+  ok('marche lente vers le vide : il s’arrête au bord', f.grounded && f.state === 'ground' && Math.abs(f.x - ex) < 0.01, `x ${(f.x - ex).toFixed(1)}, ${f.state}`);
+  // stick à fond : il quitte le sol et tombe, sans s'accrocher
+  [g, f, ex] = at(60); let grabbed = false, left = -1; for (let i = 0; i < 40; i++) { run(g, 1, () => ({ lx: 1 })); if (left < 0 && !f.grounded) left = i; if (f.state === 'ledge') grabbed = true; }
+  ok('stick à fond vers le vide : il tombe sans s’accrocher', left > 0 && !grabbed && f.state === 'air' && f.y > 40, `quitte le sol à l’image ${left}, ${f.state}, y ${f.y.toFixed(0)}`);
+  // il sort du terrain puis ramène le stick : il s'accroche, mais pas dans l'instant
+  [g, f, ex] = at(40); let t0 = -1, t1 = -1; for (let i = 0; i < 60 && t1 < 0; i++) { run(g, 1, () => ({ lx: t0 < 0 ? 1 : -1 })); if (t0 < 0 && !f.grounded) t0 = i; if (f.state === 'ledge') t1 = i; }
+  ok('sorti du terrain, stick vers le terrain : il s’accroche après une courte chute', t1 > 0 && t1 - t0 >= 8 && t1 - t0 < 30, `${t1 - t0} images après avoir quitté le sol`);
+  { const bad = [];                                 // vrai pour tout le monde, en courant comme en marchant
+    for (const id of CHAR_IDS) for (const walk of [0, 1]) {
+      const [g, f, ex] = at(50, id); let t0 = -1, t1 = -1;
+      for (let i = 0; i < 70 && t1 < 0; i++) { run(g, 1, () => ({ lx: t0 >= 0 ? -1 : walk && i < 4 ? 0.5 : 1 })); if (t0 < 0 && !f.grounded) t0 = i; if (f.state === 'ledge') t1 = i; }
+      if (t1 < 0) bad.push(id + (walk ? ' (marche)' : ' (course)'));
+    }
+    ok('tous : sortis du terrain, ils reviennent s’accrocher en ramenant le stick', bad.length === 0, bad.join(', ')); }
+  // en courant : il sort du terrain ; frein relâché avant le bord : il s'y arrête
+  [g, f, ex] = at(200); run(g, 60, () => ({ lx: 1 })); const ranOff = !f.grounded || f.state === 'ledge';
+  [g, f, ex] = at(120); for (let i = 0; i < 80; i++) run(g, 1, () => ({ lx: f.x < ex - 20 ? 1 : 0 }));
+  ok('course : on sort du terrain en tenant le stick, on s’arrête au bord en le relâchant', ranOff && f.grounded && f.x <= ex + 0.01, `sorti ${ranOff}, x ${(f.x - ex).toFixed(1)}`);
+  // un coup porté au bord ne fait pas tomber
+  [g, f, ex] = at(30); run(g, 50, i => ({ lx: 1, attack: i < 2 ? 1 : 0 }));
+  ok('un coup porté en avançant au bord ne fait pas tomber', f.grounded && f.x <= ex + 0.01, `x ${(f.x - ex).toFixed(1)}`);
+  // accroche : pas en tenant le stick vers le bas ou vers le vide ; de dos, portée réduite
+  const drop = (d, facing, raw, n = 8) => { const [g, f, ex] = at(0); air(f, ex + d, 30); f.facing = facing; f.vy = 2; run(g, n, () => raw); return f.state === 'ledge'; };
+  ok('près du rebord, en tombant : il s’accroche', drop(20, -1, {}), '');
+  ok('stick vers le bas : il ne s’accroche pas', !drop(20, -1, { ly: 1 }), '');
+  ok('stick vers le vide : il ne s’accroche pas', !drop(20, -1, { lx: 1 }), '');
+  ok('dos au rebord : il s’accroche de près, pas de loin (portée réduite de 40 %)', drop(20, 1, {}, 3) && !drop(44, 1, {}, 3) && drop(44, -1, {}, 3), '');
+  // six accroches de suite au plus sans reposer le pied
+  { const [g, f, ex] = at(0); let n = 0; for (let k = 0; k < 8; k++) { air(f, ex + 20, 30); f.facing = -1; f.vy = 2; f.ledgeCd = 0; run(g, 4); if (f.state === 'ledge') n++; }
+    f.x = 0; f.y = 0; f.grounded = true; f.plat = g.main; g.setState(f, 'ground'); run(g, 2); air(f, ex + 20, 30); f.facing = -1; f.vy = 2; f.ledgeCd = 0; run(g, 4);
+    ok('six accroches de suite au plus ; le compte repart une fois au sol', n === 6 && f.state === 'ledge', n + ' accroches'); }
+  // remontée en attaque : elle touche toujours, et reste intouchable pendant le salto
+  { const g = mk('kael', 'tonk', 'socle'), f = g.fighters[0], v = g.fighters[1], ex = g.main.x2; f.x = ex + f.ch.w * 0.3 + 4; f.y = f.ch.h * 0.72; f.grounded = false; f.plat = null; g.setState(f, 'ledge'); f.ledgeSide = 1; f.facing = -1; f.t = 20; v.x = ex - 110; v.facing = 1;
+    run(g, 40, i => ({ attack: i < 2 ? 1 : 0 }), i => ({ attack: i === 4 ? 1 : 0 }));
+    ok('remontée en attaque : elle touche, sans être touché pendant le salto', v.pct > 5 && f.pct === 0 && f.grounded, `${v.pct.toFixed(1)} % infligés, ${f.pct.toFixed(1)} % subis`); }
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

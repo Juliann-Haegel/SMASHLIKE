@@ -9,7 +9,7 @@ const KK = { hips: 'hips', hand: 'hand.r', legs: { clip: 'Jump_Idle', f: 8 }, le
 const QT = { hips: 'pelvis', hand: 'hand_r', legs: { clip: 'NinjaJump_Idle_Loop', f: 0 }, legRe: /thigh|calf|foot|ball/, armRe: /clavicle|arm|hand|index|middle|ring|thumb/ };
 const SQU = Object.assign({ model: 'squel', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
 const NEC = Object.assign({ model: 'necro', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
-const IMP = Object.assign({ model: 'imp', k: 1.08, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
+const IMP = Object.assign({ model: 'imp', k: 1.17, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const PUG = Object.assign({ model: 'puglin', k: 1.08, look: [1.35, 1.35, 1.3], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const ROG = Object.assign({ model: 'rogue', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
 const LRG = Object.assign({ model: 'large', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
@@ -104,7 +104,8 @@ function clipPose(P, f, U, fr, O) {
     case 'rebound': A = fix(C.rebound, { pitch: 0.2, blend: 3 }); break;
     case 'attack': if (m) {
       key = 'atk' + m.name; const tb = O.moves[m.name], mt = f.mt, X = { an, fix, span, cyc, idle, fall, Y, h, air, fr, mt, P };
-      const r = O.custom && O.custom[m.name] ? O.custom[m.name](f, m, X) : null;
+      const r = m.name === 'ledgeAtk' && mt < 13 && C.ball ? { A: fix(C.ball, { hy: C.ball[2], blend: 3 }), key: 'vault' }     // salto groupé par-dessus le rebord (la rotation est donnée au dessin)
+        : O.custom && O.custom[m.name] ? O.custom[m.name](f, m, X) : null;
       if (r) { A = r.A || r; if (r.th !== undefined) th = r.th; if (r.snap) P.snap = true; if (r.key) key = r.key; }
       else if (tb) {
         A = an(tb.clip, gorTime(tb, m, mt), { ramp: tb.ramp, loop: tb.loop, blend: tb.blend, floor: tb.floor });
@@ -305,8 +306,10 @@ IMP.tweak = (f, A, S) => {                        // taille de la tête, ouvertu
   }
   A.hs = hs; A.jaw = jaw; A.puff = puff;
 };
+IMP.cs = 1.26;                                    // sa massue, grossie autour de la poigne (même procédé que le gourdin de Groïk)
 IMP.fix = W => {
-  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m);
+  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m); pugClub(m);
+  { const a = m.id.hand_r * 12, b = m.id[IMP.clubBone] * 12, s = IMP.cs; for (let r = 0; r < 3; r++) { W[b + r * 4] = W[a + r * 4] * s; W[b + r * 4 + 1] = W[a + r * 4 + 1] * s; W[b + r * 4 + 2] = W[a + r * 4 + 2] * s; W[b + r * 4 + 3] = W[a + r * 4 + 3]; } }
   const a = m.id.Head * 12, b = m.id[IMP.jawBone] * 12, s = (A && A.hs) || 1, ja = (A && A.jaw) || 0, px = (A && A.puff) || 0, ib = m.an.ibm, h = IMP.hinge;
   if (s !== 1 || px) for (let r = 0; r < 3; r++) { W[a + r * 4] *= s * (1 + px); W[a + r * 4 + 1] *= s * (1 - px * 0.3); W[a + r * 4 + 2] *= s * (1 + px * 0.4); }
   // mâchoire = tête · (repos inverse de la tête) · rotation autour de la charnière
@@ -343,7 +346,7 @@ PUG.moves = {
 };
 // Le gourdin de Groïk fait partie de son maillage, lié à la main droite. Au premier dessin, ses sommets (ceux que la main
 // gauche n'a pas en miroir) passent sur un os libre du bout de l'index : cet os recopie la main, grossi autour de la poigne.
-PUG.clubBone = 'index_04_leaf_r';
+PUG.clubBone = IMP.clubBone = 'index_04_leaf_r';
 function pugClub(m) {
   if (m.club) return; m.club = true;
   const H = m.id.hand_r, HL = m.id.hand_l, B = m.id[PUG.clubBone], left = [];
