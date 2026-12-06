@@ -8,7 +8,9 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 
 ## Jouer
 
-Ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
+En ligne : https://juliann-haegel.github.io/SMASHLIKE/ (GitHub Pages, branche `main`). Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → « Sur l'écran d'accueil » ; le jeu se lance alors en plein écran depuis son icône.
+
+Ou ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
 
 ## Développer
 
@@ -30,6 +32,7 @@ node build.js
 | `src/clipchars.js` | Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
 | `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb,b.glb bclips=Nom1,Nom2 bmap=os=os_source,…` (plusieurs fichiers possibles, chaque animation est prise dans celui qui la contient). Modèle sans texture (couleurs unies par matériau) : converti tel quel, ses couleurs deviennent des pastilles de palette. `weld` : fusionne les sommets en double (modèles exportés à facettes). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
+| `tools/icone.js [perso]` | Dessine l'icône de l'écran d'accueil (`icon-180.png`, `icon-512.png`) avec le portrait d'un combattant |
 | `src/main.js`, `src/template.html` | Menus, entrées, page |
 
 ## Tests
