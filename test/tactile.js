@@ -22,5 +22,19 @@ const path = require('path');
   ok('combat : toucher la zone du stick ne déclenche pas de clic (geste réservé au jeu)', lay.screen === 'fight' && s.clicks === c0, JSON.stringify({ c0, clicks: s.clicks }));
   await page.touchscreen.tap(420, 60); await page.waitForTimeout(400); s = await st();
   ok('combat : toucher une zone libre laisse passer le tap', s.clicks === c0 + 1 && s.screen === 'fight', JSON.stringify({ c0, clicks: s.clicks }));
+  // lancé depuis l'écran d'accueil d'un iPhone : la manette n'est interrogée qu'après le premier clic du système
+  const pg = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true }); pg.on('pageerror', e => errors.push(e.message));
+  await pg.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true }); window.__calls = 0;
+    const pad = { id: 'Manette simulée', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 0 };
+    navigator.getGamepads = () => { window.__calls++; return [pad]; };
+  });
+  await pg.goto('file://' + path.resolve(__dirname, '../index.html')); await pg.waitForTimeout(900);
+  let q = await pg.evaluate(() => ({ calls: window.__calls, screen: window.__app.screen }));
+  ok('appli de l’écran d’accueil : aucune demande de manette avant le premier toucher', q.calls === 0 && q.screen === 'title', JSON.stringify(q));
+  await pg.touchscreen.tap(420, 120); await pg.waitForTimeout(900);
+  q = await pg.evaluate(() => ({ calls: window.__calls, screen: window.__app.screen }));
+  ok('après un toucher, la manette est interrogée', q.calls > 10 && q.screen === 'setup', JSON.stringify(q));
+  await pg.close();
   console.log('erreurs', errors.length ? errors.join('\n') : 'aucune', fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.'); await browser.close(); process.exit(fails || errors.length ? 1 : 0);
 })();

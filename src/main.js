@@ -125,22 +125,31 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { Keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in Keys) Keys[k] = false; });
 
+// Lancé depuis l'écran d'accueil d'un iPhone, WebKit ne transmet la manette que si la page s'adresse à elle alors que la vue web a déjà
+// reçu un vrai tap. Dans ce mode on n'interroge donc pas la manette avant le premier clic du système ; partout ailleurs, tout de suite.
+const Pad = { live: !(navigator.standalone === true), clicks: 0 };
+function padWake() {
+  Pad.clicks++; if (Pad.live || Pad.waking) return; Pad.waking = true;
+  setTimeout(() => { Pad.live = true; window.addEventListener('gamepadconnected', padSeen); }, 250);
+}
+function padSeen() { App.padSeen = true; PadDiag.ev++; }
 function pads() {
-  let list = [];
+  let list = []; if (!Pad.live) return list;
   try { list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; PadDiag.err = ''; } catch (e) { list = []; PadDiag.err = String((e && e.name) || e).slice(0, 24); }
   PadDiag.slots = list.length;
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0 };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v48' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
   try { framed = window.top !== window.self; } catch (e) { framed = true; }
   try { app = !!n.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { /* inconnu */ }
-  o.push('API ' + (typeof n.getGamepads === 'function' ? 'oui' : 'NON'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
+  let focus = false; try { focus = document.hasFocus(); } catch (e) { /* inconnu */ }
+  o.push(PadDiag.ver, 'API ' + (typeof n.getGamepads !== 'function' ? 'NON' : Pad.live ? 'oui' : 'en attente du toucher'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
   if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
-  o.push('emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
+  o.push('clics ' + Pad.clicks, 'focus ' + (focus ? 'oui' : 'non'), 'emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
   if (PadDiag.err) o.push('erreur ' + PadDiag.err);
   const gp = ps[0];
   if (gp) {
@@ -234,7 +243,7 @@ canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
 const afterTouch = () => performance.now() - (Touch.at || -1e9) < 900;        // souris de synthèse qui suit un toucher : déjà traité
 canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); if (afterTouch()) return; const p = pointerPos(e); if (!Full.hit(p)) App.taps.push(p); });
-canvas.addEventListener('click', e => { if (!afterTouch()) Full.gesture(pointerPos(e)); });
+canvas.addEventListener('click', e => { padWake(); if (!afterTouch()) Full.gesture(pointerPos(e)); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 let wakeLock = null;
@@ -496,7 +505,7 @@ function padStatus() {
     const id = String(ps[0].id || '').replace(/\s*\(.*$/, '').slice(0, 26);
     return { ok: true, txt: 'Manette détectée' + (ps.length > 1 ? ' ×' + ps.length : '') + (id ? ' : ' + id : '') + (ps[0].mapping && ps[0].mapping !== 'standard' ? ' (disposition non standard)' : '') };
   }
-  return { ok: false, txt: 'ontouchstart' in window ? 'Aucune manette détectée — touche l’écran une fois, puis appuie sur un bouton de la manette' : 'Aucune manette détectée — appuie sur un bouton de la manette' };
+  return { ok: false, txt: 'ontouchstart' in window ? (Pad.live ? 'Aucune manette détectée — appuie sur un bouton de la manette' : 'Touche l’écran une fois pour activer la manette') : 'Aucune manette détectée — appuie sur un bouton de la manette' };
 }
 
 function drawTitle() {
@@ -583,7 +592,8 @@ function drawSetup() {
     }
     const st = padStatus();
     text((st.ok ? '● ' : '○ ') + (st.ok ? st.txt : 'Aucune manette (appuie sur un bouton)'), rx + rw / 2, H - V.inset.b - 20, 10.5, st.ok ? '#86efac' : '#fca5a5', 'center', 600);
-    text('A : changer / valider · Start : combattre', rx + rw / 2, H - V.inset.b - 7, 9.5, 'rgba(255,255,255,0.5)', 'center', 500);
+    if (st.ok) text('A : changer / valider · Start : combattre', rx + rw / 2, H - V.inset.b - 7, 9.5, 'rgba(255,255,255,0.5)', 'center', 500);
+    else { const d = padDiag(); ctx.font = font(9, 500); text(d, rx + rw / 2, H - V.inset.b - 7, Math.min(9, 9 * rw / Math.max(1, ctx.measureText(d).width)), 'rgba(255,255,255,0.45)', 'center', 500); }
   }
 }
 
@@ -724,7 +734,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-window.addEventListener('gamepadconnected', () => { App.padSeen = true; PadDiag.ev++; });
+if (Pad.live) window.addEventListener('gamepadconnected', padSeen);
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
 function loop(ts) {
