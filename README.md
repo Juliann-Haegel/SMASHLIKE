@@ -69,6 +69,8 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/vif.js <dossier>` | Vif en combat : piège à mâchoires, pas de l'ombre, dague boomerang, vrille |
 | `test/kits38.js <dossier> <braise\|nova\|mio>` | planche de captures en combat des kits refaits en v38 (crochet-fusée, souffle, satellite, poigne spectrale, coup d'os…) |
 | `test/apercu38.js <fichier.png>` | planche de présentation de Braise, Nova et Mio |
+| `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
+| `test/iaduel.js <ancienne ai.js> [tours] [niveau]` | nouvelle IA contre une ancienne version, mêmes personnages des deux côtés |
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
 

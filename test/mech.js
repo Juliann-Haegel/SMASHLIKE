@@ -531,5 +531,48 @@ const sgn0 = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
   g = mk('groik', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = g.main.x2 - 60; v.x = -300; f.facing = 1;
   run(g, 60, i => ({ lx: 1, ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 })); ok('groik : le terrier s’arrête au bord du terrain', f.grounded && f.x <= g.main.x2 + 1, `x ${f.x.toFixed(0)} / bord ${g.main.x2}`);
 }
+
+console.log('Ordinateur : au-dessus de l’adversaire');
+{ // un coup reçu d'en dessous lui apprend à se méfier
+  { const g = mk('kael', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1], bot = new AI(9);
+    f.x = 0; v.x = -34; v.facing = 1; f.pct = 40;
+    run(g, 50, () => { bot.act(g, f); return {}; }, i => ({ ry: i < 2 ? -1 : 0 }));
+    ok('un coup vers le haut reçu d’en dessous est retenu', f.pct > 40 && bot.jug >= 0.4, `dégâts ${f.pct.toFixed(0)} %, méfiance ${bot.jug.toFixed(2)}`);
+  }
+  // projeté au-dessus d'un adversaire immobile et prêt, une fois méfiant : il ne doit plus retomber droit sur lui
+  for (const lv of [9, 6]) {
+    let far = 0, n = 24, sum = 0;
+    for (let k = 0; k < n; k++) {
+      const g = mk('kael', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1], bot = new AI(lv);
+      v.x = (k % 3 - 1) * 120; air(f, v.x + (k % 2 ? 12 : -12), -270); f.jumps = k % 4 ? 1 : 0; bot.dis = true; bot.jug = 1;
+      for (let i = 0; i < 200 && !f.grounded; i++) run(g, 1, () => bot.act(g, f));
+      const d = Math.abs(f.x - v.x); sum += d; if (f.grounded && d > 90) far++;
+    }
+    ok(`niveau ${lv} : jonglé, il se pose à l’écart au lieu de retomber sur l’adversaire`, far >= (lv === 9 ? 16 : 10), `${far}/${n} à plus de 90 px, écart moyen ${(sum / n).toFixed(0)}`);
+  }
+  // perché sur une plateforme, l'adversaire dessous : il redescend de lui-même
+  for (const lv of [9, 1]) {
+    let worst = 0;
+    for (let k = 0; k < 12; k++) {
+      const g = mk('kael', 'kael', 'paliers'), f = g.fighters[0], v = g.fighters[1], bot = new AI(lv), pl = g.plats[0];
+      f.x = (pl.x1 + pl.x2) / 2 + (k % 3 - 1) * 40; f.y = pl.y; f.grounded = true; f.plat = pl; f.state = 'ground';
+      v.x = f.x + (k % 2 ? 20 : -20); v.y = 0;
+      let t = 0; for (; t < 900 && !(f.grounded && f.plat === g.main); t++) run(g, 1, () => bot.act(g, f));
+      worst = Math.max(worst, t);
+    }
+    ok(`niveau ${lv} : perché au-dessus de l’adversaire, il redescend`, worst < (lv === 9 ? 270 : 600), `au pire ${(worst / 60).toFixed(1)} s`);
+  }
+  // un projectile arrive à hauteur de corps : il lève le bouclier
+  { let sh = 0, n = 40;
+    for (let k = 0; k < n; k++) {
+      const g = mk('kael', 'mio', 'socle'), f = g.fighters[0], v = g.fighters[1], bot = new AI(9);
+      f.x = -200; v.x = 200; v.facing = -1; bot.cd = 999;
+      let got = false; const p0 = f.pct;
+      for (let i = 0; i < 90; i++) { run(g, 1, () => { const r = bot.act(g, f); bot.cd = 999; r.lx = 0; return r; }, () => ({ lx: -1, special: i < 2 ? 1 : 0 })); if (f.state === 'shield' || f.state === 'shieldstun') got = true; }
+      if (got && f.pct === p0) sh++;
+    }
+    ok('niveau 9 : bouclier face à un projectile', sh >= 15, `${sh}/${n}`);
+  }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
