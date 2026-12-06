@@ -6,7 +6,7 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1 };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
   let c = {};
@@ -255,6 +255,7 @@ const ROWS = [
   { k: 'stocks', label: 'Vies', vals: () => [1, 2, 3, 4, 5], fmt: v => String(v) },
   { k: 'time', label: 'Durée', vals: () => [3, 5, 7, 10, 0], fmt: v => (v ? v + ' min' : 'Illimitée') },
   { k: 'fx', label: 'Graphismes', vals: () => [2, 1, 0], fmt: v => (v === 2 ? 'Volume 3D' : v ? 'Dessin 2D' : 'Légers (plus fluide)') },
+  { k: 'cadre', label: 'Caméra', vals: () => [1, 0], fmt: v => (v ? 'Rapprochée' : 'Large') },
   { k: 'go', label: 'COMBATTRE !', action: () => startFight() },
   { k: 'controls', label: 'Régler les commandes', action: () => openControls('setup') },
   { k: 'help', label: 'Voir les commandes', action: () => { App.helpFrom = 'setup'; App.screen = 'help'; } },
@@ -699,6 +700,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && App
 
 function loop(ts) {
   View.g3d = App.cfg && App.cfg.fx === 2;
+  View.wide = !!App.cfg && App.cfg.cadre === 0;
   requestAnimationFrame(loop);
   if (!App.last) App.last = ts;
   let dt = Math.min(0.1, (ts - App.last) / 1000); App.last = ts;

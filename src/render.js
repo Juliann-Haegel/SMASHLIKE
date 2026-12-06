@@ -28,16 +28,18 @@ function pctColor(p) {
 // ------------------------------------------------ caméra
 function updateCamera(g, snap) {
   const b = g.stage.blast, V = View;
-  let x1 = -290, x2 = 290, y1 = -200, y2 = 50;
+  // cadrage rapproché (par défaut) : moins de vide autour des combattants, pour qu'ils soient plus grands à l'écran ; « large » garde l'ancien cadre
+  const T = !V.wide, px = T ? 125 : 170, pt = T ? 95 : 135, pb = T ? 75 : 105;
+  let x1 = T ? -250 : -290, x2 = -x1, y1 = T ? -165 : -200, y2 = T ? 40 : 50;
   for (const f of g.fighters) {
     if (f.state === 'dead') continue;
-    x1 = Math.min(x1, f.x - 170); x2 = Math.max(x2, f.x + 170);
-    y1 = Math.min(y1, f.y - f.ch.h - 135); y2 = Math.max(y2, f.y + 105);
+    x1 = Math.min(x1, f.x - px); x2 = Math.max(x2, f.x + px);
+    y1 = Math.min(y1, f.y - f.ch.h - pt); y2 = Math.max(y2, f.y + pb);
   }
   x1 = Math.max(x1, b.l + 120); x2 = Math.min(x2, b.r - 120); y1 = Math.max(y1, b.t + 120); y2 = Math.min(y2, b.b - 60);
-  const hudPad = 78;
+  const hudPad = T ? 54 * clamp(V.H / 400, 0.8, 1.5) : 78;
   let z = Math.min(V.W / (x2 - x1), (V.H - hudPad) / (y2 - y1));
-  z = Math.min(z, V.H / 395);
+  z = Math.min(z, V.H / (T ? 335 : 395));
   const tx = (x1 + x2) / 2, ty = (y1 + y2) / 2 + hudPad / 2 / z;
   const c = V.cam; let k = snap ? 1 : 0.09, fx = tx, fy = ty, fz = z;
   if (V.fin && !snap) { const q = V.fin; fx = q.x; fy = q.y - 10; fz = Math.max(z, V.H / (q.last ? 330 : 420)); k = 0.3; }
