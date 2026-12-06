@@ -2,7 +2,7 @@
 
 Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec une manette), en un seul fichier `index.html` autonome.
 
-- 15 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk
+- 18 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk, Sylve, Brom, Mirel
 - Terrains « compétitifs », sans objets
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 
@@ -29,7 +29,7 @@ node build.js
 | `src/g3d.js`, `src/g3chars.js` | Personnages en volume (WebGL) : pose des modèles sur le squelette du jeu, lecture des animations embarquées |
 | `src/gorilla.js` | Garok : chaque état et chaque coup lit un passage d'une animation du modèle `models/GORILLE.glb` |
 | `src/pantin.js` | Rotin : mannequin et animations du pack `models/KayKit_Character_Animations_1.1.zip` (Kay Lousberg, CC0), bâton dessiné dans sa main, tenues obtenues en recolorant la palette de sa texture |
-| `src/clipchars.js` | Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
+| `src/clipchars.js` | Sylve, Brom et Mirel (aventuriers « KayKit Adventurers », sur le squelette et les animations de Rotin, tenues par recoloration de la palette), Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
 | `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb,b.glb bclips=Nom1,Nom2 bmap=os=os_source,…` (plusieurs fichiers possibles, chaque animation est prise dans celui qui la contient). Modèle sans texture (couleurs unies par matériau) : converti tel quel, ses couleurs deviennent des pastilles de palette. `weld` : fusionne les sommets en double (modèles exportés à facettes). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
 | `tools/icone.js [perso]` | Dessine l'icône de l'écran d'accueil (`icon-180.png`, `icon-512.png`) avec le portrait d'un combattant |
@@ -75,6 +75,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/kits40.js <dossier> <mio\|groik>` | planche de captures en combat des coups revus en v40 (esprit, comète, flambée ; gourdin, caillou chargé) |
 | `test/kits41.js <dossier> <zig\|osgar>` | captures en combat, image par image (le jeu de la page est figé, le script l'avance), des coups revus en v41 : gueule de Zig, grande hache d'Osgar |
 | `test/kits42.js <dossier> <bord\|remontee> [perso]` | mêmes captures image par image pour le bord du terrain (équilibre, chute, accroche) et la remontée du rebord en attaque |
+| `test/diag.js <perso> [adversaires] [matchs]` | diagnostic d'un personnage joué par l'ordinateur : victoires, dégâts infligés et subis, et pour chaque coup combien de fois il sert et ce qu'il rapporte |
 | `test/plein.js [dossier]` | plein écran : demandé au premier appui, bouton de l'écran titre, touche F |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
 | `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
@@ -89,5 +90,6 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 |---|---|---|
 | Rotin, Braise, animations des squelettes, course de Zig et Groïk — « KayKit Character Animations » | Kay Lousberg | CC0 |
 | Osgar, Morvane, Vif, Mio — « KayKit Skeletons » | Kay Lousberg | CC0 |
+| Sylve, Brom, Mirel et leurs accessoires (arc, flèche, hache, baguette, grimoire) — « KayKit Adventurers 2.0 » (`models/KayKit_Adventurers_2.0_FREE.zip`) | Kay Lousberg | CC0 |
 | Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
 | Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |

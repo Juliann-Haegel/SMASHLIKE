@@ -263,7 +263,7 @@ for (const id of CHAR_IDS) {
     const m = ch.moves[name], parts = m.parts.filter(p => !p.fxOnly);
     const g = mk(id, 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; a.facing = 1;
     if (m.air) { air(a, 0, -300); }
-    let hit = !parts.length && !m.proj, ended = false;
+    let hit = (!parts.length && !m.proj) || (m.proj && !m.proj.dmg && m.proj.arm > 999), ended = false;   // un glyphe posé ne blesse pas seul
     if (m.minHeat) a.heat = 90;
     g.startMove(a, name);
     for (let i = 0; i < 260; i++) {
@@ -681,6 +681,63 @@ console.log('Bord du terrain et rebord, façon Smash');
   { const g = mk('kael', 'tonk', 'socle'), f = g.fighters[0], v = g.fighters[1], ex = g.main.x2; f.x = ex + f.ch.w * 0.3 + 4; f.y = f.ch.h * 0.72; f.grounded = false; f.plat = null; g.setState(f, 'ledge'); f.ledgeSide = 1; f.facing = -1; f.t = 20; v.x = ex - 110; v.facing = 1;
     run(g, 40, i => ({ attack: i < 2 ? 1 : 0 }), i => ({ attack: i === 4 ? 1 : 0 }));
     ok('remontée en attaque : elle touche, sans être touché pendant le salto', v.pct > 5 && f.pct === 0 && f.grounded, `${v.pct.toFixed(1)} % infligés, ${f.pct.toFixed(1)} % subis`); }
+}
+console.log('Sylve, Brom, Mirel');
+{ // Sylve : le stick incline le tir visé ; la charge le rend plus rapide et plus fort
+  const shot = (ly, hold) => { const g = mk('sylve', 'kael', 'socle'), f = g.fighters[0]; f.x = -300; f.facing = 1; g.fighters[1].x = 2000; let p = null;
+    for (let i = 0; i < 70 && !p; i++) { run(g, 1, () => ({ special: i < hold ? 1 : 0, ly: i > 2 ? ly : 0 })); p = g.projs[0]; } return p; };
+  const flat = shot(0, 2), up = shot(-1, 2), down = shot(1, 2), big = shot(0, 60);
+  ok('sylve : tir visé incliné par le stick (haut, bas)', flat && up && down && up.vy < -5 && down.vy > 5 && Math.abs(flat.vy) < 1, `vy ${up.vy.toFixed(1)} / ${flat.vy.toFixed(1)} / ${down.vy.toFixed(1)}`);
+  ok('sylve : tir chargé plus rapide et plus fort', big.vx > flat.vx * 1.3 && big.dmg > flat.dmg * 1.8, `vitesse ${flat.vx.toFixed(1)} → ${big.vx.toFixed(1)}, dégâts ${flat.dmg} → ${big.dmg.toFixed(1)}`);
+  let g = mk('sylve', 'kael', 'socle'), f = g.fighters[0]; f.x = -100; g.fighters[1].x = 2000; let n = 0;
+  for (let i = 0; i < 30; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 })); n = Math.max(n, g.projs.length); }
+  ok('sylve : la volée tire trois traits en éventail', n === 3, n + ' traits');
+  g = mk('sylve', 'kael', 'socle'); f = g.fighters[0]; f.x = 0; const v = g.fighters[1]; v.x = 0; let top = 0;
+  for (let i = 0; i < 40; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 })); top = Math.min(top, f.y); }
+  ok('sylve : le saut de l’archère monte et sa flèche touche dessous', top < -150 && v.pct > 5, `monte de ${(-top).toFixed(0)}, ${v.pct.toFixed(1)} %`);
+  g = mk('sylve', 'kael', 'socle'); f = g.fighters[0]; f.x = g.main.x1 + 30; f.facing = 1; g.fighters[1].x = 2000;
+  for (let i = 0; i < 50; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }));
+  ok('sylve : la rupture recule sans tomber du bord', f.grounded && f.x >= g.main.x1, 'x ' + f.x.toFixed(0) + ' (bord ' + g.main.x1 + ')');
+}
+{ // Brom : rage, lampée
+  const hit = pct => { const g = mk('brom', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -40; v.x = 30; a.pct = pct; g.startMove(a, 'ftilt'); run(g, 30); return v.pct; };
+  const d0 = hit(0), d1 = hit(120), d2 = hit(250);
+  ok('brom : rage, +30 % de dégâts à 120 %, pas plus au-delà', Math.abs(d1 / d0 - 1.3) < 0.02 && Math.abs(d2 - d1) < 0.01, `${d0.toFixed(1)} → ${d1.toFixed(1)} → ${d2.toFixed(1)}`);
+  const g = mk('brom', 'kael', 'socle'), f = g.fighters[0]; g.fighters[1].x = 2000; f.pct = 80; const seq = [];
+  for (let k = 0; k < 4; k++) { for (let i = 0; i < 70; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); seq.push(f.pct); }
+  ok('brom : trois lampées par vie, 10 % chacune', seq.join('/') === '70/60/50/50', seq.join(' → '));
+  { const g2 = mk('brom', 'kael', 'socle'), b = g2.fighters[0]; g2.fighters[1].x = 2000; b.pct = 80;
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 70; i++) run(g2, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }));
+    b.x = 0; b.y = 3000; b.grounded = false; b.plat = null; g2.setState(b, 'air'); run(g2, 200); b.pct = 40; for (let i = 0; i < 200 && b.state !== 'ground'; i++) run(g2, 1);
+    for (let i = 0; i < 70; i++) run(g2, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }));
+    ok('brom : la chope est de nouveau pleine à la vie suivante', b.stocks === 2 && b.pct === 30, 'vies ' + b.stocks + ', ' + b.pct.toFixed(0) + ' %'); }
+  { const g3 = mk('brom', 'kael', 'socle'), [a, v] = g3.fighters; a.x = -250; v.x = 380; let hits = 0, last = 0;
+    for (let i = 0; i < 130; i++) { run(g3, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 })); if (v.pct > last) { hits++; last = v.pct; } const fo = g3.projs.find(p => p.kind === 'foam'); if (fo) { v.x = fo.x; v.vx = 0; } }
+    ok('brom : la chope éclate en flaque de mousse à plusieurs coups', hits >= 3, hits + ' coups, ' + v.pct.toFixed(1) + ' %'); }
+}
+{ // Mirel : permutation, glyphe, rappel, météore
+  let g = mk('mirel', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 60; a.facing = 1;
+  for (let i = 0; i < 70; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0 }));
+  ok('mirel : la permutation échange les places', a.x > 20 && v.x < -150 && v.pct > 3, `elle ${a.x.toFixed(0)}, lui ${v.x.toFixed(0)}, ${v.pct.toFixed(1)} %`);
+  g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; a.x = g.main.x2 - 60; a.facing = 1; air(v, g.main.x2 + 160, -40); v.facing = -1;
+  for (let i = 0; i < 40; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); if (i < 22) { v.x = g.main.x2 + 160; v.y = -40; v.vx = v.vy = 0; } }
+  ok('mirel : permuter avec un adversaire hors du terrain l’y envoie à sa place', a.x > g.main.x2 && v.x < g.main.x2, `elle ${a.x.toFixed(0)}, lui ${v.x.toFixed(0)} (bord ${g.main.x2})`);
+  g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; a.x = -200; v.x = 380; a.facing = 1;
+  for (let i = 0; i < 44; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 }));
+  const rune = g.projs.find(p => p.kind === 'rune'); v.x = rune ? rune.x : 0; v.y = 0; run(g, 20);
+  const before = v.pct; for (let i = 0; i < 20; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 }));
+  ok('mirel : le glyphe ne blesse pas seul, la 2e pression le fait jaillir', !!rune && before === 0 && v.pct > 10, `${before} → ${v.pct.toFixed(1)} %`);
+  g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; a.x = 100; v.x = -380; a.facing = 1;
+  for (let i = 0; i < 44; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 }));
+  const rx = g.projs.find(p => p.kind === 'rune').x; air(a, g.main.x2 + 260, 160); v.x = rx + 20; v.y = 0;
+  for (let i = 0; i < 60; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 }));
+  ok('mirel : le rappel la ramène sur son glyphe, qui explose à l’arrivée', Math.abs(a.x - rx) < 30 && a.grounded && v.pct > 10, `elle ${a.x.toFixed(0)} (glyphe ${rx.toFixed(0)}), ${v.pct.toFixed(1)} %`);
+  g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; air(a, 0, -200); v.x = 2000; const y0 = a.y; let top = 0;
+  for (let i = 0; i < 30; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 })); top = Math.min(top, a.y - y0); }
+  ok('mirel : sans glyphe, le rappel est un clignement vers le haut', top < -100, 'monte de ' + (-top).toFixed(0));
+  g = mk('mirel', 'kael', 'socle'); [a, v] = g.fighters; a.x = -200; v.x = 60; a.facing = 1;
+  for (let i = 0; i < 80; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); if (v.pct === 0) { v.x = 60; v.vx = 0; } }
+  ok('mirel : le météore tombe du ciel devant elle et touche', v.pct > 8, v.pct.toFixed(1) + ' %');
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

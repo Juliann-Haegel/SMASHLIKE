@@ -82,6 +82,9 @@ const SKINS_EXTRA = {
   zig: [{ main: '#84a81c', dark: '#3f4a12', accent: '#fde047', skin: '#84a81c', hair: '#e7e5e4' }, { main: '#57534e', dark: '#1c1917', accent: '#ef4444', skin: '#57534e', hair: '#fca5a5' }],
   groik: [{ main: '#2f7f9f', dark: '#164e63', accent: '#fb923c', skin: '#2f7f9f', hair: '#7c2d12' }, { main: '#8a8580', dark: '#44403c', accent: '#22d3ee', skin: '#a8a29e', hair: '#57534e' }],
   brak: [{ main: '#e5e7eb', dark: '#44403c', accent: '#f43f5e', skin: '#fbcfc0', hair: '#cbd5e1' }, { main: '#3f3f46', dark: '#0c0a09', accent: '#a3e635', skin: '#d6d3d1', hair: '#18181b' }],
+  sylve: [{ main: '#b91c1c', dark: '#292524', accent: '#fef3c7', skin: '#f2c9a0', hair: '#1f2937' }, { main: '#6d28d9', dark: '#1e1b4b', accent: '#5eead4', skin: '#e9d5c0', hair: '#e5e7eb' }],
+  brom: [{ main: '#3a3230', dark: '#7a1f1f', accent: '#f97316', skin: '#e8b48a', hair: '#e5e7eb' }, { main: '#a8743a', dark: '#3f5a2a', accent: '#a3e635', skin: '#d6c2ad', hair: '#3b2a20' }],
+  mirel: [{ main: '#b3261e', dark: '#431407', accent: '#fcd34d', skin: '#f0c8a0', hair: '#fde68a' }, { main: '#e7e5e4', dark: '#334155', accent: '#38bdf8', skin: '#e2d4c8', hair: '#7c2d12' }],
 };
 const SKIN_NAMES = ['Classique', 'Tenue 2', 'Tenue 3', 'Tenue 4'];
 const CHARS = {};
@@ -883,6 +886,163 @@ defChar('groik', {
   dspecialAir: move('dspecialAir', 60, [hp(12, 60, zone(0, 14, 28), 9, 280, 30, 60)], { air: true, vel: { s: 12, e: 60, vx: 0, vy: 15 }, landMove: 'dspecial' }),
 }));
 
+// ---------- SYLVE : archère — flèche en main au corps à corps, tirs dans toutes les directions ----------
+defChar('sylve', {
+  name: 'Sylve', title: 'La traqueuse', desc: 'Archère légère : une flèche à la main pour le corps à corps, l\'arc pour le reste. Tir visé à charger, que le stick incline vers le haut ou le bas ; volée de trois traits en éventail ; saut de l\'archère, qui décoche une flèche droit sous elle ; rupture : roulade arrière intouchable puis tir tendu.',
+  trait: 'Tirs orientables', blunt: false, ownKit: true,
+  weight: 99, walk: 6.0, initDash: 11, run: 10.6, dashLen: 11, traction: 0.55,
+  air: 6.2, airAdd: 0.42, airFric: 0.05, grav: 0.46, fall: 8.4, jump: 12.8, shorthop: 8.8, djump: 12.6,
+  h: 90, w: 40, range: 62, zoner: 1,
+  sk: { hip: [0, 30], sh: [2, 54], headR: 20, headD: 20, armU: 13, armL: 13, legU: 14, legL: 15, th: 9, blade: 30 },
+  look: { kind: 'ranger', pose: 'scarf', main: '#2a9fe0', dark: '#5a4636', accent: '#fde047', skin: '#f2c9a0', hair: '#8a5a3a',
+    alt: { main: '#3f8f4f', dark: '#3b2f25', accent: '#fdba74', skin: '#f2c9a0', hair: '#c2552d' } },
+}, Object.assign(common('wpn', 'foot', 60, 14, 7, 7, { py: 44 }), {
+  // Flèche tenue comme une dague : entaille, puis coup de pied.
+  jab: move('jab', 18, [hp(4, 6, arc('wpn', 70, -10, 48, 13, { px: 10, py: 50 }), 3.5, 361, 26, 18)], { next: 'jab2', nextFrom: 8 }),
+  jab2: move('jab2', 26, [hp(5, 8, thrust('foot', 5, 16, 56, 15, { px: 4, py: 34 }), 5.5, 361, 48, 80)]),
+  ftilt: move('ftilt', 30, [hp(7, 10, thrust('wpn', 0, 20, 68, 13, { px: 6, py: 48 }), 8.5, 361, 38, 86)]),
+  utilt: move('utilt', 28, [hp(6, 11, arc('wpn', 20, 160, 56, 15, { px: 0, py: 54 }), 7, 94, 40, 82)]),
+  dtilt: move('dtilt', 22, [hp(5, 8, thrust('wpn', -4, 14, 58, 13, { px: 0, py: 10 }), 6, 70, 34, 56)], { pose: 'crouch' }),
+  // Roulade : elle passe sous les coups hauts.
+  dash: move('dash', 34, [hp(6, 14, zone(20, 26, 24), 7.5, 60, 52, 56)], { vel: { s: 1, e: 14, vx: 9 }, low: [4, 14], pose: 'tackle' }),
+  // Tir à bout portant : dévastateur de près, il s'essouffle avec la distance.
+  fsmash: move('fsmash', 48, [
+    hp(14, 16, zone(54, 50, 22), 17, 38, 34, 104), hp(14, 17, zone(98, 50, 16), 11.5, 38, 30, 86), hp(15, 18, zone(138, 50, 13), 8, 38, 28, 70)], { charge: 8, shot: [14, 150, 0] }),
+  // Tir en chandelle : il part en biais vers le haut, loin au-dessus d'elle.
+  usmash: move('usmash', 46, [
+    hp(12, 14, zone(24, 96, 26), 15, 84, 36, 100), hp(12, 16, zone(56, 136, 17), 10.5, 80, 34, 88), hp(13, 17, zone(80, 172, 13), 7.5, 78, 30, 78)], { charge: 7, shot: [12, 190, 58] }),
+  // Fauchage : l'arc passe au ras du sol, devant puis derrière.
+  dsmash: move('dsmash', 46, [
+    hp(8, 11, zone(46, 14, 24), 12, 30, 36, 92, { dir: 'away' }), hp(14, 17, zone(-46, 14, 24), 13, 30, 36, 94, { dir: 'away' })], { charge: 5 }),
+  // Hélice : jambe tendue, elle tourne sur elle-même.
+  nair: move('nair', 38, [
+    hp(4, 9, zone(0, 30, 40), 10.5, 361, 30, 90, { dir: 'away' }), hp(10, 22, zone(0, 30, 33), 6, 361, 22, 60, { dir: 'away' })], { air: true, landLag: 7, ac: [3, 28], pose: 'spin' }),
+  // Flèche et arc plantés ensemble, de haut en bas devant elle.
+  fair: move('fair', 32, [hp(6, 10, arc('wpn', 62, -48, 66, 19, { px: 4, py: 48 }), 12, 48, 30, 102)], { air: true, landLag: 9, ac: [3, 23] }),
+  // Tir par-dessus l'épaule : elle se retourne et décoche derrière elle.
+  bair: move('bair', 38, [
+    hp(9, 12, zone(-50, 48, 31), 13, 35, 30, 104, { dir: 'back' }), hp(9, 13, zone(-98, 48, 22), 8.5, 35, 28, 78, { dir: 'back' })], { air: true, landLag: 10, ac: [4, 28], shot: [9, 108, 180] }),
+  // Tir en chandelle.
+  uair: move('uair', 34, [
+    hp(6, 8, zone(2, 104, 24), 10.5, 86, 32, 98), hp(6, 10, zone(3, 148, 16), 7, 86, 30, 80)], { air: true, landLag: 8, ac: [3, 24], shot: [6, 158, 90] }),
+  // Tir plongeant : la flèche part sous ses pieds et le recul la soulève un peu.
+  dair: move('dair', 40, [
+    hp(10, 13, zone(8, -12, 26), 11.5, 280, 24, 82), hp(10, 15, zone(10, -58, 20), 8, 280, 22, 68)], { air: true, landLag: 13, ac: [5, 30], vel: { s: 10, e: 10, vy: -4.5 }, shot: [10, 76, -84] }),
+  // Tir visé : maintenir spécial bande l'arc (flèche plus rapide et plus forte) ; le stick, vers le haut ou le bas, incline le tir.
+  nspecial: move('nspecial', 42, [], { proj: { at: 17, x: 34, y: 56, vx: 17, grav: 0.05, r: 12, life: 42, dmg: 7.5, ang: 40, bkb: 30, kbg: 58, kind: 'arrow', tilt: 0.55 },
+    charge: 13, chargeMax: 40, projCharge: 0.5, projGrow: { r: 0, dmg: 1.1, kbg: 0.55 }, pose: 'cast' }),
+  // Volée : trois traits courts en éventail, pour barrer le passage.
+  sspecial: move('sspecial', 44, [], { proj: { at: 16, x: 34, y: 58, vx: 11, r: 8, life: 16, dmg: 4, ang: 55, bkb: 34, kbg: 40, kind: 'dart', fan: [-0.3, 0.3] }, pose: 'cast' }),
+  // Saut de l'archère : elle bondit et décoche droit sous elle une flèche qui rabat.
+  uspecial: move('uspecial', 44, [], { vel: [{ s: 8, e: 8, vx: 0, vy: -13.2 }, { s: 9, e: 30, drift: 4.4 }],
+    proj: { at: 9, x: 4, y: 34, vx: 0.01, vy: 14, r: 11, life: 22, dmg: 8, ang: 272, bkb: 30, kbg: 70, kind: 'arrow' }, helpless: true, ledgeFrom: 12, once: 'up' }),
+  // Rupture : roulade arrière intouchable, puis une flèche tendue.
+  dspecial: move('dspecial', 46, [], { vel: [{ s: 4, e: 15, vx: -9, keep: true }, { s: 16, e: 16, vx: 0 }], intang: [4, 14],
+    proj: { at: 24, x: 36, y: 44, vx: 17, r: 9, life: 30, dmg: 7, ang: 38, bkb: 40, kbg: 60, kind: 'arrow' } }),
+}));
+
+// ---------- BROM : berserker — grande hache, plus il est blessé plus il frappe fort ----------
+defChar('brom', {
+  name: 'Brom', title: 'Le berserker', desc: 'Grande hache à deux mains, lente et lourde. Rage : ses coups gagnent jusqu\'à 30 % de dégâts à mesure qu\'il est blessé. Cri de guerre blindé qui repousse ; chope lancée en cloche, qui laisse une flaque de mousse ; bond du berserker ; lampée : trois gorgées par vie qui le soignent — et calment sa rage.',
+  trait: 'Rage', rage: 0.3, blunt: false, ownKit: true,
+  weight: 122, walk: 5.2, initDash: 10, run: 9.6, dashLen: 13, traction: 0.62,
+  air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.56, fall: 9.8, jump: 12.4, shorthop: 8.4, djump: 11.8,
+  h: 100, w: 50, range: 80,
+  sk: { hip: [0, 33], sh: [2, 60], headR: 22, headD: 22, armU: 15, armL: 15, legU: 16, legL: 16, th: 13, blade: 54 },
+  look: { kind: 'barbar', pose: 'brute', main: '#8a7868', dark: '#8a4a32', accent: '#fbbf24', skin: '#e8b48a', hair: '#b9aea4',
+    alt: { main: '#e5e1d8', dark: '#2f5d8a', accent: '#7dd3fc', skin: '#e8b48a', hair: '#c9772e' } },
+}, Object.assign(common('wpn', 'wpn', 72, 16, 9, 6, { py: 46 }), {
+  // Coup de pommeau, puis taille en biais.
+  jab: move('jab', 20, [hp(4, 6, thrust('hand', 0, 14, 50, 16, { px: 6, py: 52 }), 4.5, 361, 30, 20)], { next: 'jab2', nextFrom: 9 }),
+  jab2: move('jab2', 34, [hp(8, 11, arc('wpn', 80, -20, 70, 17, { px: 6, py: 54 }), 8.5, 361, 50, 84)]),
+  ftilt: move('ftilt', 38, [hp(10, 14, arc('wpn', 40, -30, 82, 18, { px: 4, py: 48 }), 11, 361, 42, 88)]),
+  utilt: move('utilt', 36, [hp(8, 14, arc('wpn', 10, 150, 76, 18, { px: 0, py: 56 }), 9.5, 94, 44, 80)]),
+  // Pelletée : la hache racle le sol et soulève.
+  dtilt: move('dtilt', 30, [hp(8, 11, thrust('wpn', -8, 20, 78, 15, { px: 0, py: 14 }), 9, 76, 40, 60)], { pose: 'crouch' }),
+  // Coup d'épaule : il encaisse sans broncher pendant la charge.
+  dash: move('dash', 44, [hp(8, 18, zone(28, 44, 28), 11, 50, 60, 62)], { vel: { s: 2, e: 18, vx: 8.5 }, armor: [6, 16], pose: 'tackle' }),
+  fsmash: move('fsmash', 58, [hp(19, 22, arc('wpn', 110, -30, 88, 20, { px: 4, py: 52 }), 20, 40, 38, 100)], { charge: 9 }),
+  usmash: move('usmash', 54, [hp(14, 20, arc('wpn', -10, 190, 84, 19, { px: 0, py: 58 }), 16, 88, 40, 96)], { charge: 8 }),
+  // Moulinet : un tour complet, devant puis derrière.
+  dsmash: move('dsmash', 56, [
+    hp(12, 15, zone(62, 20, 28), 15, 32, 38, 92, { dir: 'away' }), hp(18, 21, zone(-62, 20, 28), 16, 32, 38, 96, { dir: 'away' })], { charge: 7 }),
+  // Plaquage : à plat ventre, de tout son poids.
+  nair: move('nair', 44, [
+    hp(6, 10, zone(6, 30, 42), 12.5, 361, 36, 92), hp(11, 26, zone(6, 30, 35), 8, 361, 26, 62)], { air: true, landLag: 12, ac: [4, 32] }),
+  // Fendoir : la hache levée bien haut s'abat devant lui.
+  fair: move('fair', 46, [hp(12, 16, arc('wpn', 105, -40, 86, 21, { px: 4, py: 52 }), 15, 50, 36, 100)], { air: true, landLag: 15, ac: [5, 36] }),
+  bair: move('bair', 42, [hp(10, 13, arc('wpn', 150, 215, 86, 20, { px: 0, py: 46 }), 14, 35, 34, 102, { dir: 'back' })], { air: true, landLag: 13, ac: [5, 32] }),
+  uair: move('uair', 38, [hp(7, 12, arc('wpn', 30, 150, 82, 20, { px: 0, py: 58 }), 12, 84, 36, 96)], { air: true, landLag: 11, ac: [4, 28] }),
+  // Séant : il s'assoit dans le vide et tombe comme une pierre.
+  dair: move('dair', 50, [hp(12, 30, zone(0, 12, 38), 13, 275, 28, 76)], { air: true, landLag: 20, ac: [5, 42], vel: { s: 12, e: 30, vx: 0, vy: 12 }, bounceOnHit: -8 }),
+  // Cri de guerre : il hurle sans broncher sous les coups ; le souffle repousse au loin, le cri frappe de près.
+  nspecial: move('nspecial', 46, [hp(12, 16, zone(36, 52, 34, { magic: 1 }), 6, 50, 50, 40)], {
+    proj: { at: 12, x: 40, y: 52, vx: 11, r: 30, life: 24, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'roar', wind: 13 }, armor: [6, 22] }),
+  // Chope : lancée en cloche, elle se brise et laisse une flaque de mousse qui pique un moment.
+  sspecial: move('sspecial', 50, [], { proj: { at: 20, x: 26, y: 84, vx: 6.4, vy: -8.5, grav: 0.5, r: 13, life: 90, dmg: 6, ang: 70, bkb: 40, kbg: 40, kind: 'mug', spin: 0.35, crash: true,
+    burst: { kind: 'foam', r: 40, dmg: 1.6, ang: 80, bkb: 20, kbg: 8, life: 40, rehit: 7, arm: 0, fin: { dmg: 3, ang: 60, bkb: 50, kbg: 60 } } } }),
+  // Bond du berserker : il s'élance où pointe le stick, blindé, puis retombe hache en avant.
+  uspecial: move('uspecial', 56, [
+    hp(10, 22, zone(8, 50, 34), 5, 80, 60, 40), hp(26, 44, thrust('wpn', -60, 20, 70, 20, { px: 6, py: 40 }), 11, 285, 30, 70, { g: 1 })],
+    { aim: { at: 9, speed: 14.5, dur: 13 }, armor: [8, 22], helpless: true, ledgeFrom: 14, once: 'up' }),
+  // Lampée : trois gorgées par vie. Chacune soigne 10 % — et sa rage retombe d'autant.
+  dspecial: move('dspecial', 60, [], { heal: { at: 34, amt: 10, max: 3 } }),
+}));
+
+// ---------- MIREL : runiste — baguette et grimoire, elle joue avec les positions ----------
+const MIREL_PILIER = { kind: 'pillar', r: 48, dmg: 13, ang: 86, bkb: 55, kbg: 84, life: 9, pierce: true, arm: 0, lift: 36, vx: 0, vy: 0 };
+defChar('mirel', {
+  name: 'Mirel', title: 'La runiste', desc: 'Baguette et grimoire. Permutation : un orbe lent qui échange sa place avec celle de la cible. Glyphe : une rune posée au sol, qu\'une seconde pression fait jaillir en pilier. Rappel (spécial haut) : elle se téléporte sur son glyphe, qui explose à l\'arrivée — sans glyphe, un simple clignement. Météore : il tombe du ciel en biais.',
+  trait: 'Permutation', blunt: true, ownKit: true,
+  weight: 91, walk: 5.6, initDash: 9.8, run: 9.4, dashLen: 11, traction: 0.5,
+  air: 6.0, airAdd: 0.4, airFric: 0.05, grav: 0.42, fall: 7.6, jump: 12.4, shorthop: 8.4, djump: 13,
+  h: 88, w: 40, range: 60, zoner: 1,
+  sk: { hip: [0, 29], sh: [2, 52], headR: 20, headD: 20, armU: 13, armL: 13, legU: 14, legL: 14, th: 9 },
+  look: { kind: 'arcan', pose: 'mage', main: '#6a56b0', dark: '#b3186b', accent: '#e8742c', skin: '#f0c8a0', hair: '#1c1c22',
+    alt: { main: '#0f8f8f', dark: '#f59e0b', accent: '#fda4af', skin: '#f0c8a0', hair: '#fff7ed' } },
+}, Object.assign(common('hand', 'handB', 58, 17, 7, 7, { magic: 1 }), {
+  // Étincelle au bout de la baguette, puis une plus grosse.
+  jab: move('jab', 16, [hp(3, 5, zone(46, 52, 15, { magic: 1 }), 3, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
+  jab2: move('jab2', 28, [hp(5, 8, zone(56, 54, 20, { magic: 1 }), 5.5, 361, 50, 78)]),
+  // Coup de grimoire.
+  ftilt: move('ftilt', 30, [hp(7, 10, thrust('handB', 0, 14, 52, 17, { px: 6, py: 50 }), 8.5, 361, 38, 86)]),
+  utilt: move('utilt', 28, [hp(6, 12, zone(4, 100, 24, { magic: 1 }), 7.5, 90, 40, 82)]),
+  dtilt: move('dtilt', 24, [hp(6, 9, zone(50, 10, 18, { magic: 1 }), 6.5, 75, 36, 56)], { pose: 'crouch' }),
+  dash: move('dash', 36, [hp(6, 16, zone(22, 44, 26, { magic: 1 }), 8, 55, 55, 55)], { vel: { s: 1, e: 16, vx: 7.8 } }),
+  // Sceau : il éclate à un pas devant elle — bien plus fort en son centre.
+  fsmash: move('fsmash', 50, [
+    hp(14, 18, zone(80, 52, 30, { magic: 1 }), 17.5, 40, 36, 104), hp(14, 18, zone(44, 52, 20, { magic: 1 }), 12, 40, 34, 90)], { charge: 7, seal: [80, 52, 30] }),
+  // Geyser de pages : une première gerbe soulève, la seconde éjecte.
+  usmash: move('usmash', 48, [
+    hp(11, 13, zone(0, 74, 26, { magic: 1 }), 4, 90, 30, 10, { hl: 0.8, link: [0, 110, 6] }), hp(15, 19, zone(0, 122, 32, { magic: 1 }), 12, 88, 36, 100, { g: 1 })], { charge: 6, seal: [0, 122, 32] }),
+  // Aspiration : deux runes latérales ramènent contre elle, puis l'éclat central éjecte.
+  dsmash: move('dsmash', 50, [
+    hp(10, 12, zone(64, 22, 24, { magic: 1 }), 3.5, 20, 20, 8, { hl: 0.75, link: [0, 34, 7] }), hp(10, 12, zone(-64, 22, 24, { magic: 1 }), 3.5, 20, 20, 8, { hl: 0.75, link: [0, 34, 7] }),
+    hp(17, 20, zone(0, 36, 40, { magic: 1 }), 10.5, 62, 38, 100, { g: 1, dir: 'away' })], { charge: 5, seal: [0, 36, 40] }),
+  // Ronde : une étincelle fait le tour complet de son corps.
+  nair: move('nair', 40, [hp(5, 22, arc('hand', 90, -270, 48, 22, { px: 0, py: 42, magic: 1 }), 10.5, 361, 30, 90, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 30], pose: 'spin', orbit: [5, 22, 48, 42] }),
+  // Éventail : la baguette trace un arc d'étincelles, de haut en bas devant elle.
+  fair: move('fair', 34, [hp(7, 12, arc('hand', 58, -52, 68, 21, { px: 2, py: 46, magic: 1 }), 11, 45, 32, 98)], { air: true, landLag: 9, ac: [3, 25], pose: 'cast' }),
+  // Revers de grimoire.
+  bair: move('bair', 34, [hp(7, 10, thrust('handB', 180, 14, 58, 22, { px: 0, py: 48 }), 13, 35, 30, 104, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
+  uair: move('uair', 32, [hp(6, 11, arc('hand', 20, 160, 62, 20, { px: 0, py: 54, magic: 1 }), 10.5, 80, 32, 98)], { air: true, landLag: 8, ac: [3, 24] }),
+  // Pilon : elle se fige un instant dans les airs, puis l'éclat part sous elle. Il rabat au tout début.
+  dair: move('dair', 44, [
+    hp(13, 14, zone(0, -14, 31, { magic: 1 }), 12, 272, 22, 84), hp(15, 20, zone(0, -14, 27, { magic: 1 }), 8, 60, 30, 60)], { air: true, landLag: 14, ac: [5, 34], vel: { s: 5, e: 12, fallCap: 1 }, pose: 'cast' }),
+  // Permutation : un orbe lent. S'il touche, Mirel et sa cible échangent leurs places.
+  nspecial: move('nspecial', 38, [], { proj: { at: 14, x: 40, y: 56, vx: 11, r: 20, life: 58, dmg: 8, ang: 80, bkb: 46, kbg: 20, kind: 'swap', swap: true, uniq: true }, pose: 'cast' }),
+  // Glyphe : une rune posée au sol devant elle, pour sept secondes. Une 2e pression la fait jaillir en pilier. Un coup adverse l'efface.
+  sspecial: move('sspecial', 32, [], { proj: { at: 13, x: 110, y: 8, ground: true, vx: 0, r: 20, life: 420, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'rune', arm: 9999, uniq: true },
+    detonate: MIREL_PILIER, pose: 'cast' }),
+  detonate: move('detonate', 20, [], { pose: 'cast' }),
+  // Rappel : elle se téléporte sur son glyphe, qui explose à son arrivée. Sans glyphe : un clignement dans la direction du stick.
+  uspecial: move('uspecial', 46, [], { aim: { at: 10, speed: 24, dur: 8 }, recall: { kind: 'rune', burst: MIREL_PILIER }, intang: [8, 19], hidden: [10, 17], fxAt: [[10, 'shade'], [18, 'shade']],
+    helpless: true, ledgeFrom: 18, once: 'up', pose: 'cast' }),
+  // Météore : il tombe du ciel en biais, loin devant, et explose au sol.
+  dspecial: move('dspecial', 52, [], { proj: { at: 22, x: 70, y: 330, vx: 6.5, vy: 11, r: 24, life: 60, dmg: 12, ang: 300, bkb: 30, kbg: 70, kind: 'meteor', uniq: true, crash: true,
+    burst: { kind: 'blast', r: 60, dmg: 10, ang: 70, bkb: 50, kbg: 76, life: 7, arm: 0 } }, pose: 'cast' }),
+}));
+
 // ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
 // onKo / onHit : humeur après avoir mis un KO / après un gros coup reçu ; fear : pourcentage à partir duquel le personnage s'inquiète (0 = jamais).
 const PERSO = {
@@ -931,6 +1091,15 @@ const PERSO = {
   groik: { bio: 'Puglin grognon tiré de son terrier. Ne pense qu\'à creuser, manger et qu\'on lui fiche la paix. Très rancunier pour sa taille.',
     intro: ['Grouik. Dégage de mon trou.', 'Mmh ? C\'est l\'heure de manger ?'], ko: ['Grouik !', 'Bon débarras.', 'Et reviens pas.'], ouch: ['Groïk !', 'Mon groin !'], taunt: ['Snrrrk.'],
     win: 'Grouik. Je retourne dormir.', onKo: 'smug', onHit: 'angry', fear: 140 },
+  sylve: { bio: 'Chasseuse des hautes futaies. Patiente, moqueuse, incapable de rater une cible — ou de l\'admettre quand ça arrive.',
+    intro: ['Ne bouge pas, ça ira plus vite.', 'Tu fais une belle cible.'], ko: ['En plein dans le mille.', 'Suivant.', 'Trop lent.'], ouch: ['Hé, mon arc !', 'Tu vas le regretter.'], taunt: ['Je vise où je veux.'],
+    win: 'Jamais une flèche de trop.', onKo: 'smug', onHit: 'angry', fear: 110 },
+  brom: { bio: 'Bûcheron du Nord devenu bagarreur de taverne. Rit fort, tape fort, et se bat mieux une chope à la main.',
+    intro: ['Ha ! Enfin de la bagarre !', 'Tiens ma chope. Non, attends, je la garde.'], ko: ['HA HA !', 'À la tienne !', 'Du petit bois.'], ouch: ['Ça chatouille !', 'Encore ! Ça me réveille.'], taunt: ['Santé !'],
+    win: 'Tournée générale !', onKo: 'happy', onHit: 'angry', fear: 0 },
+  mirel: { bio: 'Runiste distraite, le nez dans son grimoire. Préfère déplacer le problème que l\'affronter — au sens propre.',
+    intro: ['Attends, je finis ma page.', 'Reste où tu es. Enfin… pour l\'instant.'], ko: ['Changement de place !', 'C\'était écrit.', 'Page suivante.'], ouch: ['Mon marque-page !', 'Ce n\'était pas dans le livre.'], taunt: ['Tu étais là ? Plus maintenant.'],
+    win: 'Tout était écrit page douze.', onKo: 'happy', onHit: 'worried', fear: 100 },
 };
 for (const id of CHAR_IDS) CHARS[id].perso = PERSO[id];
 

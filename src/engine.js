@@ -59,6 +59,8 @@ class Ctl {
   any() { return BTN.some(b => this.d[b]) || Math.abs(this.lx) > 0.5 || Math.abs(this.ly) > 0.5; }
 }
 
+// Incline la course d'un projectile de `a` radians vers le haut (du côté où il part).
+function tiltProj(p, a) { const d = sgn(p.vx) || 1, sp = Math.hypot(p.vx, p.vy), b = Math.atan2(-p.vy, Math.abs(p.vx)) + a; p.vx = d * Math.cos(b) * sp; p.vy = -Math.sin(b) * sp; p.v0 = p.vx; }
 function stickDir(c) {
   const ax = Math.abs(c.lx), ay = Math.abs(c.ly);
   if (ay > 0.45 && ay >= ax) return c.ly < 0 ? 'u' : 'd';
@@ -161,6 +163,16 @@ class Game {
     }
   }
   unground(f) { f.grounded = false; f.plat = null; }
+  // Permutation : le lanceur et sa cible échangent leurs places (le lanceur doit être libre de ses mouvements ou en plein coup).
+  swapPlaces(a, v) {
+    if (!a || a === v || !['ground', 'air', 'attack', 'helpless', 'land'].includes(a.state) || v.state === 'dead' || v.state === 'respawn') return;
+    const ax = a.x, ay = a.y, vx = v.x, vy = v.y;
+    this.ev('swap', ax, ay - a.ch.h * 0.5, 0); this.ev('swap', vx, vy - v.ch.h * 0.5, 1);
+    a.x = vx; a.y = vy - 2; v.x = ax; v.y = ay - 2; a.vx = 0; a.vy = Math.min(a.vy, 0);
+    this.unground(a); this.unground(v);
+    if (a.state === 'attack') a.moveAir = true; else if (a.state !== 'air' && a.state !== 'helpless') this.setState(a, 'air');
+    a.facing = sgn(v.x - a.x) || a.facing;
+  }
 
   startMove(f, name, by) {
     const m = f.ch.moves[name];
@@ -176,6 +188,7 @@ class Game {
       if (p) {
         if (p.t < 8) return false;
         Object.assign(p, m.detonate, { vx: 0, vy: 0, hit: {}, t: 0 });
+        if (m.detonate.lift) p.y -= m.detonate.lift;
         this.ev('blast', p.x, p.y, p.r);
         this.startMove(f, 'detonate');
         return true;
@@ -702,6 +715,13 @@ class Game {
         let ax = c.lx, ay = c.ly; const mag = Math.hypot(ax, ay);
         if (mag < 0.4) { ax = 0; ay = -1; } else { ax /= mag; ay /= mag; }
         f.aimX = ax; f.aimY = ay; if (Math.abs(ax) > 0.3) f.facing = sgn(ax);
+        if (m.recall) {                                                        // rappel : son glyphe posé l'attire à lui et explose à l'arrivée
+          const p = this.projs.find(q => q.owner === f.id && q.kind === m.recall.kind && q.life > 0 && q.t >= 8);
+          if (p) {
+            this.ev('shade', f.x, f.y - ch.h * 0.5, f.facing); f.x = p.x; f.y = (p.gy !== undefined ? p.gy : p.y) - 2; this.unground(f); f.moveAir = true; f.aimX = 0; f.aimY = 0;
+            const b = m.recall.burst; Object.assign(p, b, { hit: {}, t: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r);
+          }
+        }
       }
       if (t >= a.at && t < a.at + a.dur) {
         f.vx = f.aimX * a.speed; f.vy = f.aimY * a.speed;
@@ -719,7 +739,13 @@ class Game {
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
     if (m.proj && t === m.proj.at) {
       const k = f.charge / (m.chargeMax || 60), pr = this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * k : 1);
+      if (pr && m.proj.tilt) tiltProj(pr, -clamp(f.ctl.ly, -1, 1) * m.proj.tilt);                     // tir visé : le stick incline la flèche
+      if (pr && m.proj.fan) for (const a of m.proj.fan) { const q = this.spawnProj(f, m.proj, 1); if (q) tiltProj(q, a); }   // volée : d'autres traits en éventail
       if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
+    }
+    if (m.heal && t === m.heal.at) {                                                   // lampée : quelques gorgées par vie
+      if ((f.sips || 0) < m.heal.max) { f.sips = (f.sips || 0) + 1; f.pct = Math.max(0, f.pct - m.heal.amt); this.ev('heal', f.x, f.y - ch.h * 0.6); }
+      else this.ev('fizz', f.x + f.facing * 14, f.y - ch.h * 0.7);
     }
     if (m.drain && t >= m.drain.s && t <= m.drain.e) f.heat = Math.max(0, f.heat - m.drain.per);
     if (m.gain && t >= m.gain.s && t <= m.gain.e) f.heat = Math.min(100, f.heat + m.gain.per);
@@ -975,6 +1001,7 @@ class Game {
 
   applyHit(a, v, h, mul, hx, hy, proj, mv) {
     let dmg = h.dmg * mul;
+    if (a.ch.rage && !h.grab) dmg *= 1 + a.ch.rage * Math.min(a.pct, 120) / 120;      // berserker : plus il est blessé, plus il frappe fort
     if (mv && mv.name === 'counterAtk') dmg = Math.max(dmg, a.counterDmg || 0);
     const kd = a.ch.look.kind, sw = h.sw;
     this.el = proj ? proj.kind : !sw ? 'blunt' : sw.magic ? (a.ch.heat ? 'fire' : kd === 'bird' ? 'wind' : 'magic') : sw.limb === 'wpn' && !a.ch.blunt ? 'slash' : 'blunt';
@@ -1157,7 +1184,7 @@ class Game {
       r: p.r, life: p.life, dmg: p.dmg, ang: p.ang, bkb: p.bkb, kbg: p.kbg, kind: p.kind, t: 0, g: 0, dir: 'face',
       grav: p.grav || 0, stick: !!p.stick, arm: p.arm || 0, wind: p.wind || 0, pierce: !!p.pierce, stuck: null, hit: p.pierce ? {} : null, boom: p.boom || 0, v0: p.vx * f.facing, back: false,
     };
-    pr.snare = p.snare || 0; if (p.held) f.heldP = pr;
+    pr.snare = p.snare || 0; if (p.held) f.heldP = pr; pr.swap = !!p.swap; pr.crash = !!p.crash;
     pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
@@ -1213,6 +1240,9 @@ class Game {
         if (p.bounce && p.vy > 0) for (const sf of this.surfaces) {   // ricochet : rebondit sur le sol, un peu moins haut à chaque fois
           if (py <= sf.y + 0.01 && p.y >= sf.y - p.r * 0.5 && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y - p.r * 0.5; p.vy = -Math.max(3.2, p.vy * 0.78); p.bounce--; if (p.bounce < 1) p.grav *= 1.6; this.ev('land', p.x, sf.y); break; }
         }
+        if (p.crash && p.burst && p.vy > 0) for (const sf of this.surfaces) {   // se brise au sol : devient son éclat
+          if (py <= sf.y + 0.01 && p.y >= sf.y - 4 && p.x >= sf.x1 && p.x <= sf.x2) { const b = p.burst; Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, crash: false }); this.ev('blast', p.x, p.y, p.r); break; }
+        }
         if (p.stick && p.vy > 0) for (const sf of this.surfaces) {
           if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
         }
@@ -1246,6 +1276,7 @@ class Game {
         }
         if (this.overlap(p.x, p.y, p.r, v)) {
           this.applyHit(this.fighters[p.owner], v, p, 1, p.x, p.y, p, null);
+          if (p.swap) this.swapPlaces(this.fighters[p.owner], v);
           if (p.kind === 'mine') this.ev('blast', p.x, p.y, 40);
           if (p.kind === 'trap') this.ev('snap', p.x, p.y);
           if (p.burst && !(v.noBurst > 0)) { v.noBurst = p.burst.cd || 0; Object.assign(p, p.burst, { vx: 0, vy: 0, grav: 0, hit: { [v.id]: 1 }, t: 0, pierce: true, burst: null }); this.ev('blast', p.x, p.y, p.r); break; }
@@ -1274,7 +1305,7 @@ class Game {
     if (f.lastHit !== null && this.frame - f.lastHitT < 600) { const kl = this.fighters[f.lastHit]; kl.kos++; kl.koT = this.frame; f.koBy = kl.id; }
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
-    f.pct = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
+    f.pct = 0; f.sips = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
     f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
   }
   finish(timeout) {

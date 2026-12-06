@@ -74,6 +74,19 @@ class AI {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
       if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
       if (adx > 80 && adx < 200 && ady < 34 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 60);                                // charge du groin
+    } else if (id === 'sylve') {
+      if (adx > 190 && adx < 620 && ady < 150 && rnd() < p * 0.12) { const ok = sp(dir * 0.3, 0, 50, adx > 320 ? 12 + Math.floor(rnd(30)) : 0); this.aimLy = clamp(dy / Math.max(120, adx) * 1.6, -1, 1); return ok; }   // tir visé, incliné vers la cible
+      if (adx > 60 && adx < 170 && dy > -90 && dy < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                    // volée
+      if (adx < 110 && ady < 40 && f.grounded && o.state === 'attack' && rnd() < p * 0.25) return sp(dir * 0.3, 1, 60);               // rupture : elle se dégage et tire
+    } else if (id === 'brom') {
+      if (f.pct > 45 && (f.sips || 0) < 3 && f.grounded && (adx > 330 || oOff) && rnd() < p * 0.2) return sp(0, 1, 30);                // lampée, quand il a le temps
+      if (adx > 230 && adx < 330 && dy > -60 && dy < 30 && rnd() < p * 0.04) return sp(dir, 0, 60);                                   // chope en cloche
+      if (adx < 120 && ady < 50 && (o.state === 'attack' || oOff) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 60);                   // cri de guerre
+    } else if (id === 'mirel') {
+      const rune = own('rune'), off = f.x < g.main.x1 || f.x > g.main.x2;
+      if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
+      if (!own('swap') && adx > 110 && adx < 560 && ady < 70 && rnd() < p * (oOff && !off ? 0.02 : 0.1)) return sp(dir * 0.3, 0, 40); // permutation
+      if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
     }
@@ -104,9 +117,10 @@ class AI {
 
     if (this.spHold > 0) {                       // spécial maintenu (charge)
       this.spHold--;
-      if (S === 'attack' && f.move && f.move.charge !== undefined) { r.lx = 0; r.special = true; return r; }
+      if (S === 'attack' && f.move && f.move.charge !== undefined) { r.lx = 0; r.special = true; if (f.move.proj && f.move.proj.tilt) r.ly = this.aimLy || 0; return r; }
       if (S !== 'ground' && S !== 'attack') this.spHold = 0;
     }
+    if (S === 'attack' && f.move && f.move.proj && f.move.proj.tilt && f.mt <= f.move.proj.at) r.ly = this.aimLy || 0;   // tir visé : garde l'inclinaison jusqu'au départ de la flèche
     if (S === 'attack' && f.move && f.move.burrow) { r.lx = adx > 16 ? dir : 0; return r; }                    // terrier : file sous l'adversaire
     if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
     if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) { r.lx = dir * 0.5; r.special = rnd() < 0.3 + lv * 0.05; return r; }   // enchaînement au bouton spécial
@@ -120,6 +134,10 @@ class AI {
     if (ch.id === 'nova' && (S === 'ground' || S === 'air') && lv >= 2) {      // fait exploser l'orbe quand la cible est dedans
       const orb = g.projs.find(q => q.owner === f.id && q.kind === 'orb' && q.life > 0);
       if (orb && orb.t >= 8 && o.invuln <= 0 && Math.hypot(orb.x - o.x, orb.y - (o.y - o.ch.h / 2)) < 64 && rnd() < 0.2 + lv * 0.08) { r.lx = 0; r.ly = 0; r.special = true; return r; }
+    }
+    if (ch.id === 'mirel' && (S === 'ground' || S === 'air') && lv >= 2) {     // fait jaillir le glyphe quand la cible passe dessus
+      const ru = g.projs.find(q => q.owner === f.id && q.kind === 'rune' && q.life > 0);
+      if (ru && ru.t >= 10 && o.invuln <= 0 && Math.abs(ru.x - o.x) < 52 && o.y > ru.y - 95 && o.y < ru.y + 30 && rnd() < 0.2 + lv * 0.08) { r.lx = dir; r.ly = 0; r.special = true; return r; }
     }
     if (S === 'hitstun') {
       this.dis = true; this.esc = 0;
@@ -382,6 +400,7 @@ class AI {
         else if (k < 0.68) { r.lx = dir * 0.7; r.attack = true; this.cd = 18; }
         else if (k < 0.8) { r.ly = 0.7; r.attack = true; this.cd = 14; }
         else if (k < 0.9) { r.grab = true; this.cd = 20; }
+        else if (ch.ownKit) { if (k < 0.95) { r.ly = -0.7; r.lx = dir * 0.2; } r.attack = true; this.cd = 12; }               // leurs spéciaux ne se lancent pas au corps à corps (voir kit)
         else if (k < 0.95) { r.lx = dir; r.special = true; this.cd = 30; }
         else { r.ly = 1; r.lx = 0; r.special = true; this.cd = 30; }
       }
@@ -395,7 +414,7 @@ class AI {
     } else if (dy < -100 && adx < 200 && rnd() < p * 0.4) { r.jump = true; this.jumpHold = 8; this.cd = 14; }
     else if (canHit && adx > range + 10 && adx < range + 130 && Math.abs(dy) < 40 && Math.abs(f.vx) > ch.run * 0.8 && rnd() < p * 0.3) {
       r.lx = dir; if (o.state === 'shield' || rnd() < 0.25) r.grab = true; else r.attack = true; this.cd = 20;
-    } else if (canHit && ch.zoner === 1 && adx > 170 && adx < 620 && Math.abs(dy) < 80 && rnd() < p * 0.2) {
+    } else if (canHit && ch.zoner === 1 && !ch.ownKit && adx > 170 && adx < 620 && Math.abs(dy) < 80 && rnd() < p * 0.2) {
       const hasOrb = g.projs.some(q => q.owner === f.id && q.kind === 'orb');
       if (!hasOrb && (adx < 340 || rnd() < 0.5)) r.lx = dir * 0.3; else r.lx = dir;       // un orbe à la fois, sinon trait rapide
       r.special = true; this.cd = 24;
