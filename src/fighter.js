@@ -1121,6 +1121,7 @@ function drawFighter(ctx, f, g, opts) {
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
   ctx.save(); ctx.translate(f.x, f.y);
+  if (f.eat) { ctx.translate(0, -h * 0.4); ctx.scale(1 - f.eat, 1 - f.eat); ctx.translate(0, h * 0.4); }   // happé : il rapetisse en entrant dans la gueule
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
   if (f.frozen && S === 'hitstun') ctx.translate(rnd(-4, 4), rnd(-3, 3));

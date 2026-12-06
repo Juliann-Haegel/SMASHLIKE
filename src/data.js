@@ -690,7 +690,7 @@ defChar('rotin', {
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
 // Modèle et accessoires : « KayKit Skeletons » de Kay Lousberg (CC0).
 defChar('osgar', {
-  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Hache lancée en cloche, charge au bouclier, toupie. Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
+  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Grande hache lancée en cloche qui éjecte fort, charge au bouclier, toupie. Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
   trait: 'Bouclier levé', frontGuard: true, blunt: false,
   weight: 114, walk: 5.6, initDash: 10.4, run: 9.6, dashLen: 12, traction: 0.62,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.52, fall: 9.4, jump: 12.6, shorthop: 8.6, djump: 12.2,
@@ -725,8 +725,8 @@ defChar('osgar', {
   bair: move('bair', 34, [hp(8, 12, thrust('wpn', 180, 20, 66, 17, { px: -4, py: 42 }), 13.5, 38, 32, 104, { dir: 'back' })], { air: true, landLag: 10, ac: [4, 30] }),
   uair: move('uair', 32, [hp(6, 11, arc('wpn', 30, 120, 68, 16, { px: 4, py: 56 }), 10.5, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 26] }),
   dair: move('dair', 48, [hp(13, 19, thrust('wpn', -70, 20, 66, 17, { px: 4, py: 36 }), 14, 275, 28, 84)], { air: true, landLag: 16, ac: [5, 40] }),
-  // Hache lancée en cloche : elle passe au-dessus des tirs tendus et retombe.
-  nspecial: move('nspecial', 46, [], { proj: { at: 16, x: 38, y: 66, vx: 8.6, vy: -8.2, grav: 0.44, r: 18, life: 80, dmg: 12, ang: 50, bkb: 50, kbg: 72, kind: 'axe', uniq: true, spin: 0.5 } }),
+  // Hache lancée en cloche : une grande hache de jet, qui passe au-dessus des tirs tendus, retombe et éjecte fort.
+  nspecial: move('nspecial', 46, [], { proj: { at: 16, x: 40, y: 70, vx: 8.6, vy: -8.2, grav: 0.44, r: 26, life: 80, dmg: 14, ang: 48, bkb: 60, kbg: 94, kind: 'axe', uniq: true, spin: 0.42 } }),
   // Charge au bouclier : rien ne l'arrête de face.
   sspecial: move('sspecial', 58, [hp(11, 32, zone(36, 44, 29), 14, 42, 64, 88)], { vel: { s: 9, e: 32, vx: 9.8 }, armor: [7, 32], guard: [4, 38] }),
   // Toupie : la hache tournoie et l'emporte vers le haut.
@@ -787,7 +787,7 @@ defChar('morvane', {
 // ---------- ZIG : diablotin — rapide, fragile, se soigne en frappant. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('zig', {
-  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Morsure (spécial bas) : une prise qui le soigne beaucoup.',
+  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Gueule (spécial bas) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick.',
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
@@ -823,8 +823,8 @@ defChar('zig', {
     hp(6, 10, zone(0, 46, 36), 4, 86, 70, 20, { dir: 'away' }),
     hp(16, 22, arc('wpn', -10, 85, 64, 16, { px: 0, py: 48 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
-  // Morsure : une prise courte, à travers la garde, qui le soigne de presque tout ce qu'elle inflige.
-  dspecial: move('dspecial', 50, [hp(12, 15, zone(30, 42, 20), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 60, dir: 'face', leech: 0.9 } })]),
+  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
+  dspecial: move('dspecial', 52, [hp(13, 17, zone(42, 58, 24), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------

@@ -718,7 +718,7 @@ defChar('rotin', {
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
 // Modèle et accessoires : « KayKit Skeletons » de Kay Lousberg (CC0).
 defChar('osgar', {
-  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Hache lancée en cloche, charge au bouclier, toupie. Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
+  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Grande hache lancée en cloche qui éjecte fort, charge au bouclier, toupie. Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
   trait: 'Bouclier levé', frontGuard: true, blunt: false,
   weight: 114, walk: 5.6, initDash: 10.4, run: 9.6, dashLen: 12, traction: 0.62,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.52, fall: 9.4, jump: 12.6, shorthop: 8.6, djump: 12.2,
@@ -753,8 +753,8 @@ defChar('osgar', {
   bair: move('bair', 34, [hp(8, 12, thrust('wpn', 180, 20, 66, 17, { px: -4, py: 42 }), 13.5, 38, 32, 104, { dir: 'back' })], { air: true, landLag: 10, ac: [4, 30] }),
   uair: move('uair', 32, [hp(6, 11, arc('wpn', 30, 120, 68, 16, { px: 4, py: 56 }), 10.5, 84, 30, 92)], { air: true, landLag: 8, ac: [3, 26] }),
   dair: move('dair', 48, [hp(13, 19, thrust('wpn', -70, 20, 66, 17, { px: 4, py: 36 }), 14, 275, 28, 84)], { air: true, landLag: 16, ac: [5, 40] }),
-  // Hache lancée en cloche : elle passe au-dessus des tirs tendus et retombe.
-  nspecial: move('nspecial', 46, [], { proj: { at: 16, x: 38, y: 66, vx: 8.6, vy: -8.2, grav: 0.44, r: 18, life: 80, dmg: 12, ang: 50, bkb: 50, kbg: 72, kind: 'axe', uniq: true, spin: 0.5 } }),
+  // Hache lancée en cloche : une grande hache de jet, qui passe au-dessus des tirs tendus, retombe et éjecte fort.
+  nspecial: move('nspecial', 46, [], { proj: { at: 16, x: 40, y: 70, vx: 8.6, vy: -8.2, grav: 0.44, r: 26, life: 80, dmg: 14, ang: 48, bkb: 60, kbg: 94, kind: 'axe', uniq: true, spin: 0.42 } }),
   // Charge au bouclier : rien ne l'arrête de face.
   sspecial: move('sspecial', 58, [hp(11, 32, zone(36, 44, 29), 14, 42, 64, 88)], { vel: { s: 9, e: 32, vx: 9.8 }, armor: [7, 32], guard: [4, 38] }),
   // Toupie : la hache tournoie et l'emporte vers le haut.
@@ -815,7 +815,7 @@ defChar('morvane', {
 // ---------- ZIG : diablotin — rapide, fragile, se soigne en frappant. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('zig', {
-  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Morsure (spécial bas) : une prise qui le soigne beaucoup.',
+  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Gueule (spécial bas) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick.',
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
@@ -851,8 +851,8 @@ defChar('zig', {
     hp(6, 10, zone(0, 46, 36), 4, 86, 70, 20, { dir: 'away' }),
     hp(16, 22, arc('wpn', -10, 85, 64, 16, { px: 0, py: 48 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
-  // Morsure : une prise courte, à travers la garde, qui le soigne de presque tout ce qu'elle inflige.
-  dspecial: move('dspecial', 50, [hp(12, 15, zone(30, 42, 20), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 60, dir: 'face', leech: 0.9 } })]),
+  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
+  dspecial: move('dspecial', 52, [hp(13, 17, zone(42, 58, 24), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
@@ -1243,7 +1243,7 @@ class Game {
     if (f.footCd > 0) f.footCd--;
     if (f.fxJ > 0) f.fxJ--;
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
-    f.intang = false; f.hidden = false; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
+    f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
     if (f.curse > 0) {                                                       // malédiction : un point de dégâts toutes les demi-secondes
       f.curse--;
       if (f.curse % 30 === 0 && f.state !== 'dead' && f.state !== 'respawn') { f.pct += K.DMG1V1; const a = this.fighters[f.curseBy]; if (a) a.dealt += K.DMG1V1; this.ev('curse', f.x, f.y - ch.h * 0.6, 1); }
@@ -1421,22 +1421,28 @@ class Game {
       }
       case 'held': break;
       case 'throw': {
-        const v = f.grabbed;
-        if (!f.grounded) { if (f.t < 12) { f.vx *= 0.8; f.vy = 0; } else this.airPhysics(f, 0.6); }
-        if (f.t === 12 && v) {
+        const v = f.grabbed, cw = f.throwDir === 'cmd' && f.cmd.chew ? f.cmd.chew : null, rel = 12 + (cw ? cw.n * cw.every : 0);   // gueule : il mâche avant de recracher
+        if (!f.grounded) { if (f.t < rel) { f.vx *= 0.8; f.vy = cw && f.t >= 12 ? Math.min(f.vy + 0.14, 2.4) : 0; } else this.airPhysics(f, 0.6); }
+        if (cw && v && f.t > 12 && f.t < rel && (f.t - 12) % cw.every === 0) {       // un coup de dents : quelques dégâts, et il s'en nourrit
+          const d = cw.dmg * K.DMG1V1, hv = d * (f.cmd.leech || ch.leech || 0);
+          v.pct += d; f.dealt += d; f.pct = Math.max(0, f.pct - hv);
+          this.ev('chew', v.x, v.y - 10, f.id);
+        }
+        if (f.t === rel && v) {
           let th = f.throwDir === 'cmd' ? f.cmd : ch.throws[f.throwDir];
           f.grabbed = null; v.grabbedBy = null;
           let dirx = th.dir === 'back' ? -f.facing : f.facing;
-          if (th.aim && Math.hypot(c.lx, c.ly) > 0.4) {                    // lancer dirigé : la cible part où pointe le stick (pas plus bas que 30° sous l'horizontale)
+          if (th.aim && Math.hypot(c.lx, c.ly) > 0.4 && !(cw && c.ly > 0.5 && Math.abs(c.lx) < 0.5)) {                    // lancer dirigé : la cible part où pointe le stick (pas plus bas que 30° sous l'horizontale)
             if (Math.abs(c.lx) > 0.3) dirx = sgn(c.lx);
             let deg = Math.atan2(-c.ly, Math.abs(c.lx)) / D2R; deg = Math.max(-30, deg); th = Object.assign({}, th, { ang: deg < 0 ? deg + 360 : deg });
           }
           this.el = 'blunt';
           const key = 'throw' + f.throwDir, mul = this.staleMul(f, key);
           this.staleAdd(f, key, this.frame);
+          if (cw) { v.x = f.x + dirx * (ch.w * 0.5 + v.ch.w * 0.5 + 6); v.y = f.y - 8; v.grounded = false; v.plat = null; this.ev('spit', v.x, v.y - v.ch.h * 0.5, dirx); }
           this.launch(f, v, { dmg: th.dmg * mul, ang: th.ang, bkb: th.bkb, kbg: th.kbg, leech: th.leech, curse: th.curse }, dirx, v.x, v.y - v.ch.h * 0.5, false, true);
         }
-        if (f.t >= 32) this.setState(f, f.grounded ? 'ground' : 'air');
+        if (f.t >= rel + 20) this.setState(f, f.grounded ? 'ground' : 'air');
         break;
       }
       case 'respawn': {
@@ -1864,6 +1870,7 @@ class Game {
       if (a.throwDir === 'b') ox = lerp(ox, -ox, k);
       else if (a.throwDir === 'u') oy = -a.ch.h * 0.7 * k;
       else if (a.throwDir === 'cmd' && a.cmd.far) { ox = a.farX - a.x; oy = a.farY - a.y - 26 * easeOutQ(k); }   // poigne spectrale : soulevée là où elle a été prise
+      else if (a.throwDir === 'cmd' && a.cmd.chew) { const e = easeOutQ(Math.min(1, a.t / 8)); ox = lerp(ox, a.facing * a.ch.w, e); oy = (v.ch.h * 0.4 - a.ch.h * 0.78) * e; v.eat = 0.8 * e; if (a.t >= 8) v.hidden = true; }   // gueule : aspirée puis enfermée dans la bouche
       else if (a.throwDir === 'cmd') { oy = -a.ch.h * 0.85 * Math.sin(k * Math.PI * 0.75); ox *= 1 - 0.5 * k; }
     }
     v.x = a.x + ox; v.y = a.y + oy; v.facing = -a.facing; v.vx = v.vy = v.lvx = v.lvy = 0;
@@ -2811,6 +2818,8 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 24; i++) { const a = rnd(TAU), sp = rnd(3, 11); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(18, 34), max: 34, col: '#9be7ff', size: rnd(4, 9) }); }
         View.shake = 12; snd && snd.play('break'); break;
       case 'counter': addPart({ kind: 'ring', x: e.x, y: e.y, life: 18, max: 18, col: '#fbbf24', size: 90 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#fbbf24', size: 80, rot: 0.4 }); snd && snd.play('shield'); break;
+      case 'chew': for (let i = 0; i < 5; i++) { const a = rnd(TAU), sp = rnd(2, 5); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#fde68a', size: rnd(3, 6) }); } View.shake = Math.max(View.shake, 3); snd && snd.play('chew'); break;
+      case 'spit': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 46 }); for (let i = 0; i < 7; i++) addPart({ kind: 'dust', x: e.x, y: e.y + rnd(-10, 10), vx: (e.a || 0) * rnd(2, 6), vy: rnd(-2, 1), life: 16, max: 16, col: '#e0f2fe', size: rnd(3, 7) }); snd && snd.play('spit'); break;
       case 'grab': addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffffff', size: 30 }); snd && snd.play('grab'); break;
       case 'shoot': snd && snd.play('shoot'); break;
       case 'ledge': addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffffff', size: 22 }); snd && snd.play('ledge'); break;
@@ -3384,15 +3393,19 @@ function drawProj(ctx, p, g) {
     const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#fef3c7'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 1.9, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * 0.62, 0, TAU); ctx.fill(); ctx.stroke();
-  } else if (p.kind === 'axe') {                // hache lancée : elle tournoie
-    ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.25;
+  } else if (p.kind === 'axe') {                // grande hache de jet à deux tranchants : elle tournoie
+    ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.45;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.28; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, l * 1.05, -2.2, -0.5); ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#10121a'; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.95, 0); ctx.stroke();
-    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.95, 0); ctx.stroke();
-    ctx.fillStyle = '#d6dbe4'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(l * 0.35, -2); ctx.quadraticCurveTo(l * 0.5, -l * 0.95, l * 1.25, -l * 0.8); ctx.quadraticCurveTo(l * 1.0, -l * 0.3, l * 1.2, 0); ctx.lineTo(l * 0.95, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(l * 0.62, -l * 0.72); ctx.quadraticCurveTo(l * 0.9, -l * 0.86, l * 1.16, -l * 0.74); ctx.stroke();
+    ctx.globalAlpha = 0.3; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, l * 1.05, -2.4, -0.5); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, l * 1.05, 0.75, 2.2); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#10121a'; ctx.lineWidth = 9.5; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.98, 0); ctx.stroke();
+    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.98, 0); ctx.stroke();
+    ctx.strokeStyle = '#5b4630'; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(-l * 0.72, 0); ctx.lineTo(-l * 0.5, 0); ctx.stroke();
+    for (const sd of [-1, 1]) {
+      ctx.fillStyle = '#c3c9d4'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(l * 0.36, sd * 2.5); ctx.quadraticCurveTo(l * 0.42, sd * l * 0.8, l * 1.18, sd * l * 0.86); ctx.quadraticCurveTo(l * 0.9, sd * l * 0.36, l * 1.04, sd * 2.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l * 0.56, sd * l * 0.7); ctx.quadraticCurveTo(l * 0.84, sd * l * 0.84, l * 1.08, sd * l * 0.8); ctx.stroke();
+    }
+    ctx.fillStyle = '#6b7280'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.rect(l * 0.5, -5.5, l * 0.42, 11); ctx.fill(); ctx.stroke();
   } else if (p.kind === 'wisp') {               // feu follet : flamme pâle qui traîne une queue ondulante
     const sp = Math.hypot(p.vx, p.vy) || 1, ux = -Math.abs(p.vx) / sp, uy = -p.vy / sp, r = p.r * (0.9 + 0.1 * Math.sin(p.t * 0.4));
     ctx.lineCap = 'round';
@@ -4761,6 +4774,7 @@ function drawFighter(ctx, f, g, opts) {
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
   ctx.save(); ctx.translate(f.x, f.y);
+  if (f.eat) { ctx.translate(0, -h * 0.4); ctx.scale(1 - f.eat, 1 - f.eat); ctx.translate(0, h * 0.4); }   // happé : il rapetisse en entrant dans la gueule
   if (S === 'buried') { ctx.beginPath(); ctx.rect(-w * 2, -h * 2, w * 4, h * 2 + 1); ctx.clip(); }
   if ((f.invuln > 0 || f.intang) && ((fr >> 1) & 1)) ctx.globalAlpha = 0.45;
   if (f.frozen && S === 'hitstun') ctx.translate(rnd(-4, 4), rnd(-3, 3));
@@ -6639,7 +6653,7 @@ function clipSkin(c, m, O) {
   if (A.arms) part(g3pose(m, A.arms.clip, A.arms.f, buf('tmp2')), O.armRe, 'armBones');             // les bras jouent une autre animation que le corps
   if (A.turn) { if (out !== O.tmp3) { const cp = buf('tmp3'); cp.q.set(out.q); cp.t.set(out.t); out = cp; } for (const q of A.turn) g3poseTurn(m, out, q[0], q[1], q[2]); }
   const G = gorG(c.h * (O.k || 1), Object.assign({}, A, { ax: 0, az: 0 }), m);
-  g3poseApply(m, out, G, O);
+  O.A = A; g3poseApply(m, out, G, O);
   if (A.hide) { const M = m.mats; for (const n of A.hide) { const j = m.id[n] * 12; for (const e of [0, 1, 2, 4, 5, 6, 8, 9, 10]) M[j + e] = 0; } g3skin(m); }   // accessoire lancé ou rangé : ses sommets sont ramenés en un point
   const shift = (dx, dy) => { const M = m.mats; for (let j = 0; j < m.names.length; j++) { M[j * 12 + 3] += dx; M[j * 12 + 7] += dy; } G.t[0] += dx; G.t[1] += dy; g3skin(m); };
   if (A.hang) { const p = g3jointAt(m, O.hand, G); shift(A.hang[0] - p[0], A.hang[1] - p[1] - c.h * 0.06); }      // suspendu au rebord : la main levée est amenée sur le rebord
@@ -7006,7 +7020,7 @@ function clipPose(P, f, U, fr, O) {
     case 'ledgeup': A = span(C.ledgeup, t / 30, { blend: 5 }); break;
     case 'holding': A = fix(C.hold, { blend: 4 }); break;
     case 'held': A = an(C.held[0], C.held[1] + 3 * Math.sin(fr * 0.4), { pitch: -0.4, py: h * 0.4, blend: 4 }); break;
-    case 'throw': { const d = f.throwDir; A = span(C['throw' + d] || C.throwf, t / 14, { blend: 3 }); key = 'throw' + d; break; }
+    case 'throw': { const d = f.throwDir, cu = O.custom && O.custom['throw' + d]; A = cu ? cu(f, { an, fix, span, cyc, h, fr, t }) : span(C['throw' + d] || C.throwf, t / 14, { blend: 3 }); key = 'throw' + d; break; }
     case 'stun': A = an(C.stun[0], C.stun[1] + 2 * Math.sin(t * 0.13), { pitch: Math.sin(t * 0.13) * 0.14, py: 0 }); break;
     case 'taunt': A = span(C.taunt, t / 58); th = 0.8; break;
     case 'buried': A = idle(); break;
@@ -7149,7 +7163,6 @@ IMP.moves = {
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [5, 7], [9, 9.5], [16, 12], [26, 13]] },
   dair: { clip: 'Sword_Heavy_Combo', legs: 1, ramp: 3, out: 10, k: [[0, 70], [9, 75.5], [11, 77], [15, 81], [28, 96], [40, 104]] },
   nspecial: { clip: 'Idle_Rail_Call', out: 8, k: [[0, 2], [10, 14], [15, 22], [30, 40], [40, 60]] },
-  dspecial: { clip: 'Zombie_Scratch', out: 10, k: [[0, 6], [9, 12], [12, 15], [15, 20], [30, 36], [50, 54]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [6, 6], [9, 9], [34, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [9, 6], [13, 9], [42, 14]] },
   ledgeAtk: { clip: 'Sword_Regular_C', k: [[0, 0], [20, 5], [24, 7], [26, 10], [54, 16]] },
@@ -7168,6 +7181,65 @@ IMP.custom = {
     if (t < 14) return { A: X.an('NinjaJump_Start', lerp(0, 12, t / 14), { ramp: 3, blend: 3 }) };
     if (t < 30) return { A: X.an('Sword_Regular_A', gorTime({ k: [[14, 5], [16, 7], [22, 9.5], [30, 12]] }, m, t), { legs: 1, blend: 3 }), key: 'bondHit' };
     return { A: X.fall(), key: 'bondOut' }; },
+  // gueule : il se cabre, la tête enfle et la mâchoire s'ouvre en grand, puis tout le buste plonge en avant, museau relevé
+  dspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
+    return { A: X.an('Zombie_Scratch', gorTime({ k: [[0, 7], [10, 12.5], [22, 11.5], [40, 4], [52, 0]] }, m, t), { blend: 3, pitch: lerp(IMP.back * easeIO(clamp(t / 9, 0, 1)), IMP.dive, k) * out, py: 0, floor: 0, turn: IMP.lift(0.55 * k * out) }) }; },
+  // gueule pleine : il se redresse, mâche en se dandinant, se cabre puis recrache d'un coup de tête
+  throwcmd: (f, X) => { const t = X.t, cw = f.cmd && f.cmd.chew, ev = cw ? cw.every : 11, rel = cw ? 12 + cw.n * ev : 12, Z = 'Zombie_Scratch', py = 0;
+    if (t < 8) { const k = 1 - easeIO(t / 8); return X.an(Z, lerp(10, 12.5, k), { blend: 2, floor: 0, pitch: IMP.dive * k, py, turn: IMP.lift(0.55 * k) }); }
+    if (t < rel - 6) return X.an(Z, 10 + 1.3 * Math.sin((t - 12) / ev * TAU), { blend: 3, pitch: 0.05 * Math.sin((t - 12) / ev * TAU), py });
+    if (t < rel - 1) { const k = easeIO((t - rel + 6) / 5); return X.an(Z, lerp(10, 13, k), { blend: 2, pitch: IMP.back * 1.2 * k, py }); }
+    const k = easeOutQ(clamp((t - rel + 1) / 4, 0, 1)), out = 1 - easeIO(clamp((t - rel - 5) / 14, 0, 1));
+    return X.an(Z, lerp(13, 4, 1 - out), { blend: 2, floor: 0, pitch: lerp(IMP.back * 1.2, IMP.dive, k) * out, py, turn: IMP.lift(0.55 * k * out) }); },
+};
+IMP.back = 0.2; IMP.dive = -0.5; IMP.lift = k => [['neck_01', [1, 0, 0], -0.36 * k], ['Head', [1, 0, 0], -0.9 * k]];
+// ---------- La gueule de Zig ----------
+// Sa tête est un seul os. Au premier dessin, le menton, la lèvre du bas et les dents du bas passent sur un os libre du bout
+// d'un doigt : cet os suit la tête et pivote autour de la charnière de la mâchoire. La tête elle-même enfle pendant la morsure.
+IMP.jawBone = 'index_04_leaf_l'; IMP.hinge = [0, 1.452, 0.055];
+function impJaw(m) {
+  if (m.jawOk) return; m.jawOk = true;
+  const H = m.id.Head, B = m.id[IMP.jawBone], bs = atob(MODELS.imp.idx), u8 = new Uint8Array(bs.length); for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+  const idx = new Uint16Array(u8.buffer), par = new Int32Array(m.nv), seen = new Map();
+  for (let i = 0; i < m.nv; i++) { const k = Math.round(m.pos[i * 3] * 5000) + ',' + Math.round(m.pos[i * 3 + 1] * 5000) + ',' + Math.round(m.pos[i * 3 + 2] * 5000); if (!seen.has(k)) seen.set(k, i); par[i] = seen.get(k); }
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
+  const cnt = new Map(), low = new Map();                                    // morceaux du maillage : la peau d'un seul tenant, chaque dent à part
+  for (let i = 0; i < m.nv; i++) { const r = find(i); cnt.set(r, (cnt.get(r) || 0) + 1); low.set(r, Math.min(low.has(r) ? low.get(r) : 9, m.pos[i * 3 + 1])); }
+  for (let i = 0; i < m.nv; i++) {
+    let k = -1, e = -1; for (let q = 0; q < 4; q++) { if (m.jn[i * 4 + q] === H && m.wt[i * 4 + q] > 0) k = q; else if (m.wt[i * 4 + q] === 0) e = q; }
+    if (k < 0 || e < 0) continue;
+    const r = find(i), y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2]; let w = 0;
+    if (cnt.get(r) > 500) { if (y < 1.428) { const u = clamp((z - 0.05) / 0.08, 0, 1); w = u * u * (3 - 2 * u); } }
+    else if (cnt.get(r) < 60 && y < 1.45 && z > 0.14 && low.get(r) < 1.405) w = 1;
+    if (w > 0) { const wh = m.wt[i * 4 + k]; m.jn[i * 4 + e] = B; m.wt[i * 4 + e] = wh * w; m.wt[i * 4 + k] = wh * (1 - w); }
+  }
+  const ib = m.an.ibm; for (let q = 0; q < 12; q++) ib[B * 12 + q] = q % 5 === 0 ? 1 : 0;   // os libre : aucun sommet d'un autre modèle ne s'en sert
+}
+IMP.tweak = (f, A, S) => {                        // taille de la tête, ouverture de la mâchoire, joues gonflées
+  let hs = 1, jaw = 0, puff = 0;
+  if (S === 'attack' && f.move && f.move.name === 'dspecial') { const t = f.mt;
+    hs = 1 + 1.5 * (t < 18 ? easeOutQ(clamp(t / 9, 0, 1)) : 1 - easeIO(clamp((t - 18) / 16, 0, 1)));
+    jaw = 1.05 * easeOutQ(clamp((t - 1) / 8, 0, 1)) * (1 - clamp((t - 14) / 3, 0, 1));
+  } else if (S === 'throw' && f.throwDir === 'cmd' && f.cmd && f.cmd.chew) { const t = f.t, cw = f.cmd.chew, rel = 12 + cw.n * cw.every;
+    if (t < rel - 2) { const u = ((t - 12 + cw.every * 8) % cw.every) / cw.every;
+      hs = 2.5 + 0.25 * clamp(t / 8, 0, 1); jaw = t < 12 ? 0.9 * (1 - clamp(t / 5, 0, 1)) : 0.34 * Math.sin(u * Math.PI); puff = (0.16 + 0.06 * Math.sin(u * TAU)) * clamp(t / 8, 0, 1); }
+    else { const k = t - rel; hs = 2.75 - 1.75 * easeIO(clamp((k - 5) / 14, 0, 1)); jaw = 1.15 * clamp((k + 2) / 3, 0, 1) * (1 - easeIO(clamp((k - 6) / 9, 0, 1))); puff = k < 0 ? 0.24 : 0; }
+  }
+  A.hs = hs; A.jaw = jaw; A.puff = puff;
+};
+IMP.fix = W => {
+  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m);
+  const a = m.id.Head * 12, b = m.id[IMP.jawBone] * 12, s = (A && A.hs) || 1, ja = (A && A.jaw) || 0, px = (A && A.puff) || 0, ib = m.an.ibm, h = IMP.hinge;
+  if (s !== 1 || px) for (let r = 0; r < 3; r++) { W[a + r * 4] *= s * (1 + px); W[a + r * 4 + 1] *= s * (1 - px * 0.3); W[a + r * 4 + 2] *= s * (1 + px * 0.4); }
+  // mâchoire = tête · (repos inverse de la tête) · rotation autour de la charnière
+  const c = Math.cos(ja), sn = Math.sin(ja), R = [1, 0, 0, 0, c, -sn, 0, sn, c], T = [h[0] - h[0], h[1] - (c * h[1] - sn * h[2]), h[2] - (sn * h[1] + c * h[2])], P = new Array(12);
+  for (let r = 0; r < 3; r++) { const i0 = ib[a + r * 4], i1 = ib[a + r * 4 + 1], i2 = ib[a + r * 4 + 2];
+    for (let q = 0; q < 3; q++) P[r * 4 + q] = i0 * R[q] + i1 * R[3 + q] + i2 * R[6 + q];
+    P[r * 4 + 3] = i0 * T[0] + i1 * T[1] + i2 * T[2] + ib[a + r * 4 + 3]; }
+  for (let r = 0; r < 3; r++) { const w0 = W[a + r * 4], w1 = W[a + r * 4 + 1], w2 = W[a + r * 4 + 2];
+    for (let q = 0; q < 3; q++) W[b + r * 4 + q] = w0 * P[q] + w1 * P[4 + q] + w2 * P[8 + q];
+    W[b + r * 4 + 3] = w0 * P[3] + w1 * P[7] + w2 * P[11] + W[a + r * 4 + 3]; }
 };
 PUG.moves = {
   jab: { clip: 'Sword_Regular_B', blend: 3, out: 6, k: [[0, 3], [4, 7.5], [6, 9], [18, 14]] },
@@ -7363,6 +7435,8 @@ function kkTex(c, m, always, PAL, extra) {
     if (extra) extra(x, S, L);
   });
 }
+SQU.tweak = (f, A, S) => { A.ws = S === 'attack' && f.move && f.move.name === 'nspecial' ? 1 + 0.45 * easeOutQ(clamp(f.mt / 9, 0, 1)) : 1; };   // la hache enfle dans sa main avant le lancer
+SQU.fix = W => { const m = G3M.squel, A = SQU.A, s = A && A.ws; if (!m || !s || s === 1) return; const a = m.id['handslot.r'] * 12; for (let r = 0; r < 3; r++) { W[a + r * 4] *= s; W[a + r * 4 + 1] *= s; W[a + r * 4 + 2] *= s; } };
 SQU.after = NEC.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m); };
 ROG.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m, true); };   // Vif : capuche toujours repeinte à sa couleur
 // Braise : même palette que Rotin (colonnes de 64 px : 0-2 gris, 3 blanc, 4 moitié gauche du corps, 7 moitié droite) ; une moitié à sa couleur, l'autre en dégradé de flamme.
@@ -7511,6 +7585,8 @@ const Snd = {
         case 'shield': this.tone('square', 1200, 700, 0.07, 0.1); break;
         case 'break': this.noise(0.4, 0.6, 5000); this.tone('square', 1600, 200, 0.4, 0.2); break;
         case 'grab': this.tone('square', 240, 180, 0.06, 0.12); break;
+        case 'chew': this.noise(0.05, 0.16, 900); this.tone('square', 170, 90, 0.07, 0.14); break;
+        case 'spit': this.noise(0.12, 0.2, 2600); this.tone('triangle', 300, 700, 0.1, 0.14); break;
         case 'shoot': this.tone('sawtooth', 900, 300, 0.12, 0.1); break;
         case 'ledge': this.tone('triangle', 700, 900, 0.05, 0.08); break;
         case 'dash': this.noise(0.04, 0.07, 1400); break;

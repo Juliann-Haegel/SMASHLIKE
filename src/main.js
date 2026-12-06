@@ -61,6 +61,8 @@ const Snd = {
         case 'shield': this.tone('square', 1200, 700, 0.07, 0.1); break;
         case 'break': this.noise(0.4, 0.6, 5000); this.tone('square', 1600, 200, 0.4, 0.2); break;
         case 'grab': this.tone('square', 240, 180, 0.06, 0.12); break;
+        case 'chew': this.noise(0.05, 0.16, 900); this.tone('square', 170, 90, 0.07, 0.14); break;
+        case 'spit': this.noise(0.12, 0.2, 2600); this.tone('triangle', 300, 700, 0.1, 0.14); break;
         case 'shoot': this.tone('sawtooth', 900, 300, 0.12, 0.1); break;
         case 'ledge': this.tone('triangle', 700, 900, 0.05, 0.08); break;
         case 'dash': this.noise(0.04, 0.07, 1400); break;

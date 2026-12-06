@@ -254,7 +254,7 @@ class Game {
     if (f.footCd > 0) f.footCd--;
     if (f.fxJ > 0) f.fxJ--;
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
-    f.intang = false; f.hidden = false; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
+    f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
     if (f.curse > 0) {                                                       // malédiction : un point de dégâts toutes les demi-secondes
       f.curse--;
       if (f.curse % 30 === 0 && f.state !== 'dead' && f.state !== 'respawn') { f.pct += K.DMG1V1; const a = this.fighters[f.curseBy]; if (a) a.dealt += K.DMG1V1; this.ev('curse', f.x, f.y - ch.h * 0.6, 1); }
@@ -432,22 +432,28 @@ class Game {
       }
       case 'held': break;
       case 'throw': {
-        const v = f.grabbed;
-        if (!f.grounded) { if (f.t < 12) { f.vx *= 0.8; f.vy = 0; } else this.airPhysics(f, 0.6); }
-        if (f.t === 12 && v) {
+        const v = f.grabbed, cw = f.throwDir === 'cmd' && f.cmd.chew ? f.cmd.chew : null, rel = 12 + (cw ? cw.n * cw.every : 0);   // gueule : il mâche avant de recracher
+        if (!f.grounded) { if (f.t < rel) { f.vx *= 0.8; f.vy = cw && f.t >= 12 ? Math.min(f.vy + 0.14, 2.4) : 0; } else this.airPhysics(f, 0.6); }
+        if (cw && v && f.t > 12 && f.t < rel && (f.t - 12) % cw.every === 0) {       // un coup de dents : quelques dégâts, et il s'en nourrit
+          const d = cw.dmg * K.DMG1V1, hv = d * (f.cmd.leech || ch.leech || 0);
+          v.pct += d; f.dealt += d; f.pct = Math.max(0, f.pct - hv);
+          this.ev('chew', v.x, v.y - 10, f.id);
+        }
+        if (f.t === rel && v) {
           let th = f.throwDir === 'cmd' ? f.cmd : ch.throws[f.throwDir];
           f.grabbed = null; v.grabbedBy = null;
           let dirx = th.dir === 'back' ? -f.facing : f.facing;
-          if (th.aim && Math.hypot(c.lx, c.ly) > 0.4) {                    // lancer dirigé : la cible part où pointe le stick (pas plus bas que 30° sous l'horizontale)
+          if (th.aim && Math.hypot(c.lx, c.ly) > 0.4 && !(cw && c.ly > 0.5 && Math.abs(c.lx) < 0.5)) {                    // lancer dirigé : la cible part où pointe le stick (pas plus bas que 30° sous l'horizontale)
             if (Math.abs(c.lx) > 0.3) dirx = sgn(c.lx);
             let deg = Math.atan2(-c.ly, Math.abs(c.lx)) / D2R; deg = Math.max(-30, deg); th = Object.assign({}, th, { ang: deg < 0 ? deg + 360 : deg });
           }
           this.el = 'blunt';
           const key = 'throw' + f.throwDir, mul = this.staleMul(f, key);
           this.staleAdd(f, key, this.frame);
+          if (cw) { v.x = f.x + dirx * (ch.w * 0.5 + v.ch.w * 0.5 + 6); v.y = f.y - 8; v.grounded = false; v.plat = null; this.ev('spit', v.x, v.y - v.ch.h * 0.5, dirx); }
           this.launch(f, v, { dmg: th.dmg * mul, ang: th.ang, bkb: th.bkb, kbg: th.kbg, leech: th.leech, curse: th.curse }, dirx, v.x, v.y - v.ch.h * 0.5, false, true);
         }
-        if (f.t >= 32) this.setState(f, f.grounded ? 'ground' : 'air');
+        if (f.t >= rel + 20) this.setState(f, f.grounded ? 'ground' : 'air');
         break;
       }
       case 'respawn': {
@@ -875,6 +881,7 @@ class Game {
       if (a.throwDir === 'b') ox = lerp(ox, -ox, k);
       else if (a.throwDir === 'u') oy = -a.ch.h * 0.7 * k;
       else if (a.throwDir === 'cmd' && a.cmd.far) { ox = a.farX - a.x; oy = a.farY - a.y - 26 * easeOutQ(k); }   // poigne spectrale : soulevée là où elle a été prise
+      else if (a.throwDir === 'cmd' && a.cmd.chew) { const e = easeOutQ(Math.min(1, a.t / 8)); ox = lerp(ox, a.facing * a.ch.w, e); oy = (v.ch.h * 0.4 - a.ch.h * 0.78) * e; v.eat = 0.8 * e; if (a.t >= 8) v.hidden = true; }   // gueule : aspirée puis enfermée dans la bouche
       else if (a.throwDir === 'cmd') { oy = -a.ch.h * 0.85 * Math.sin(k * Math.PI * 0.75); ox *= 1 - 0.5 * k; }
     }
     v.x = a.x + ox; v.y = a.y + oy; v.facing = -a.facing; v.vx = v.vy = v.lvx = v.lvy = 0;

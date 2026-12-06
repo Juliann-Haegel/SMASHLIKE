@@ -597,5 +597,48 @@ console.log('Ordinateur : au-dessus de l’adversaire');
     ok('niveau 9 : bouclier face à un projectile', sh >= 15, `${sh}/${n}`);
   }
 }
+console.log('Gueule de Zig, grande hache d’Osgar');
+{ // gueule : happé, enfermé dans la bouche, mâché (dégâts et soin à chaque coup de dents), puis recraché
+  let g = mk('zig', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1; f.pct = 60; v.pct = 40;
+  let hid = 0, ticks = 0, heals = 0, last = v.pct, lastF = f.pct, rel = -1, grabAt = -1;
+  for (let i = 0; i < 110; i++) {
+    run(g, 1, () => ({ ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 }));
+    if (grabAt < 0 && f.state === 'throw') grabAt = i;
+    if (v.hidden) hid++;
+    if (v.pct > last + 0.01) { ticks++; last = v.pct; } if (f.pct < lastF - 0.01) { heals++; lastF = f.pct; }
+    if (rel < 0 && grabAt >= 0 && v.state === 'hitstun') rel = i;
+  }
+  ok('zig : la gueule happe et enferme l’adversaire dans sa bouche', grabAt >= 12 && grabAt <= 18 && hid >= 30, `prise à l’image ${grabAt}, caché ${hid} images`);
+  ok('zig : il mâche (deux coups de dents) puis recrache, en se soignant à chaque fois', ticks === 3 && heals === 3 && rel - grabAt >= 40 && rel - grabAt <= 50, `${ticks} dégâts, ${heals} soins, recraché après ${rel - grabAt} images`);
+  ok('zig : recraché devant lui, libre ensuite', v.x > f.x + 60 && !v.grabbedBy && !f.grabbed && !v.hidden && f.state !== 'throw', `x ${(v.x - f.x).toFixed(0)}, ${f.state}`);
+  ok('zig : la gueule inflige et soigne à peu près autant qu’avant', v.pct - 40 > 12 && v.pct - 40 < 17 && 60 - f.pct > 10 && 60 - f.pct < 16, `+${(v.pct - 40).toFixed(1)} % / −${(60 - f.pct).toFixed(1)} %`);
+  // stick en arrière au moment de recracher : la proie part derrière lui
+  g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1;
+  run(g, 90, i => ({ lx: i > 20 ? -1 : 0, ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 }));
+  ok('zig : stick en arrière, il recrache derrière lui', v.x < f.x - 40, `x ${(v.x - f.x).toFixed(0)}`);
+  // stick resté en bas : il recrache quand même devant, pas dans le sol
+  g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1;
+  run(g, 76, i => ({ ly: 1, special: i < 2 ? 1 : 0 }));
+  ok('zig : stick resté en bas, la proie part quand même devant et vers le haut', v.x > f.x + 60 && v.y < -20, `x ${(v.x - f.x).toFixed(0)}, y ${v.y.toFixed(0)}`);
+  // dans le vide : il se retrouve à découvert
+  g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 300; f.facing = 1;
+  run(g, 40, i => ({ ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 })); const mid = f.state;
+  run(g, 20); ok('zig : la gueule dans le vide le laisse à découvert, puis il reprend la main', mid === 'attack' && f.state === 'ground', mid + ' → ' + f.state);
+  // en l'air : il descend doucement en mâchant, personne ne reste coincé
+  g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; air(f, 0, -260); air(v, 50, -250); f.facing = 1;
+  let gotAir = false; for (let i = 0; i < 20 && !gotAir; i++) { run(g, 1, () => ({ ly: i < 4 ? 0.7 : 0, special: i < 2 ? 1 : 0 })); gotAir = f.state === 'throw' && !f.grounded; } const yg = f.y;
+  run(g, 44); const dy = f.y - yg;
+  run(g, 120); ok('zig : la gueule marche en l’air, il descend doucement en mâchant', gotAir && dy > 10 && dy < 110 && !v.grabbedBy && !f.grabbed, `pris ${gotAir}, descente ${dy.toFixed(0)} px`);
+}
+{ // grande hache : plus large, et elle tue là où elle ne faisait que repousser
+  let g = mk('osgar', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = -260; v.x = 40; f.facing = 1; v.pct = 135;
+  run(g, 20, i => ({ special: i < 2 ? 1 : 0 })); const pr = g.projs.find(p => p.kind === 'axe');
+  ok('osgar : la hache de jet est grande', pr && pr.r >= 24, pr ? 'rayon ' + pr.r : 'aucune');
+  const s0 = v.stocks; let t = 0; for (; t < 260 && v.stocks === s0; t++) run(g, 1);
+  ok('osgar : à 135 %, la hache lancée du milieu du terrain met dehors', v.stocks < s0, `${t} images`);
+  g = mk('osgar', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = -260; v.x = 40; f.facing = 1; v.pct = 60;
+  const s1 = v.stocks; let hit = false, out = false; for (let i = 0; i < 260 && !out; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); if (v.pct > 60) hit = true; if (hit && v.state !== 'hitstun') out = true; }
+  ok('osgar : à 60 %, elle ne tue pas', hit && v.stocks === s1 && v.state !== 'dead', v.pct.toFixed(1) + ' %, ' + v.state);
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

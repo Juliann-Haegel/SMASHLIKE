@@ -70,6 +70,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/kits38.js <dossier> <braise\|nova\|mio>` | planche de captures en combat des kits refaits en v38 (crochet-fusée, souffle, satellite, poigne spectrale, coup d'os…) |
 | `test/apercu38.js <fichier.png>` | planche de présentation de Braise, Nova et Mio |
 | `test/kits40.js <dossier> <mio\|groik>` | planche de captures en combat des coups revus en v40 (esprit, comète, flambée ; gourdin, caillou chargé) |
+| `test/kits41.js <dossier> <zig\|osgar>` | captures en combat, image par image (le jeu de la page est figé, le script l'avance), des coups revus en v41 : gueule de Zig, grande hache d'Osgar |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
 | `test/iaduel.js <ancienne ai.js> [tours] [niveau]` | nouvelle IA contre une ancienne version, mêmes personnages des deux côtés |
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |

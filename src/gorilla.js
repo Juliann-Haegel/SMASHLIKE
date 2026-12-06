@@ -44,7 +44,7 @@ function clipSkin(c, m, O) {
   if (A.arms) part(g3pose(m, A.arms.clip, A.arms.f, buf('tmp2')), O.armRe, 'armBones');             // les bras jouent une autre animation que le corps
   if (A.turn) { if (out !== O.tmp3) { const cp = buf('tmp3'); cp.q.set(out.q); cp.t.set(out.t); out = cp; } for (const q of A.turn) g3poseTurn(m, out, q[0], q[1], q[2]); }
   const G = gorG(c.h * (O.k || 1), Object.assign({}, A, { ax: 0, az: 0 }), m);
-  g3poseApply(m, out, G, O);
+  O.A = A; g3poseApply(m, out, G, O);
   if (A.hide) { const M = m.mats; for (const n of A.hide) { const j = m.id[n] * 12; for (const e of [0, 1, 2, 4, 5, 6, 8, 9, 10]) M[j + e] = 0; } g3skin(m); }   // accessoire lancé ou rangé : ses sommets sont ramenés en un point
   const shift = (dx, dy) => { const M = m.mats; for (let j = 0; j < m.names.length; j++) { M[j * 12 + 3] += dx; M[j * 12 + 7] += dy; } G.t[0] += dx; G.t[1] += dy; g3skin(m); };
   if (A.hang) { const p = g3jointAt(m, O.hand, G); shift(A.hang[0] - p[0], A.hang[1] - p[1] - c.h * 0.06); }      // suspendu au rebord : la main levée est amenée sur le rebord

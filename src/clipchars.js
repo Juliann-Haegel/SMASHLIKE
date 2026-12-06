@@ -97,7 +97,7 @@ function clipPose(P, f, U, fr, O) {
     case 'ledgeup': A = span(C.ledgeup, t / 30, { blend: 5 }); break;
     case 'holding': A = fix(C.hold, { blend: 4 }); break;
     case 'held': A = an(C.held[0], C.held[1] + 3 * Math.sin(fr * 0.4), { pitch: -0.4, py: h * 0.4, blend: 4 }); break;
-    case 'throw': { const d = f.throwDir; A = span(C['throw' + d] || C.throwf, t / 14, { blend: 3 }); key = 'throw' + d; break; }
+    case 'throw': { const d = f.throwDir, cu = O.custom && O.custom['throw' + d]; A = cu ? cu(f, { an, fix, span, cyc, h, fr, t }) : span(C['throw' + d] || C.throwf, t / 14, { blend: 3 }); key = 'throw' + d; break; }
     case 'stun': A = an(C.stun[0], C.stun[1] + 2 * Math.sin(t * 0.13), { pitch: Math.sin(t * 0.13) * 0.14, py: 0 }); break;
     case 'taunt': A = span(C.taunt, t / 58); th = 0.8; break;
     case 'buried': A = idle(); break;
@@ -240,7 +240,6 @@ IMP.moves = {
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [5, 7], [9, 9.5], [16, 12], [26, 13]] },
   dair: { clip: 'Sword_Heavy_Combo', legs: 1, ramp: 3, out: 10, k: [[0, 70], [9, 75.5], [11, 77], [15, 81], [28, 96], [40, 104]] },
   nspecial: { clip: 'Idle_Rail_Call', out: 8, k: [[0, 2], [10, 14], [15, 22], [30, 40], [40, 60]] },
-  dspecial: { clip: 'Zombie_Scratch', out: 10, k: [[0, 6], [9, 12], [12, 15], [15, 20], [30, 36], [50, 54]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [6, 6], [9, 9], [34, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [9, 6], [13, 9], [42, 14]] },
   ledgeAtk: { clip: 'Sword_Regular_C', k: [[0, 0], [20, 5], [24, 7], [26, 10], [54, 16]] },
@@ -259,6 +258,65 @@ IMP.custom = {
     if (t < 14) return { A: X.an('NinjaJump_Start', lerp(0, 12, t / 14), { ramp: 3, blend: 3 }) };
     if (t < 30) return { A: X.an('Sword_Regular_A', gorTime({ k: [[14, 5], [16, 7], [22, 9.5], [30, 12]] }, m, t), { legs: 1, blend: 3 }), key: 'bondHit' };
     return { A: X.fall(), key: 'bondOut' }; },
+  // gueule : il se cabre, la tête enfle et la mâchoire s'ouvre en grand, puis tout le buste plonge en avant, museau relevé
+  dspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
+    return { A: X.an('Zombie_Scratch', gorTime({ k: [[0, 7], [10, 12.5], [22, 11.5], [40, 4], [52, 0]] }, m, t), { blend: 3, pitch: lerp(IMP.back * easeIO(clamp(t / 9, 0, 1)), IMP.dive, k) * out, py: 0, floor: 0, turn: IMP.lift(0.55 * k * out) }) }; },
+  // gueule pleine : il se redresse, mâche en se dandinant, se cabre puis recrache d'un coup de tête
+  throwcmd: (f, X) => { const t = X.t, cw = f.cmd && f.cmd.chew, ev = cw ? cw.every : 11, rel = cw ? 12 + cw.n * ev : 12, Z = 'Zombie_Scratch', py = 0;
+    if (t < 8) { const k = 1 - easeIO(t / 8); return X.an(Z, lerp(10, 12.5, k), { blend: 2, floor: 0, pitch: IMP.dive * k, py, turn: IMP.lift(0.55 * k) }); }
+    if (t < rel - 6) return X.an(Z, 10 + 1.3 * Math.sin((t - 12) / ev * TAU), { blend: 3, pitch: 0.05 * Math.sin((t - 12) / ev * TAU), py });
+    if (t < rel - 1) { const k = easeIO((t - rel + 6) / 5); return X.an(Z, lerp(10, 13, k), { blend: 2, pitch: IMP.back * 1.2 * k, py }); }
+    const k = easeOutQ(clamp((t - rel + 1) / 4, 0, 1)), out = 1 - easeIO(clamp((t - rel - 5) / 14, 0, 1));
+    return X.an(Z, lerp(13, 4, 1 - out), { blend: 2, floor: 0, pitch: lerp(IMP.back * 1.2, IMP.dive, k) * out, py, turn: IMP.lift(0.55 * k * out) }); },
+};
+IMP.back = 0.2; IMP.dive = -0.5; IMP.lift = k => [['neck_01', [1, 0, 0], -0.36 * k], ['Head', [1, 0, 0], -0.9 * k]];
+// ---------- La gueule de Zig ----------
+// Sa tête est un seul os. Au premier dessin, le menton, la lèvre du bas et les dents du bas passent sur un os libre du bout
+// d'un doigt : cet os suit la tête et pivote autour de la charnière de la mâchoire. La tête elle-même enfle pendant la morsure.
+IMP.jawBone = 'index_04_leaf_l'; IMP.hinge = [0, 1.452, 0.055];
+function impJaw(m) {
+  if (m.jawOk) return; m.jawOk = true;
+  const H = m.id.Head, B = m.id[IMP.jawBone], bs = atob(MODELS.imp.idx), u8 = new Uint8Array(bs.length); for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+  const idx = new Uint16Array(u8.buffer), par = new Int32Array(m.nv), seen = new Map();
+  for (let i = 0; i < m.nv; i++) { const k = Math.round(m.pos[i * 3] * 5000) + ',' + Math.round(m.pos[i * 3 + 1] * 5000) + ',' + Math.round(m.pos[i * 3 + 2] * 5000); if (!seen.has(k)) seen.set(k, i); par[i] = seen.get(k); }
+  const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
+  const cnt = new Map(), low = new Map();                                    // morceaux du maillage : la peau d'un seul tenant, chaque dent à part
+  for (let i = 0; i < m.nv; i++) { const r = find(i); cnt.set(r, (cnt.get(r) || 0) + 1); low.set(r, Math.min(low.has(r) ? low.get(r) : 9, m.pos[i * 3 + 1])); }
+  for (let i = 0; i < m.nv; i++) {
+    let k = -1, e = -1; for (let q = 0; q < 4; q++) { if (m.jn[i * 4 + q] === H && m.wt[i * 4 + q] > 0) k = q; else if (m.wt[i * 4 + q] === 0) e = q; }
+    if (k < 0 || e < 0) continue;
+    const r = find(i), y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2]; let w = 0;
+    if (cnt.get(r) > 500) { if (y < 1.428) { const u = clamp((z - 0.05) / 0.08, 0, 1); w = u * u * (3 - 2 * u); } }
+    else if (cnt.get(r) < 60 && y < 1.45 && z > 0.14 && low.get(r) < 1.405) w = 1;
+    if (w > 0) { const wh = m.wt[i * 4 + k]; m.jn[i * 4 + e] = B; m.wt[i * 4 + e] = wh * w; m.wt[i * 4 + k] = wh * (1 - w); }
+  }
+  const ib = m.an.ibm; for (let q = 0; q < 12; q++) ib[B * 12 + q] = q % 5 === 0 ? 1 : 0;   // os libre : aucun sommet d'un autre modèle ne s'en sert
+}
+IMP.tweak = (f, A, S) => {                        // taille de la tête, ouverture de la mâchoire, joues gonflées
+  let hs = 1, jaw = 0, puff = 0;
+  if (S === 'attack' && f.move && f.move.name === 'dspecial') { const t = f.mt;
+    hs = 1 + 1.5 * (t < 18 ? easeOutQ(clamp(t / 9, 0, 1)) : 1 - easeIO(clamp((t - 18) / 16, 0, 1)));
+    jaw = 1.05 * easeOutQ(clamp((t - 1) / 8, 0, 1)) * (1 - clamp((t - 14) / 3, 0, 1));
+  } else if (S === 'throw' && f.throwDir === 'cmd' && f.cmd && f.cmd.chew) { const t = f.t, cw = f.cmd.chew, rel = 12 + cw.n * cw.every;
+    if (t < rel - 2) { const u = ((t - 12 + cw.every * 8) % cw.every) / cw.every;
+      hs = 2.5 + 0.25 * clamp(t / 8, 0, 1); jaw = t < 12 ? 0.9 * (1 - clamp(t / 5, 0, 1)) : 0.34 * Math.sin(u * Math.PI); puff = (0.16 + 0.06 * Math.sin(u * TAU)) * clamp(t / 8, 0, 1); }
+    else { const k = t - rel; hs = 2.75 - 1.75 * easeIO(clamp((k - 5) / 14, 0, 1)); jaw = 1.15 * clamp((k + 2) / 3, 0, 1) * (1 - easeIO(clamp((k - 6) / 9, 0, 1))); puff = k < 0 ? 0.24 : 0; }
+  }
+  A.hs = hs; A.jaw = jaw; A.puff = puff;
+};
+IMP.fix = W => {
+  const m = G3M.imp, A = IMP.A; if (!m || !m.an) return; impJaw(m);
+  const a = m.id.Head * 12, b = m.id[IMP.jawBone] * 12, s = (A && A.hs) || 1, ja = (A && A.jaw) || 0, px = (A && A.puff) || 0, ib = m.an.ibm, h = IMP.hinge;
+  if (s !== 1 || px) for (let r = 0; r < 3; r++) { W[a + r * 4] *= s * (1 + px); W[a + r * 4 + 1] *= s * (1 - px * 0.3); W[a + r * 4 + 2] *= s * (1 + px * 0.4); }
+  // mâchoire = tête · (repos inverse de la tête) · rotation autour de la charnière
+  const c = Math.cos(ja), sn = Math.sin(ja), R = [1, 0, 0, 0, c, -sn, 0, sn, c], T = [h[0] - h[0], h[1] - (c * h[1] - sn * h[2]), h[2] - (sn * h[1] + c * h[2])], P = new Array(12);
+  for (let r = 0; r < 3; r++) { const i0 = ib[a + r * 4], i1 = ib[a + r * 4 + 1], i2 = ib[a + r * 4 + 2];
+    for (let q = 0; q < 3; q++) P[r * 4 + q] = i0 * R[q] + i1 * R[3 + q] + i2 * R[6 + q];
+    P[r * 4 + 3] = i0 * T[0] + i1 * T[1] + i2 * T[2] + ib[a + r * 4 + 3]; }
+  for (let r = 0; r < 3; r++) { const w0 = W[a + r * 4], w1 = W[a + r * 4 + 1], w2 = W[a + r * 4 + 2];
+    for (let q = 0; q < 3; q++) W[b + r * 4 + q] = w0 * P[q] + w1 * P[4 + q] + w2 * P[8 + q];
+    W[b + r * 4 + 3] = w0 * P[3] + w1 * P[7] + w2 * P[11] + W[a + r * 4 + 3]; }
 };
 PUG.moves = {
   jab: { clip: 'Sword_Regular_B', blend: 3, out: 6, k: [[0, 3], [4, 7.5], [6, 9], [18, 14]] },
@@ -454,6 +512,8 @@ function kkTex(c, m, always, PAL, extra) {
     if (extra) extra(x, S, L);
   });
 }
+SQU.tweak = (f, A, S) => { A.ws = S === 'attack' && f.move && f.move.name === 'nspecial' ? 1 + 0.45 * easeOutQ(clamp(f.mt / 9, 0, 1)) : 1; };   // la hache enfle dans sa main avant le lancer
+SQU.fix = W => { const m = G3M.squel, A = SQU.A, s = A && A.ws; if (!m || !s || s === 1) return; const a = m.id['handslot.r'] * 12; for (let r = 0; r < 3; r++) { W[a + r * 4] *= s; W[a + r * 4 + 1] *= s; W[a + r * 4 + 2] *= s; } };
 SQU.after = NEC.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m); };
 ROG.after = (c, m) => { if (G3.model) G3.model.tex = kkTex(c, m, true); };   // Vif : capuche toujours repeinte à sa couleur
 // Braise : même palette que Rotin (colonnes de 64 px : 0-2 gris, 3 blanc, 4 moitié gauche du corps, 7 moitié droite) ; une moitié à sa couleur, l'autre en dégradé de flamme.

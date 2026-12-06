@@ -119,6 +119,8 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 24; i++) { const a = rnd(TAU), sp = rnd(3, 11); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(18, 34), max: 34, col: '#9be7ff', size: rnd(4, 9) }); }
         View.shake = 12; snd && snd.play('break'); break;
       case 'counter': addPart({ kind: 'ring', x: e.x, y: e.y, life: 18, max: 18, col: '#fbbf24', size: 90 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#fbbf24', size: 80, rot: 0.4 }); snd && snd.play('shield'); break;
+      case 'chew': for (let i = 0; i < 5; i++) { const a = rnd(TAU), sp = rnd(2, 5); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#fde68a', size: rnd(3, 6) }); } View.shake = Math.max(View.shake, 3); snd && snd.play('chew'); break;
+      case 'spit': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 46 }); for (let i = 0; i < 7; i++) addPart({ kind: 'dust', x: e.x, y: e.y + rnd(-10, 10), vx: (e.a || 0) * rnd(2, 6), vy: rnd(-2, 1), life: 16, max: 16, col: '#e0f2fe', size: rnd(3, 7) }); snd && snd.play('spit'); break;
       case 'grab': addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffffff', size: 30 }); snd && snd.play('grab'); break;
       case 'shoot': snd && snd.play('shoot'); break;
       case 'ledge': addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffffff', size: 22 }); snd && snd.play('ledge'); break;
@@ -692,15 +694,19 @@ function drawProj(ctx, p, g) {
     const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.9); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#fef3c7'); gr.addColorStop(0.7, L.accent); gr.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R * 1.9, 0, TAU); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * 0.62, 0, TAU); ctx.fill(); ctx.stroke();
-  } else if (p.kind === 'axe') {                // hache lancée : elle tournoie
-    ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.25;
+  } else if (p.kind === 'axe') {                // grande hache de jet à deux tranchants : elle tournoie
+    ctx.rotate(p.t * (p.spin || 0.5)); const l = p.r * 1.45;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.globalAlpha = 0.28; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, l * 1.05, -2.2, -0.5); ctx.stroke(); ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#10121a'; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.95, 0); ctx.stroke();
-    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.95, 0); ctx.stroke();
-    ctx.fillStyle = '#d6dbe4'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(l * 0.35, -2); ctx.quadraticCurveTo(l * 0.5, -l * 0.95, l * 1.25, -l * 0.8); ctx.quadraticCurveTo(l * 1.0, -l * 0.3, l * 1.2, 0); ctx.lineTo(l * 0.95, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(l * 0.62, -l * 0.72); ctx.quadraticCurveTo(l * 0.9, -l * 0.86, l * 1.16, -l * 0.74); ctx.stroke();
+    ctx.globalAlpha = 0.3; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, l * 1.05, -2.4, -0.5); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, l * 1.05, 0.75, 2.2); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#10121a'; ctx.lineWidth = 9.5; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.98, 0); ctx.stroke();
+    ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(-l, 0); ctx.lineTo(l * 0.98, 0); ctx.stroke();
+    ctx.strokeStyle = '#5b4630'; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(-l * 0.72, 0); ctx.lineTo(-l * 0.5, 0); ctx.stroke();
+    for (const sd of [-1, 1]) {
+      ctx.fillStyle = '#c3c9d4'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(l * 0.36, sd * 2.5); ctx.quadraticCurveTo(l * 0.42, sd * l * 0.8, l * 1.18, sd * l * 0.86); ctx.quadraticCurveTo(l * 0.9, sd * l * 0.36, l * 1.04, sd * 2.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(l * 0.56, sd * l * 0.7); ctx.quadraticCurveTo(l * 0.84, sd * l * 0.84, l * 1.08, sd * l * 0.8); ctx.stroke();
+    }
+    ctx.fillStyle = '#6b7280'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.rect(l * 0.5, -5.5, l * 0.42, 11); ctx.fill(); ctx.stroke();
   } else if (p.kind === 'wisp') {               // feu follet : flamme pâle qui traîne une queue ondulante
     const sp = Math.hypot(p.vx, p.vy) || 1, ux = -Math.abs(p.vx) / sp, uy = -p.vy / sp, r = p.r * (0.9 + 0.1 * Math.sin(p.t * 0.4));
     ctx.lineCap = 'round';
