@@ -1288,8 +1288,8 @@ function drawFighter(ctx, f, g, opts) {
   }
 }
 
-function drawPortrait(ctx, ch, alt, x, y, size) {
-  const f = { ch, alt, x: 0, y: 0, vx: 0, vy: 0, lvx: 0, lvy: 0, facing: 1, grounded: true, state: 'ground', gm: 'stand', t: 0, id: 0, invuln: 0, flash: 0, move: null, shield: 50, charge: 0 };
+function drawPortrait(ctx, ch, alt, x, y, size, face) {
+  const f = { ch, alt, x: 0, y: 0, vx: 0, vy: 0, lvx: 0, lvy: 0, facing: face || 1, grounded: true, state: 'ground', gm: 'stand', t: 0, id: 0, invuln: 0, flash: 0, move: null, shield: 50, charge: 0 };
   ctx.save(); ctx.translate(x, y); const s = size / ch.h; ctx.scale(s, s);
   drawFighter(ctx, f, null, { noTag: true }); ctx.restore();
 }
