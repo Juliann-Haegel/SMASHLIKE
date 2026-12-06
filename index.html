@@ -7690,8 +7690,27 @@ window.addEventListener('blur', () => { for (const k in Keys) Keys[k] = false; }
 
 function pads() {
   let list = [];
-  try { list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; } catch (e) { list = []; }
+  try { list = navigator.getGamepads ? Array.from(navigator.getGamepads()) : []; PadDiag.err = ''; } catch (e) { list = []; PadDiag.err = String((e && e.name) || e).slice(0, 24); }
+  PadDiag.slots = list.length;
   return list.filter(p => p && p.connected !== false);
+}
+// diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
+const PadDiag = { ev: 0, err: '', slots: 0 };
+function padDiag() {
+  const n = navigator, ps = pads(), o = [];
+  const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
+  try { framed = window.top !== window.self; } catch (e) { framed = true; }
+  try { app = !!n.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) { /* inconnu */ }
+  o.push('API ' + (typeof n.getGamepads === 'function' ? 'oui' : 'NON'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
+  if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
+  o.push('emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
+  if (PadDiag.err) o.push('erreur ' + PadDiag.err);
+  const gp = ps[0];
+  if (gp) {
+    const on = []; for (let i = 0; i < gp.buttons.length; i++) if (padBtn(gp, i)) on.push(i);
+    o.push('« ' + (gp.mapping || 'sans disposition') + ' »', gp.buttons.length + ' boutons', gp.axes.length + ' axes', 'appuis ' + (on.length ? on.join(' ') : '–'), 'stick ' + (gp.axes[0] || 0).toFixed(1) + ' ' + (gp.axes[1] || 0).toFixed(1));
+  }
+  return o.join(' · ');
 }
 function padBtn(gp, i) { const b = gp.buttons[i]; return !!(b && (b.pressed || b.value > 0.45)); }
 function readPad(gp) {
@@ -8047,7 +8066,8 @@ function drawTitle() {
   ctx.globalAlpha = 1;
   const st = padStatus();
   text((st.ok ? '● ' : '○ ') + st.txt, W / 2, H * 0.84, Math.max(11, H * 0.036), st.ok ? '#86efac' : '#fca5a5', 'center', 600);
-  text('Jeu original · sans objets · terrains plats', W / 2, H - V.inset.b - 14, Math.max(10, H * 0.03), 'rgba(255,255,255,0.5)', 'center', 500);
+  text('Jeu original · sans objets · terrains plats', W / 2, H - V.inset.b - 24, Math.max(10, H * 0.03), 'rgba(255,255,255,0.5)', 'center', 500);
+  text('Manette — ' + padDiag(), W / 2, H - V.inset.b - 9, Math.max(8.5, Math.min(H * 0.026, W * 0.0125)), 'rgba(255,255,255,0.42)', 'center', 500);
 }
 
 function drawStageMini(st, x, y, w, h) {
@@ -8258,7 +8278,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-window.addEventListener('gamepadconnected', () => { App.padSeen = true; });
+window.addEventListener('gamepadconnected', () => { App.padSeen = true; PadDiag.ev++; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
 function loop(ts) {
