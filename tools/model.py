@@ -12,6 +12,8 @@
 #   gamma=0.75         éclaircit les textures (les tons sombres surtout)
 #   weld               fusionne les sommets en double (modèles exportés sommet par face)
 #   borrow=a.glb bclips=Nom1,Nom2 bmap=os=os_source,…   animations empruntées à un squelette aux noms d'os différents (même pose de repos, bras en croix)
+#   follow=Pied=Tibia,…   avec borrow, pour un squelette dont les pieds sont des os à part (cibles de cinématique inverse, enfants de la racine) :
+#                         dans les animations empruntées, l'os « Pied » reste accroché au bout de l'os « Tibia »
 import sys, json, struct, base64, io, os, re
 import numpy as np
 from PIL import Image
@@ -23,8 +25,9 @@ opt = lambda k: next((a[len(k) + 1:] for a in OPT if a.startswith(k + '=')), Non
 MORE = [x for x in (opt('more') or '').split(',') if x]; CLIPS = set(x for x in (opt('clips') or '').split(',') if x); TEXFILE = opt('texfile')
 RIG = opt('rig'); PROPS = [x.split('@') for x in (opt('prop') or '').split(',') if x]; RETARGET = opt('retarget'); SKIP = re.compile(opt('skip')) if opt('skip') else None; GRIP = opt('grip')
 ALT = [x for x in (opt('alt') or '').split(',') if x]; EMIS = opt('emis'); SCALE = float(opt('scale') or 0); GAMMA = float(opt('gamma') or 0)
+FOLLOW = dict(x.split('=') for x in (opt('follow') or '').split(',') if x)
 BORROW = opt('borrow'); BCLIPS = [x for x in (opt('bclips') or '').split(',') if x]; BMAP = dict(x.split('=') for x in (opt('bmap') or '').split(',') if x)
-OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile=', 'rig=', 'prop=', 'retarget=', 'skip=', 'grip=', 'alt=', 'emis=', 'scale=', 'gamma=', 'borrow=', 'bclips=', 'bmap='))]
+OPT = [a for a in OPT if not a.startswith(('more=', 'clips=', 'texfile=', 'rig=', 'prop=', 'retarget=', 'skip=', 'grip=', 'alt=', 'emis=', 'scale=', 'gamma=', 'borrow=', 'bclips=', 'bmap=', 'follow='))]
 b = open(path, 'rb').read()
 jl = struct.unpack_from('<I', b, 12)[0]
 j = json.loads(b[20:20 + jl]); bo = 20 + jl + 8
@@ -58,7 +61,7 @@ for ni_, node in enumerate(j['nodes']):
         if 'JOINTS_0' in at and 'skin' in node:
             w = acc(at['WEIGHTS_0']); w = w.astype(np.float32) / (1 if w.dtype == np.float32 else np.iinfo(w.dtype).max); jn_ = acc(at['JOINTS_0']).astype(np.int32)
         else:                                                               # pièce rigide : posée sur son os, à 100 %
-            if mesh['name'] in attach: bone = rawnames.index(attach[mesh['name']]); p = p + bind[bone]
+            if mesh.get('name') in attach: bone = rawnames.index(attach[mesh['name']]); p = p + bind[bone]
             else: bone = joints.index(node_parent[ni_]); p, n = rigid(p, n, bone, node)
             jn_ = np.zeros((len(p), 4), np.int32); jn_[:, 0] = bone; w = np.zeros((len(p), 4), np.float32); w[:, 0] = 1
         if 'TEXCOORD_0' in at and ('baseColorTexture' in mat['pbrMetallicRoughness'] or TEXFILE): u = acc(at['TEXCOORD_0']).astype(np.float32); texmat = mat; u = u - np.floor(u.min(0)); assert u.max() <= 1.0001
@@ -66,7 +69,7 @@ for ni_, node in enumerate(j['nodes']):
             col = tuple(int(round(255 * (c ** (1 / 2.2)))) for c in (mat['emissiveFactor'] if max(mat.get('emissiveFactor', [0])) > 0 else mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3])
             if col not in palette: palette.append(col)
             u = np.full((len(p), 2), -1 - palette.index(col), np.float32)
-        P.append(p); N.append(n); U.append(u); J.append(jn_); W.append(w); I.append(acc(prim['indices']).astype(np.uint32).reshape(-1) + base); base += len(p)
+        P.append(p); N.append(n); U.append(u); J.append(jn_); W.append(w); I.append((acc(prim['indices']).astype(np.uint32).reshape(-1) if 'indices' in prim else np.arange(len(p), dtype=np.uint32)) + base); base += len(p)
 def load(path):                                                            # .glb ou .gltf (+ .bin) : JSON et lecteur d'accesseurs
     raw_ = open(path, 'rb').read()
     if raw_[:4] == b'glTF':
@@ -204,7 +207,7 @@ if WANT_ANIM:
           ibm2 = acc2(j2['skins'][0]['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1); y2 = {n2[i]['name']: np.linalg.inv(ibm2[k])[1, 3] for k, i in enumerate(sk2)}
           tall = BW[:, 1, 3].max() / max(y2.values())
           if bmap:                                                          # proportions différentes : on compare la hauteur des hanches
-              legs = [(BW[k][1, 3], y2[bmap[nm]]) for k, nm in enumerate(rawnames) if nm in bmap and re.search('thigh|upperleg', nm)]
+              legs = [(BW[k][1, 3], y2[bmap[nm]]) for k, nm in enumerate(rawnames) if nm in bmap and re.search('thigh|upperleg', nm, re.I)]
               if legs: tall = legs[0][0] / legs[0][1]
           def carry(a, times, skip):
               n = len(times); L2 = {}; T2 = {}
@@ -213,7 +216,7 @@ if WANT_ANIM:
                   if len(t) == 1: t = np.array([0, 1.0]); v = np.vstack([v, v])
                   if c['target']['path'] == 'rotation': L2[c['target']['node']] = sample(t, v, times, True)
                   elif c['target']['path'] == 'translation': T2[c['target']['node']] = sample(t, v, times, False)
-              ws = worlds(n2, par2, lambda i: L2[i] if i in L2 else np.repeat(rq(n2[i])[None], n, 0)); Wt = {}; R = {}; T = {}
+              ws = worlds(n2, par2, lambda i: L2[i] if i in L2 else np.repeat(rq(n2[i])[None], n, 0)); Wt = {}; R = {}; T = {}; rawT = {}
               for k in order:
                   nm = rawnames[k]; sn = bmap.get(nm, None if bmap else nm); src = name2.get(sn); up = Wt[parent[k]] if parent[k] >= 0 else (np.repeat(wt_rest(par_node[joints[k]])[None], n, 0) if joints[k] in par_node else np.repeat(np.array([[0, 0, 0, 1.0]]), n, 0))
                   if src is None or (skip and SKIP and SKIP.search(nm)): Wt[k] = qmul(up, np.repeat(restQ[k][None], n, 0))
@@ -225,7 +228,17 @@ if WANT_ANIM:
                       if bmap:                                              # repères parents différents : on passe par le monde
                           d = qrot(ws_rest(par2[src]), d) if src in par2 else d
                           if joints[k] in par_node: d = qrot(qconj(wt_rest(par_node[joints[k]])), d)
-                      if np.abs(d).max() > 1e-4: T[k] = fixT(k, trs(nodes[joints[k]])[0] + d * ratio)
+                      if np.abs(d).max() > 1e-4: rawT[k] = trs(nodes[joints[k]])[0] + d * ratio; T[k] = fixT(k, rawT[k])
+              if bmap and FOLLOW:                                           # pieds à part : replacés au bout du tibia, dans le repère de leur parent
+                  PW = {}
+                  def pw(k):
+                      if k not in PW:
+                          loc = rawT[k] if k in rawT else np.repeat(trs(nodes[joints[k]])[0][None], n, 0)
+                          PW[k] = loc if parent[k] < 0 else pw(parent[k]) + qrot(Wt[parent[k]], loc)
+                      return PW[k]
+                  for fn, ln in FOLLOW.items():
+                      kf, kl = rawnames.index(fn), rawnames.index(ln); off = qrot(qconj(wt_rest(joints[kl])), BW[kf][:3, 3] - BW[kl][:3, 3])
+                      tgt = pw(kl) + qrot(Wt[kl], np.repeat(off[None], n, 0)); T[kf] = fixT(kf, qrot(qconj(Wt[parent[kf]]), tgt - pw(parent[kf])))
               return R, T
           return carry, {a['name']: a for a in j2.get('animations', [])}, acc2
         carry, anims2, acc2 = source(RETARGET, {}) if RETARGET else (None, {}, None)

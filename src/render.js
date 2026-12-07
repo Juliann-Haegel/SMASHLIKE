@@ -287,6 +287,7 @@ function fighterFx(g, f) {
       else addPart({ kind: 'sparkle', x, y, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), life: rnd(12, 22), max: 22, col: fr % 2 ? L.accent : '#ffffff', size: rnd(4, 8), rot: rnd(TAU) });
     }
     if (m.thrustFx && f.mt >= m.thrustFx[0] && f.mt <= m.thrustFx[1]) for (let i = 0; i < 2; i++) addPart({ kind: 'flame', x: f.x - f.facing * rnd(18, 34), y: f.y - ch.h * rnd(0.42, 0.68), vx: -f.facing * rnd(2, 5), vy: rnd(-1.2, 0.6), life: rnd(10, 18), max: 18, col: i ? '#ffd166' : L.accent, size: rnd(6, 11) });
+    if (m.jetFx && f.mt >= m.jetFx[0] && f.mt <= m.jetFx[1]) for (let i = 0; i < 3; i++) addPart({ kind: 'flame', x: f.x + rnd(-14, 14), y: f.y + rnd(-6, 10), vx: rnd(-1.2, 1.2), vy: rnd(3, 7), life: rnd(10, 18), max: 18, col: i ? '#ffd166' : L.accent, size: rnd(7, 13) });   // tuyères : la flamme part vers le bas
     if (f.charge > 0 && m.charge !== undefined && f.mt === m.charge && fr % 5 === 0) {      // la charge aspire des étincelles
       const a = rnd(TAU), d = ch.h * rnd(0.6, 0.9);
       addPart({ kind: 'spark', x: f.x + Math.cos(a) * d, y: f.y - ch.h * 0.5 + Math.sin(a) * d, vx: -Math.cos(a) * d / 18, vy: -Math.sin(a) * d / 18, life: 9, max: 9, col: fr % 4 ? L.accent : '#ffffff', size: rnd(1.5, 3) });
@@ -629,6 +630,13 @@ function drawProj(ctx, p, g) {
     ctx.strokeStyle = '#c9a26b'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-len * 0.6, 0); ctx.lineTo(len * 0.4, 0); ctx.stroke();
     ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(len * 0.62, 0); ctx.lineTo(len * 0.3, -5); ctx.lineTo(len * 0.3, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = L.main; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-len * 0.6, 0); ctx.lineTo(-len * 0.72, s * 5.5); ctx.lineTo(-len * 0.42, s * 5.5); ctx.lineTo(-len * 0.36, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  } else if (p.kind === 'slug') {              // obus : une ogive de métal, la traînée de poudre derrière
+    const gt = ctx.createLinearGradient(-70, 0, 0, 0); gt.addColorStop(0, 'rgba(255,255,255,0)'); gt.addColorStop(1, 'rgba(255,214,150,0.75)');
+    ctx.strokeStyle = gt; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(-12, 0); ctx.stroke();
+    ctx.fillStyle = '#fff3c4'; ctx.globalAlpha = 0.55 + 0.35 * Math.sin(p.t * 1.3); ctx.beginPath(); ctx.arc(-13, 0, 7, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#9aa3b2'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-12, -7); ctx.lineTo(4, -7); ctx.quadraticCurveTo(17, -5, 19, 0); ctx.quadraticCurveTo(17, 5, 4, 7); ctx.lineTo(-12, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = L.accent; ctx.fillRect(-7, -6, 4, 12); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-11, -5, 22, 2.4);
   } else if (p.kind === 'roar') {              // cri de guerre : des ondes qui s'élargissent
     ctx.lineCap = 'round'; const fade = clamp(p.life / 10, 0, 1);
     for (let i = 0; i < 3; i++) { const rr2 = p.r * (0.5 + i * 0.34) * (1 + p.t * 0.02); ctx.globalAlpha = (0.85 - i * 0.22) * fade; ctx.strokeStyle = i % 2 ? L.accent : '#ffffff'; ctx.lineWidth = 5 - i; ctx.beginPath(); ctx.arc(-p.r * 0.9 + i * 9, 0, rr2, -0.95, 0.95); ctx.stroke(); }
