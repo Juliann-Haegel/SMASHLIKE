@@ -4,6 +4,7 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 
 - 19 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk, Sylve, Brom, Mirel, Aldric
 - Terrains « compétitifs », sans objets
+- Au sol, les combattants ne se traversent pas : ils se poussent (le plus lourd pousse plus fort) ; roulades, esquives et coups qui déplacent passent à travers
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 
 ## Jouer

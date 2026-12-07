@@ -207,6 +207,11 @@ function consumeEvents(g, snd) {
       case 'heal':
         for (let i = 0; i < 10; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-24, 24), y: e.y + rnd(-30, 30), vy: -1.2, life: rnd(14, 26), max: 26, col: '#86efac', size: rnd(6, 12) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#86efac', size: 50 }); snd && snd.play('tip'); break;
+      case 'puff':                                                               // bouffée de soufre
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#fbbf24', size: 54 });
+        for (let i = 0; i < 9; i++) addPart({ kind: 'flame', x: e.x + rnd(-16, 16), y: e.y + rnd(-34, 34), vx: rnd(-1.6, 1.6), vy: rnd(-2.6, -0.4), life: rnd(12, 22), max: 22, col: '#f97316', size: rnd(9, 16) });
+        for (let i = 0; i < 6; i++) addPart({ kind: 'dust', x: e.x + rnd(-22, 22), y: e.y + rnd(-30, 36), vx: rnd(-1.4, 1.4), vy: rnd(-1.2, 0.2), life: rnd(16, 26), max: 26, size: rnd(8, 14) });
+        snd && snd.play('spit'); break;
       case 'hone':
         for (let i = 0; i < 9; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-20, 20), y: e.y + rnd(-40, 30), vy: -0.8, life: rnd(12, 24), max: 24, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(6, 12) });
         addPart({ kind: 'star', x: e.x, y: e.y - 10, life: 14, max: 14, col: '#ffffff', size: 70, rot: 0.3 }); snd && snd.play('tip'); break;

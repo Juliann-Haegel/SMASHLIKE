@@ -140,7 +140,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v53' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v54' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -676,7 +676,7 @@ function drawSetup() {
   if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
 }
 const HELP = [
-  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide'],
+  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide · au sol, les persos se poussent'],
   ['Attaque', 'Jab · + direction : coup incliné · en courant : attaque en course · en l’air : aérienne'],
   ['Saut + Attaque', 'Ensemble : petit saut + attaque aérienne immédiate, dans la direction du stick'],
   ['Saut', 'Bref : petit saut · maintenu : grand saut · re-saut en l’air · mur : saut mural (Vif, Braise) · sur la tête adverse : rebond'],

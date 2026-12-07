@@ -66,10 +66,10 @@ class AI {
       if (adx > 140 && !own('wisp') && !(o.curse >= 60) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 30);                                // feu follet
       if (adx > 210 && !own('skull') && rnd() < p * 0.06) return sp(0, 1, 30);                                                        // crâne veilleur
     } else if (id === 'zig') {
-      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 1, 50);   // morsure : passe la garde et rend des forces
+      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50);   // morsure : passe la garde et rend des forces
       const shot = g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 190 && Math.abs(q.y - (f.y - 60)) < 34 && sgn(q.vx) === sgn(f.x - q.x));
       if (adx > 100 && adx < 240 && ady < 36 && o.grounded && rnd() < p * (shot ? 0.6 : 0.06)) return sp(dir, 0, 50);                // glissade, sous les projectiles
-      if (adx > 180 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 40);                            // crachat de braise
+      if (adx > 95 && adx < 300 && ady < 60 && f.grounded && o.grounded && !oOff && !f.used.down && (o.state === 'shield' || shot ? rnd() < p * 0.3 : rnd() < p * 0.045)) return sp(0, 1, 50);   // diablerie : dans le dos d'une garde, ou pour esquiver un tir
     } else if (id === 'groik') {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
       if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps

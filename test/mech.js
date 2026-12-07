@@ -83,7 +83,17 @@ console.log('Déplacements au sol');
 console.log('Contrôle aérien');
 { const g = mk('kael', 'kael', 'socle'), f = g.fighters[0]; f.x = 0;
   run(g, 40, () => ({ jump: 1 })); const before = f.vy;
-  run(g, 2, () => ({ ly: 1 })); ok('chute rapide (coup sec vers le bas)', f.ff && Math.abs(f.vy - f.ch.fall * 1.6) < 0.01 && seen.includes('ff'), `vy ${before.toFixed(1)} → ${f.vy.toFixed(1)}`);
+  run(g, 2, () => ({ ly: 1 })); const early = f.ff;
+  run(g, 4, () => ({ ly: 1 })); ok('chute rapide (coup sec vers le bas), après un court délai, à 1,35 fois la chute normale', !early && f.ff && Math.abs(f.vy - f.ch.fall * K.FF) < 0.01 && K.FF <= 1.4 && seen.includes('ff'), `vy ${before.toFixed(1)} → ${f.vy.toFixed(1)}`);
+  // bas + spécial en l'air : le spécial bas part, sans chute rapide — que le bouton suive le stick de près ou de loin
+  for (const gap of [1, 2, 4, 7, 12]) {
+    const gg = mk('aldric', 'kael', 'socle'), a = gg.fighters[0]; gg.fighters[1].x = 2000; air(a, 0, -420); a.vy = 3; let worst = 0;
+    for (let i = 0; i < 40; i++) { run(gg, 1, () => ({ ly: 1, special: i >= gap && i < gap + 2 ? 1 : 0 })); if (i >= gap) worst = Math.max(worst, a.vy); }
+    ok('bas + spécial en l’air, bouton ' + gap + ' image(s) après le stick : spécial bas sans chute rapide', a.state === 'attack' && a.move.name === 'dspecial' && !a.ff && worst <= a.ch.fall + 0.01, `${mvName(a)}, vitesse de chute max ${worst.toFixed(1)} (normale ${a.ch.fall})`);
+  }
+  { const gg = mk('kael', 'kael', 'socle'), a = gg.fighters[0]; gg.fighters[1].x = 2000; air(a, 0, -420); a.vy = 3;
+    run(gg, 3, () => ({ ly: 1 })); run(gg, 12, i => ({ ly: 1, attack: i < 2 ? 1 : 0 }));
+    ok('bas + attaque en l’air : la chute rapide reste possible avec une aérienne', a.ff && a.state === 'attack' && a.move.name === 'dair', mvName(a) + ' ff=' + a.ff); }
   const g2 = mk('kael', 'kael', 'socle'), f2 = g2.fighters[0]; f2.x = 0;
   run(g2, 10, () => ({ jump: 1 })); run(g2, 12, () => ({ lx: 1 })); const v1 = f2.vx; run(g2, 22, () => ({ lx: -1 }));
   ok('dérive aérienne réactive', v1 > 4 && f2.vx < -3, `${v1.toFixed(1)} → ${f2.vx.toFixed(1)}`);
@@ -527,7 +537,7 @@ const sgn0 = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
   run(g, 30, i => ({ attack: i < 2 ? 1 : 0 })); ok('zig : chaque coup lui rend des forces', v.pct > 0 && f.pct < 50, `${f.pct.toFixed(1)} % après ${v.pct.toFixed(1)} % infligés`);
   // morsure : passe la garde
   g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 50; f.facing = 1; f.pct = 50;
-  run(g, 60, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), () => ({ shield: 1 }));
+  run(g, 60, i => ({ special: i < 2 ? 1 : 0 }), () => ({ shield: 1 }));
   ok('zig : la morsure passe la garde et soigne beaucoup', v.pct > 8 && f.pct < 43, `${f.pct.toFixed(1)} % / ${v.pct.toFixed(1)} %`);
   // glissade : passe sous un projectile tiré à hauteur de buste
   g = mk('zig', 'mio', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 330; f.facing = 1; v.facing = -1;
@@ -603,7 +613,7 @@ console.log('Gueule de Zig, grande hache d’Osgar');
   let g = mk('zig', 'kael', 'socle'), f = g.fighters[0], v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1; f.pct = 60; v.pct = 40;
   let hid = 0, ticks = 0, heals = 0, last = v.pct, lastF = f.pct, rel = -1, grabAt = -1;
   for (let i = 0; i < 110; i++) {
-    run(g, 1, () => ({ ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 }));
+    run(g, 1, () => ({ special: i < 2 ? 1 : 0 }));
     if (grabAt < 0 && f.state === 'throw') grabAt = i;
     if (v.hidden) hid++;
     if (v.pct > last + 0.01) { ticks++; last = v.pct; } if (f.pct < lastF - 0.01) { heals++; lastF = f.pct; }
@@ -615,19 +625,19 @@ console.log('Gueule de Zig, grande hache d’Osgar');
   ok('zig : la gueule inflige et soigne à peu près autant qu’avant', v.pct - 40 > 12 && v.pct - 40 < 17 && 60 - f.pct > 10 && 60 - f.pct < 16, `+${(v.pct - 40).toFixed(1)} % / −${(60 - f.pct).toFixed(1)} %`);
   // stick en arrière au moment de recracher : la proie part derrière lui
   g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1;
-  run(g, 90, i => ({ lx: i > 20 ? -1 : 0, ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 }));
+  run(g, 90, i => ({ lx: i > 20 ? -1 : 0, special: i < 2 ? 1 : 0 }));
   ok('zig : stick en arrière, il recrache derrière lui', v.x < f.x - 40, `x ${(v.x - f.x).toFixed(0)}`);
   // stick resté en bas : il recrache quand même devant, pas dans le sol
   g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 55; f.facing = 1;
-  run(g, 76, i => ({ ly: 1, special: i < 2 ? 1 : 0 }));
+  run(g, 76, i => ({ ly: i > 20 ? 1 : 0, special: i < 2 ? 1 : 0 }));
   ok('zig : stick resté en bas, la proie part quand même devant et vers le haut', v.x > f.x + 60 && v.y < -20, `x ${(v.x - f.x).toFixed(0)}, y ${v.y.toFixed(0)}`);
   // dans le vide : il se retrouve à découvert
   g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 300; f.facing = 1;
-  run(g, 40, i => ({ ly: i < 6 ? 1 : 0, special: i < 2 ? 1 : 0 })); const mid = f.state;
+  run(g, 40, i => ({ special: i < 2 ? 1 : 0 })); const mid = f.state;
   run(g, 20); ok('zig : la gueule dans le vide le laisse à découvert, puis il reprend la main', mid === 'attack' && f.state === 'ground', mid + ' → ' + f.state);
   // en l'air : il descend doucement en mâchant, personne ne reste coincé
   g = mk('zig', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; air(f, 0, -260); air(v, 50, -250); f.facing = 1;
-  let gotAir = false; for (let i = 0; i < 20 && !gotAir; i++) { run(g, 1, () => ({ ly: i < 4 ? 0.7 : 0, special: i < 2 ? 1 : 0 })); gotAir = f.state === 'throw' && !f.grounded; } const yg = f.y;
+  let gotAir = false; for (let i = 0; i < 20 && !gotAir; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 })); gotAir = f.state === 'throw' && !f.grounded; } const yg = f.y;
   run(g, 44); const dy = f.y - yg;
   run(g, 120); ok('zig : la gueule marche en l’air, il descend doucement en mâchant', gotAir && dy > 10 && dy < 110 && !v.grabbedBy && !f.grabbed, `pris ${gotAir}, descente ${dy.toFixed(0)} px`);
 }
@@ -760,6 +770,60 @@ console.log('Sylve, Brom, Mirel');
   g = mk('aldric', 'kael', 'socle'); [a, v] = g.fighters; a.x = 0; v.x = 70; a.facing = 1; v.facing = -1; const x0 = a.x;
   g.startMove(a, 'dspecial'); run(g, 6); g.startMove(v, 'ftilt'); run(g, 16);
   ok('aldric : l’aplomb encaisse sans reculer et affûte la lame', a.honed === 1 && a.pct > 0 && Math.abs(a.x - x0) < 6 && a.state === 'attack', 'affûtée ' + a.honed + ', ' + a.pct.toFixed(1) + ' %, déplacé de ' + (a.x - x0).toFixed(0));
+}
+console.log('Bousculade, Diablerie de Zig');
+{ // marcher ou courir dans un adversaire debout : on ne le traverse pas, on le pousse
+  let g = mk('kael', 'kael', 'socle'), [a, v] = g.fighters; a.x = -150; v.x = 0; a.facing = 1;
+  run(g, 60, () => ({ lx: 1 }));
+  ok('course dans un adversaire immobile : on ne le traverse pas', a.x < v.x && v.x - a.x > 25, `écart ${(v.x - a.x).toFixed(0)}`);
+  ok('…mais on le pousse doucement', v.x > 20 && v.x < 140 && v.grounded, `poussé de ${v.x.toFixed(0)} px en ${60} images`);
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = -60; v.x = 0; run(g, 40, () => ({ lx: 0.5 }));
+  ok('marche dans un adversaire : pareil', a.x < v.x && v.x - a.x > 25 && v.x > 5, `écart ${(v.x - a.x).toFixed(0)}, poussé de ${v.x.toFixed(0)}`);
+  // deux coureurs face à face se bloquent
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = -150; v.x = 150; run(g, 50, () => ({ lx: 1 }), () => ({ lx: -1 }));
+  ok('deux coureurs face à face se bloquent', a.x < v.x && v.x - a.x > 25 && Math.abs(a.x + v.x) < 30, `${a.x.toFixed(0)} / ${v.x.toFixed(0)}`);
+  // le lourd pousse plus fort que le léger
+  const pushOf = (p, q) => { const gg = mk(p, q, 'socle'), [x, y] = gg.fighters; x.x = -60; y.x = 0; run(gg, 50, () => ({ lx: 0.5 })); return y.x; };
+  const heavy = pushOf('garok', 'plume'), light = pushOf('plume', 'garok');
+  ok('un lourd pousse un léger plus vite que l’inverse', heavy > light * 1.5 && light > 0, `${heavy.toFixed(0)} px contre ${light.toFixed(0)} px`);
+  // la roulade traverse, puis les deux s'écartent en douceur
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = -50; v.x = 0; a.facing = 1;
+  run(g, 4, () => ({ shield: 1 })); run(g, 40, i => ({ shield: 1, lx: i < 3 ? 1 : 0 }));
+  ok('la roulade passe à travers l’adversaire', a.x > v.x + 20, `x ${a.x.toFixed(0)} / ${v.x.toFixed(0)}`);
+  // en l'air on se croise librement ; posés l'un sur l'autre, ils s'écartent sans à-coup
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = -5; v.x = 5; let jump = 0, prev = [a.x, v.x];
+  for (let i = 0; i < 30; i++) { run(g, 1); jump = Math.max(jump, Math.abs(a.x - prev[0]), Math.abs(v.x - prev[1])); prev = [a.x, v.x]; }
+  ok('superposés au sol : ils s’écartent en douceur', v.x - a.x > 30 && jump < 3, `écart ${(v.x - a.x).toFixed(0)}, pas max ${jump.toFixed(1)} px`);
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = -120; v.x = 0; run(g, 34, i => ({ lx: 1, jump: i < 12 ? 1 : 0 }));
+  ok('en l’air, on passe au-dessus sans être arrêté', a.x > v.x + 20, `x ${a.x.toFixed(0)}`);
+  // poussé au bord : celui qui est libre tombe, celui qui se protège tient bon
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; const ex = g.main.x2; v.x = ex - 20; a.x = ex - 120; run(g, 60, () => ({ lx: 1 }));
+  ok('poussé jusqu’au bord, l’adversaire immobile finit par tomber dans le vide', !v.grounded || v.state === 'ledge' || v.x > ex, v.state + ' x ' + (v.x - ex).toFixed(0));
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; v.x = ex - 20; a.x = ex - 120; run(g, 50, () => ({ lx: 1 }), () => ({ shield: 1 }));
+  ok('en garde au bord, il n’est pas poussé dans le vide', v.grounded && v.x <= ex + 0.01 && a.x < v.x, v.state + ' x ' + (v.x - ex).toFixed(0));
+  // un coup porté ne déplace pas plus qu'avant : la bousculade ne gêne pas les combos de base
+  g = mk('kael', 'kael', 'socle'); [a, v] = g.fighters; a.x = 0; v.x = 44; a.facing = 1; run(g, 30, i => ({ attack: i < 2 ? 1 : 0 }));
+  ok('au contact, le coup de base touche toujours', v.pct > 0, v.pct.toFixed(1) + ' %');
+}
+{ // Diablerie : dans le dos de l'adversaire, face à lui, et le coup touche
+  let g = mk('zig', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 80; a.facing = 1; v.facing = -1; let hid = 0, puffs = 0;
+  seen = []; for (let i = 0; i < 26; i++) { run(g, 1, () => ({ ly: 1, special: i < 2 ? 1 : 0 })); if (a.hidden) hid++; }
+  ok('zig : la diablerie le fait disparaître puis resurgir derrière l’adversaire, tourné vers lui', hid >= 6 && a.x > v.x + 30 && a.facing === -1 && seen.filter(e => e === 'puff').length === 2, `x ${a.x.toFixed(0)} (cible ${v.x.toFixed(0)}), caché ${hid} images`);
+  run(g, 56); ok('zig : le coup de massue qui suit touche dans le dos', v.pct > 8 && a.state === 'ground', `${v.pct.toFixed(1)} %, ${a.state}`);
+  // contre une garde : on se retrouve derrière, mais le bouclier protège
+  g = mk('zig', 'kael', 'socle'); [a, v] = g.fighters; a.x = -100; v.x = 80; a.facing = 1; run(g, 60, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), () => ({ shield: 1 }));
+  ok('zig : la diablerie ne perce pas la garde', v.pct === 0 && a.x > v.x, `${v.pct.toFixed(1)} %`);
+  // cible au bord : il ne resurgit pas dans le vide
+  g = mk('zig', 'kael', 'socle'); [a, v] = g.fighters; const ex = g.main.x2; v.x = ex - 14; a.x = ex - 200; a.facing = 1; run(g, 60, i => ({ ly: 1, special: i < 2 ? 1 : 0 }));
+  ok('zig : cible au bord du terrain, il resurgit sur le terrain, pas dans le vide', a.grounded && a.x <= ex, `x ${(a.x - ex).toFixed(0)}, ${a.state}`);
+  // personne à portée : petit bond en avant ; une seule fois en l'air
+  g = mk('zig', 'kael', 'socle'); [a, v] = g.fighters; v.x = 2000; a.x = 0; a.facing = 1; run(g, 30, i => ({ ly: 1, special: i < 2 ? 1 : 0 }));
+  ok('zig : sans cible, il resurgit un peu plus loin devant lui', a.x > 120 && a.x < 180, `x ${a.x.toFixed(0)}`);
+  g = mk('zig', 'kael', 'socle'); [a, v] = g.fighters; v.x = 2000; air(a, 0, -400); a.facing = 1; run(g, 62, i => ({ ly: 1, special: i < 2 ? 1 : 0 })); const x1 = a.x;
+  run(g, 30, i => ({ ly: 1, special: i < 2 ? 1 : 0 }));
+  ok('zig : en l’air, une seule diablerie avant de retoucher le sol', x1 > 120 && Math.abs(a.x - x1) < 30, `x ${x1.toFixed(0)} → ${a.x.toFixed(0)}`);
+  // l'ancien crachat n'existe plus : le spécial neutre est la gueule
+  ok('zig : spécial neutre = gueule (saisie), spécial bas = diablerie', CHARS.zig.moves.nspecial.parts.some(h => h.grab) && !!CHARS.zig.moves.dspecial.blink && !CHARS.zig.moves.nspecial.proj);
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

@@ -827,7 +827,7 @@ defChar('morvane', {
 // ---------- ZIG : diablotin — rapide, fragile, se soigne en frappant. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('zig', {
-  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Gueule (spécial bas) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick.',
+  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, grand bond. Gueule (spécial neutre) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick. Diablerie (spécial bas) : il disparaît dans une bouffée de soufre et resurgit dans le dos de l\'adversaire, massue levée.',
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
@@ -854,8 +854,8 @@ defChar('zig', {
   bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 82, 15, { px: -4, py: 35 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
   uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
   dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 67, 15, { px: 6, py: 41 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
-  // Crachat de braise, en cloche.
-  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 37, y: 78, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
+  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
+  nspecial: move('nspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
   // Glissade : au ras du sol, sous les tirs, et elle soulève ce qu'elle touche.
   sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30], lowK: 0.27 }),   // plus grand qu'avant, mais aussi ras du sol en glissant
   // Bond du diable : il jaillit, puis frappe vers le haut.
@@ -863,8 +863,9 @@ defChar('zig', {
     hp(6, 10, zone(0, 50, 36), 4, 86, 70, 20, { dir: 'away' }),
     hp(16, 22, arc('wpn', -10, 85, 69, 16, { px: 0, py: 52 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
-  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
-  dspecial: move('dspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
+  // Diablerie : il s'évanouit dans une bouffée de soufre et resurgit dans le dos de l'adversaire le plus proche, massue levée. Personne à portée : il resurgit un peu plus loin devant lui.
+  dspecial: move('dspecial', 58, [hp(28, 31, arc('wpn', 115, 0, 69, 16, { px: 2, py: 48 }), 10, 48, 48, 80)],
+    { blink: { at: 18, behind: 58, range: 330, fwd: 150 }, hidden: [11, 18], intang: [9, 20], vel: { s: 6, e: 20, vx: 0, vy: 0 }, once: 'down' }),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
@@ -1230,7 +1231,7 @@ const STAGE_IDS = [];
 // ============================================================
 //  ÉCLATS — moteur de simulation (60 images/s, sans dépendance au DOM)
 // ============================================================
-const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
+const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6, FF: 1.35, FF_ARM: 3, JOSTLE: 2.2, SEP: 2.4 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
 // Usure : chaque coup déjà placé parmi les 9 derniers perd de sa force ; un coup « frais » gagne 5 %.
 const STALE = [0.09, 0.0855, 0.0764, 0.0679, 0.0595, 0.0504, 0.0426, 0.0335, 0.025];
 const BTN = ['attack', 'special', 'jump', 'shield', 'grab', 'taunt'];
@@ -1363,6 +1364,7 @@ class Game {
     if (this.plats.some(p => p.gone)) { this.plats = this.plats.filter(p => !p.gone); this.surfaces = [this.main, ...this.plats]; }
     for (const f of this.fighters) { if (f.mark && --f.mark.t <= 0) f.mark = null; if (f.noBurst > 0) f.noBurst--; }
     for (const f of this.fighters) f.ctl.update(raws[f.id] || blankRaw());
+    for (const f of this.fighters) { f.jx = f.x; f.jSolid = this.solid(f); }
     for (const f of this.fighters) this.stepFighter(f);
     for (const f of this.fighters) this.moveFighter(f);
     // Éjections fortes : la trajectoire est la même mais parcourue deux fois plus vite tant que la vitesse est élevée.
@@ -1371,6 +1373,7 @@ class Game {
         f.t++; f.vy = Math.min(f.ch.fall, f.vy + f.ch.grav); this.moveFighter(f);
       }
     }
+    this.jostle();
     for (const f of this.fighters) if (f.state === 'held' && f.grabbedBy) this.placeHeld(f);
     this.stepProjs();
     this.resolveHits();
@@ -1378,6 +1381,43 @@ class Game {
     if (this.timeLimit && !this.over) {
       this.timeLeft--;
       if (this.timeLeft <= 0) this.finish(true);
+    }
+  }
+
+  // ------------------------------------------------ bousculade : au sol, deux combattants ne se traversent pas
+  // Solide : debout au sol, en garde, en plein coup sur place… Les roulades, esquives, coups qui déplacent, prises et corps à terre traversent.
+  solid(f) {
+    if (!f.grounded || !f.plat || f.intang || f.hidden) return false;
+    const s = f.state;
+    if (s === 'attack') return !(f.move && (f.move.vel || f.move.blink || f.move.low));
+    return s === 'ground' || s === 'jumpsquat' || s === 'lag' || s === 'shield' || s === 'shielddrop' || s === 'shieldstun' || s === 'stun' || s === 'taunt' || s === 'rebound' || s === 'buried';
+  }
+  jostle() {
+    const F = this.fighters;
+    for (let i = 0; i < F.length; i++) for (let k = i + 1; k < F.length; k++) {
+      const a = F[i], b = F[k];
+      if (a.plat !== b.plat || !this.solid(a) || !this.solid(b)) continue;
+      const p = a.plat, min = (a.ch.w + b.ch.w) * 0.48;
+      // Tous deux déjà solides à l'image précédente : le côté de chacun est celui d'avant, on ne se croise pas. Sinon (atterrissage, fin de roulade…) ils s'écartent en douceur.
+      const hard = a.jSolid && b.jSolid && Math.abs(a.x - a.jx) < 40 && Math.abs(b.x - b.jx) < 40;
+      const side = (hard && sgn(b.jx - a.jx)) || sgn(b.x - a.x) || (a.id < b.id ? 1 : -1);
+      const pen = min - (b.x - a.x) * side;
+      if (pen <= 0) continue;
+      const pen0 = hard ? Math.max(0, min - (b.jx - a.jx) * side) : pen;
+      const sep = Math.min(pen0, K.SEP), mot = Math.max(0, pen - pen0), wa = a.ch.weight, wb = b.ch.weight;
+      const ma = a.frozen ? 0 : Math.max(0, (a.x - a.jx - p.vx) * side), mb = b.frozen ? 0 : Math.max(0, -(b.x - b.jx - p.vx) * side), mt = ma + mb;
+      const ua = mt > 0 ? mot * ma / mt : mot / 2, ub = mot - ua;                                  // ce que chacun a avancé dans l'autre
+      const push = (ma > 0 && !b.frozen ? Math.min(ua, K.JOSTLE * wa / wb) : 0) - (mb > 0 && !a.frozen ? Math.min(ub, K.JOSTLE * wb / wa) : 0);   // le plus lourd pousse plus fort
+      let ax = a.x + side * (push - ua - sep * wb / (wa + wb)), bx = b.x + side * (push + ub + sep * wa / (wa + wb));
+      // Au bord : celui qui est libre de ses mouvements peut être poussé dans le vide ; les autres s'arrêtent au bord, et le pousseur avec eux.
+      const AX0 = ax;
+      const lim = (f, x) => (f.state === 'ground' ? x : clamp(x, p.x1, p.x2));
+      const ca = lim(a, ax), cb = lim(b, bx);
+      ax = lim(a, ca + (cb - bx)); bx = lim(b, cb + (ca - AX0));
+      a.x = ax; b.x = bx;
+      for (const f of [a, b]) if (f.x < p.x1 - 0.01 || f.x > p.x2 + 0.01) {
+        this.unground(f); this.setState(f, 'air'); f.jumps = f.ch.airJumps; f.ledgeCd = Math.max(f.ledgeCd, 8); f.offT = 8; f.vx = clamp(f.vx, -f.ch.air, f.ch.air);
+      }
     }
   }
 
@@ -1447,6 +1487,7 @@ class Game {
     if (m.once && !f.grounded && f.used[m.once]) return false;
     if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
     if (m.once) f.used[m.once] = true;
+    if (!f.grounded) { if (f.ff && f.vy > f.ch.fall) f.vy = f.ch.fall; f.ff = false; if (c.fy > 0) c.fyT = 0; }   // bas + spécial en l'air : pas de chute rapide
     this.startMove(f, name, 's');
     return true;
   }
@@ -1715,7 +1756,7 @@ class Game {
   stepGround(f) {
     const c = f.ctl, ch = f.ch, ax = Math.abs(c.lx), dir = sgn(c.lx), tr = ch.traction;
     f.gmT++;
-    if (f.plat && f.plat.soft && c.fyT > 0 && c.fy > 0) {
+    if (f.plat && f.plat.soft && c.fyT > 0 && c.fyT <= K.BUF - K.FF_ARM && c.fy > 0 && !(c.buf.special > 0)) {
       c.fyT = 0; f.dropT = 14; this.unground(f); f.y += 1; f.vy = 2; this.setState(f, 'air'); f.jumps = ch.airJumps; return;
     }
     switch (f.gm) {
@@ -1796,9 +1837,11 @@ class Game {
       if (Math.abs(f.vx) <= cap || sgn(f.vx) !== sgn(c.lx)) f.vx = approach(f.vx, c.lx * cap, acc);
       else f.vx = approach(f.vx, sgn(f.vx) * cap, ch.airFric);
     } else f.vx = approach(f.vx, 0, ch.airFric);
-    if (!f.ff && !f.glide && f.vy > -1 && c.fyT > 0 && c.fy > 0) { f.ff = true; c.fyT = 0; this.ev('ff', f.x, f.y - f.ch.h * 0.5); }
+    // Chute rapide : le coup sec vers le bas ne compte qu'après un court délai — un spécial pressé entre-temps l'annule — et jamais pendant un coup spécial.
+    const spec = f.state === 'attack' && f.chargeBy === 's';
+    if (!f.ff && !f.glide && !spec && f.vy > -1 && c.fyT > 0 && c.fyT <= K.BUF - K.FF_ARM && c.fy > 0 && !(c.buf.special > 0)) { f.ff = true; c.fyT = 0; this.ev('ff', f.x, f.y - f.ch.h * 0.5); }
     f.vy += ch.grav;
-    const mf = f.ff ? ch.fall * 1.6 : ch.fall;
+    const mf = f.ff ? ch.fall * K.FF : ch.fall;
     if (f.vy > mf || (f.ff && f.vy > 0)) f.vy = mf;
     if (f.glide) { const gl = ch.glide * (1 + 1.5 * clamp(c.ly, 0, 1)); if (f.vy > gl) f.vy = Math.max(gl, f.vy - 0.9); }
   }
@@ -1920,6 +1963,18 @@ class Game {
     if (m.warp && t === m.warp && f.mark) {     // retour au repère temporel
       this.ev('warp', f.x, f.y - ch.h * 0.5); f.x = f.mark.x; f.y = f.mark.y - 1; f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.mark = null; f.ff = false;
       this.ev('warp', f.x, f.y - ch.h * 0.5);
+    }
+    if (m.blink && t === m.blink.at) {         // diablerie : il resurgit dans le dos de l'adversaire le plus proche (ou un peu plus loin devant, faute de cible)
+      const b = m.blink, sf = f.plat; let o = null, bd = b.range;
+      for (const q of this.fighters) { if (q === f || q.state === 'dead' || q.state === 'respawn' || q.hidden) continue; const d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; o = q; } }
+      this.ev('puff', f.x, f.y - ch.h * 0.5);
+      if (o) {
+        const s = sgn(o.x - f.x) || f.facing; f.x = o.x + s * b.behind; f.y = o.y - 1;
+        if (o.grounded && o.plat) f.x = clamp(f.x, o.plat.x1 + 6, o.plat.x2 - 6);            // jamais au-delà du bord où se tient la cible
+        f.facing = sgn(o.x - f.x) || -s;
+      } else { f.x += f.facing * b.fwd; if (sf) f.x = clamp(f.x, sf.x1 + 6, sf.x2 - 6); f.y -= 1; }
+      f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.ff = false;
+      this.ev('puff', f.x, f.y - ch.h * 0.5);
     }
     if (m.plat && t === m.plat.at) {           // passerelle éphémère sous ses pieds (ou au-dessus d'elle, au sol)
       for (const q of this.plats) if (q.owner === f.id) q.temp = 1;
@@ -2636,10 +2691,10 @@ class AI {
       if (adx > 140 && !own('wisp') && !(o.curse >= 60) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 30);                                // feu follet
       if (adx > 210 && !own('skull') && rnd() < p * 0.06) return sp(0, 1, 30);                                                        // crâne veilleur
     } else if (id === 'zig') {
-      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 1, 50);   // morsure : passe la garde et rend des forces
+      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50);   // morsure : passe la garde et rend des forces
       const shot = g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 190 && Math.abs(q.y - (f.y - 60)) < 34 && sgn(q.vx) === sgn(f.x - q.x));
       if (adx > 100 && adx < 240 && ady < 36 && o.grounded && rnd() < p * (shot ? 0.6 : 0.06)) return sp(dir, 0, 50);                // glissade, sous les projectiles
-      if (adx > 180 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 40);                            // crachat de braise
+      if (adx > 95 && adx < 300 && ady < 60 && f.grounded && o.grounded && !oOff && !f.used.down && (o.state === 'shield' || shot ? rnd() < p * 0.3 : rnd() < p * 0.045)) return sp(0, 1, 50);   // diablerie : dans le dos d'une garde, ou pour esquiver un tir
     } else if (id === 'groik') {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
       if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
@@ -3212,6 +3267,11 @@ function consumeEvents(g, snd) {
       case 'heal':
         for (let i = 0; i < 10; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-24, 24), y: e.y + rnd(-30, 30), vy: -1.2, life: rnd(14, 26), max: 26, col: '#86efac', size: rnd(6, 12) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#86efac', size: 50 }); snd && snd.play('tip'); break;
+      case 'puff':                                                               // bouffée de soufre
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 14, max: 14, col: '#fbbf24', size: 54 });
+        for (let i = 0; i < 9; i++) addPart({ kind: 'flame', x: e.x + rnd(-16, 16), y: e.y + rnd(-34, 34), vx: rnd(-1.6, 1.6), vy: rnd(-2.6, -0.4), life: rnd(12, 22), max: 22, col: '#f97316', size: rnd(9, 16) });
+        for (let i = 0; i < 6; i++) addPart({ kind: 'dust', x: e.x + rnd(-22, 22), y: e.y + rnd(-30, 36), vx: rnd(-1.4, 1.4), vy: rnd(-1.2, 0.2), life: rnd(16, 26), max: 26, size: rnd(8, 14) });
+        snd && snd.play('spit'); break;
       case 'hone':
         for (let i = 0; i < 9; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-20, 20), y: e.y + rnd(-40, 30), vy: -0.8, life: rnd(12, 24), max: 24, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(6, 12) });
         addPart({ kind: 'star', x: e.x, y: e.y - 10, life: 14, max: 14, col: '#ffffff', size: 70, rot: 0.3 }); snd && snd.play('tip'); break;
@@ -7564,7 +7624,6 @@ IMP.moves = {
   bair: { clip: 'Melee_Hook', legs: 1, ramp: 3, out: 10, yawk: [[0, 0], [6, 2.7], [14, 2.7], [26, 0], [30, 0]], k: [[0, 2], [7, 7], [10, 9], [20, 12], [30, 14]] },
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [5, 7], [9, 9.5], [16, 12], [26, 13]] },
   dair: { clip: 'Sword_Heavy_Combo', legs: 1, ramp: 3, out: 10, k: [[0, 70], [9, 75.5], [11, 77], [15, 81], [28, 96], [40, 104]] },
-  nspecial: { clip: 'Idle_Rail_Call', out: 8, k: [[0, 2], [10, 14], [15, 22], [30, 40], [40, 60]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [6, 6], [9, 9], [34, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [9, 6], [13, 9], [42, 14]] },
   ledgeAtk: { clip: 'Sword_Regular_C', k: [[0, 0], [20, 5], [24, 7], [26, 10], [54, 16]] },
@@ -7584,8 +7643,12 @@ IMP.custom = {
     if (t < 30) return { A: X.an('Sword_Regular_A', gorTime({ k: [[14, 5], [16, 7], [22, 9.5], [30, 12]] }, m, t), { legs: 1, blend: 3 }), key: 'bondHit' };
     return { A: X.fall(), key: 'bondOut' }; },
   // gueule : il se cabre, la tête enfle et la mâchoire s'ouvre en grand, puis tout le buste plonge en avant, museau relevé
-  dspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
+  nspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
     return { A: X.an('Zombie_Scratch', gorTime({ k: [[0, 7], [10, 12.5], [22, 11.5], [40, 4], [52, 0]] }, m, t), { blend: 3, pitch: lerp(IMP.back * easeIO(clamp(t / 9, 0, 1)), IMP.dive, k) * out, py: 0, floor: 0, turn: IMP.lift(0.55 * k * out) }) }; },
+  // diablerie : il se ramasse et disparaît ; il resurgit massue levée et l'abat
+  dspecial: (f, m, X) => { const t = X.mt;
+    if (t < 18) return { A: X.an('NinjaJump_Start', lerp(0, 9, clamp(t / 10, 0, 1)), { ramp: 3, blend: 3 }) };
+    return { A: X.an('Sword_Heavy_Combo', gorTime({ k: [[18, 71], [27, 75.5], [28, 76], [31, 80], [34, 82], [46, 96], [58, 108]] }, m, t), { ramp: 3, blend: 2 }), key: 'diab' }; },
   // gueule pleine : il se redresse, mâche en se dandinant, se cabre puis recrache d'un coup de tête
   throwcmd: (f, X) => { const t = X.t, cw = f.cmd && f.cmd.chew, ev = cw ? cw.every : 11, rel = cw ? 12 + cw.n * ev : 12, Z = 'Zombie_Scratch', py = 0;
     if (t < 8) { const k = 1 - easeIO(t / 8); return X.an(Z, lerp(10, 12.5, k), { blend: 2, floor: 0, pitch: IMP.dive * k, py, turn: IMP.lift(0.55 * k) }); }
@@ -7620,7 +7683,7 @@ function impJaw(m) {
 }
 IMP.tweak = (f, A, S) => {                        // taille de la tête, ouverture de la mâchoire, joues gonflées
   let hs = 1, jaw = 0, puff = 0;
-  if (S === 'attack' && f.move && f.move.name === 'dspecial') { const t = f.mt;
+  if (S === 'attack' && f.move && f.move.name === 'nspecial') { const t = f.mt;
     hs = 1 + 1.5 * (t < 18 ? easeOutQ(clamp(t / 9, 0, 1)) : 1 - easeIO(clamp((t - 18) / 16, 0, 1)));
     jaw = 1.05 * easeOutQ(clamp((t - 1) / 8, 0, 1)) * (1 - clamp((t - 14) / 3, 0, 1));
   } else if (S === 'throw' && f.throwDir === 'cmd' && f.cmd && f.cmd.chew) { const t = f.t, cw = f.cmd.chew, rel = 12 + cw.n * cw.every;
@@ -8263,7 +8326,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v53' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v54' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -8799,7 +8862,7 @@ function drawSetup() {
   if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
 }
 const HELP = [
-  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide'],
+  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide · au sol, les persos se poussent'],
   ['Attaque', 'Jab · + direction : coup incliné · en courant : attaque en course · en l’air : aérienne'],
   ['Saut + Attaque', 'Ensemble : petit saut + attaque aérienne immédiate, dans la direction du stick'],
   ['Saut', 'Bref : petit saut · maintenu : grand saut · re-saut en l’air · mur : saut mural (Vif, Braise) · sur la tête adverse : rebond'],

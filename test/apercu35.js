@@ -14,7 +14,7 @@ const OUT = process.argv[2] || 'apercu35.png';
     const LIST = [
       ['osgar', 'Bouclier levé', [['Coup puissant', 'fsmash', null], ['Tas d’os', 'dspecial', 22]]],
       ['morvane', 'Malédiction', [['Gerbe', 'fsmash', null], ['Feu follet', 'nspecial', 13], ['Lévitation', 'uspecial', 24, { grounded: false, y: -36 }]]],
-      ['zig', 'Vol de vie', [['Massue', 'fsmash', null], ['Glissade', 'sspecial', 14], ['Morsure', 'dspecial', 13]]],
+      ['zig', 'Vol de vie', [['Massue', 'fsmash', null], ['Glissade', 'sspecial', 14], ['Morsure', 'nspecial', 13]]],
       ['groik', 'Terrier', [['Gourdin', 'fsmash', null], ['Coup de groin', 'sspecial', 16], ['Il creuse', 'dspecial', 9]]],
     ];
     LIST.forEach(([id, trait, cells], i) => {

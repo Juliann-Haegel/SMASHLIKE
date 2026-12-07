@@ -8,11 +8,11 @@ const reset = `const [a, v] = g.fighters; g.projs.length = 0; for (const f of [a
 // [préparation, images à avancer, nom, stick du joueur pendant ces images]
 const KITS = {
   zig: [
-    [`a.x = -70; v.x = 0; a.pct = 60; v.pct = 40; g.startMove(a, 'dspecial');`, 5, 'la tête enfle'], [``, 5, 'gueule grande ouverte'], [``, 4, 'il happe'],
+    [`a.x = -70; v.x = 0; a.pct = 60; v.pct = 40; g.startMove(a, 'nspecial');`, 5, 'la tête enfle'], [``, 5, 'gueule grande ouverte'], [``, 4, 'il happe'],
     [``, 5, 'avalé'], [``, 12, 'il mâche…'], [``, 6, ''], [``, 12, 'chaque coup de dents le soigne'],
     [``, 7, 'il se cabre'], [``, 3, 'et recrache'], [``, 6, ''], [``, 14, ''],
-    [`a.x = -70; v.x = 0; a.pct = 60; v.pct = 110; g.startMove(a, 'dspecial');`, 46, 'stick en arrière…', [-1, 0]], [``, 12, '…il recrache derrière lui', [-1, 0]],
-    [`a.x = -70; v.x = 200; g.startMove(a, 'dspecial');`, 14, 'dans le vide'], [``, 14, ''],
+    [`a.x = -70; v.x = 0; a.pct = 60; v.pct = 110; g.startMove(a, 'nspecial');`, 46, 'stick en arrière…', [-1, 0]], [``, 12, '…il recrache derrière lui', [-1, 0]],
+    [`a.x = -70; v.x = 200; g.startMove(a, 'nspecial');`, 14, 'dans le vide'], [``, 14, ''],
   ],
   osgar: [
     [`a.x = -260; v.x = 180; v.pct = 80; g.startMove(a, 'nspecial');`, 6, 'élan'], [``, 7, 'la hache enfle'], [``, 6, 'lancée'], [``, 12, ''], [``, 14, 'en cloche'], [``, 12, ''], [``, 4, 'touché'], [``, 12, 'éjecté'], [``, 22, ''],

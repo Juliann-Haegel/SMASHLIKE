@@ -801,7 +801,7 @@ defChar('morvane', {
 // ---------- ZIG : diablotin — rapide, fragile, se soigne en frappant. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('zig', {
-  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, crachat de braise, grand bond. Gueule (spécial bas) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick.',
+  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, grand bond. Gueule (spécial neutre) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick. Diablerie (spécial bas) : il disparaît dans une bouffée de soufre et resurgit dans le dos de l\'adversaire, massue levée.',
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 84, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
@@ -828,8 +828,8 @@ defChar('zig', {
   bair: move('bair', 30, [hp(7, 10, thrust('wpn', 180, 26, 82, 15, { px: -4, py: 35 }), 11, 38, 30, 100, { dir: 'back' })], { air: true, landLag: 9, ac: [3, 24] }),
   uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
   dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 67, 15, { px: 6, py: 41 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
-  // Crachat de braise, en cloche.
-  nspecial: move('nspecial', 40, [], { proj: { at: 15, x: 37, y: 78, vx: 9, vy: -4.6, grav: 0.46, r: 13, life: 60, dmg: 6.5, ang: 55, bkb: 32, kbg: 50, kind: 'spit' } }),
+  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
+  nspecial: move('nspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
   // Glissade : au ras du sol, sous les tirs, et elle soulève ce qu'elle touche.
   sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30], lowK: 0.27 }),   // plus grand qu'avant, mais aussi ras du sol en glissant
   // Bond du diable : il jaillit, puis frappe vers le haut.
@@ -837,8 +837,9 @@ defChar('zig', {
     hp(6, 10, zone(0, 50, 36), 4, 86, 70, 20, { dir: 'away' }),
     hp(16, 22, arc('wpn', -10, 85, 69, 16, { px: 0, py: 52 }), 7, 78, 56, 88, { g: 1 })],
     { vel: [{ s: 6, e: 6, vy: -17.5 }, { s: 7, e: 30, drift: 5.5 }], helpless: true, ledgeFrom: 10, once: 'up' }),
-  // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
-  dspecial: move('dspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
+  // Diablerie : il s'évanouit dans une bouffée de soufre et resurgit dans le dos de l'adversaire le plus proche, massue levée. Personne à portée : il resurgit un peu plus loin devant lui.
+  dspecial: move('dspecial', 58, [hp(28, 31, arc('wpn', 115, 0, 69, 16, { px: 2, py: 48 }), 10, 48, 48, 80)],
+    { blink: { at: 18, behind: 58, range: 330, fwd: 150 }, hidden: [11, 18], intang: [9, 20], vel: { s: 6, e: 20, vx: 0, vy: 0 }, once: 'down' }),
 }));
 
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------

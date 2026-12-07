@@ -255,7 +255,6 @@ IMP.moves = {
   bair: { clip: 'Melee_Hook', legs: 1, ramp: 3, out: 10, yawk: [[0, 0], [6, 2.7], [14, 2.7], [26, 0], [30, 0]], k: [[0, 2], [7, 7], [10, 9], [20, 12], [30, 14]] },
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [5, 7], [9, 9.5], [16, 12], [26, 13]] },
   dair: { clip: 'Sword_Heavy_Combo', legs: 1, ramp: 3, out: 10, k: [[0, 70], [9, 75.5], [11, 77], [15, 81], [28, 96], [40, 104]] },
-  nspecial: { clip: 'Idle_Rail_Call', out: 8, k: [[0, 2], [10, 14], [15, 22], [30, 40], [40, 60]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [6, 6], [9, 9], [34, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [9, 6], [13, 9], [42, 14]] },
   ledgeAtk: { clip: 'Sword_Regular_C', k: [[0, 0], [20, 5], [24, 7], [26, 10], [54, 16]] },
@@ -275,8 +274,12 @@ IMP.custom = {
     if (t < 30) return { A: X.an('Sword_Regular_A', gorTime({ k: [[14, 5], [16, 7], [22, 9.5], [30, 12]] }, m, t), { legs: 1, blend: 3 }), key: 'bondHit' };
     return { A: X.fall(), key: 'bondOut' }; },
   // gueule : il se cabre, la tête enfle et la mâchoire s'ouvre en grand, puis tout le buste plonge en avant, museau relevé
-  dspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
+  nspecial: (f, m, X) => { const t = X.mt, k = easeOutQ(clamp((t - 10) / 4, 0, 1)), out = 1 - easeIO(clamp((t - 22) / 14, 0, 1));
     return { A: X.an('Zombie_Scratch', gorTime({ k: [[0, 7], [10, 12.5], [22, 11.5], [40, 4], [52, 0]] }, m, t), { blend: 3, pitch: lerp(IMP.back * easeIO(clamp(t / 9, 0, 1)), IMP.dive, k) * out, py: 0, floor: 0, turn: IMP.lift(0.55 * k * out) }) }; },
+  // diablerie : il se ramasse et disparaît ; il resurgit massue levée et l'abat
+  dspecial: (f, m, X) => { const t = X.mt;
+    if (t < 18) return { A: X.an('NinjaJump_Start', lerp(0, 9, clamp(t / 10, 0, 1)), { ramp: 3, blend: 3 }) };
+    return { A: X.an('Sword_Heavy_Combo', gorTime({ k: [[18, 71], [27, 75.5], [28, 76], [31, 80], [34, 82], [46, 96], [58, 108]] }, m, t), { ramp: 3, blend: 2 }), key: 'diab' }; },
   // gueule pleine : il se redresse, mâche en se dandinant, se cabre puis recrache d'un coup de tête
   throwcmd: (f, X) => { const t = X.t, cw = f.cmd && f.cmd.chew, ev = cw ? cw.every : 11, rel = cw ? 12 + cw.n * ev : 12, Z = 'Zombie_Scratch', py = 0;
     if (t < 8) { const k = 1 - easeIO(t / 8); return X.an(Z, lerp(10, 12.5, k), { blend: 2, floor: 0, pitch: IMP.dive * k, py, turn: IMP.lift(0.55 * k) }); }
@@ -311,7 +314,7 @@ function impJaw(m) {
 }
 IMP.tweak = (f, A, S) => {                        // taille de la tête, ouverture de la mâchoire, joues gonflées
   let hs = 1, jaw = 0, puff = 0;
-  if (S === 'attack' && f.move && f.move.name === 'dspecial') { const t = f.mt;
+  if (S === 'attack' && f.move && f.move.name === 'nspecial') { const t = f.mt;
     hs = 1 + 1.5 * (t < 18 ? easeOutQ(clamp(t / 9, 0, 1)) : 1 - easeIO(clamp((t - 18) / 16, 0, 1)));
     jaw = 1.05 * easeOutQ(clamp((t - 1) / 8, 0, 1)) * (1 - clamp((t - 14) / 3, 0, 1));
   } else if (S === 'throw' && f.throwDir === 'cmd' && f.cmd && f.cmd.chew) { const t = f.t, cw = f.cmd.chew, rel = 12 + cw.n * cw.every;

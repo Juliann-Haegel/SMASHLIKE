@@ -2,7 +2,7 @@
 // ============================================================
 //  ÉCLATS — moteur de simulation (60 images/s, sans dépendance au DOM)
 // ============================================================
-const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
+const K = { LAUNCH: 0.15, DECAY: 0.255, HITSTUN: 0.4, BUF: 9, SHIELD_MAX: 50, DMG1V1: 1.2, TUMBLE: 80, SH_MULT: 0.85, FAST: 16, GROW: 1.22, LEDGE_INV: 30, EDGE_GO: 0.8, LEDGE_MAX: 6, FF: 1.35, FF_ARM: 3, JOSTLE: 2.2, SEP: 2.4 };   // GROW : part de l'éjection qui grandit avec les dégâts (1,4 jusqu'à la v35) · LEDGE_INV : images d'invincibilité en attrapant le rebord (44 jusqu'à la v35)
 // Usure : chaque coup déjà placé parmi les 9 derniers perd de sa force ; un coup « frais » gagne 5 %.
 const STALE = [0.09, 0.0855, 0.0764, 0.0679, 0.0595, 0.0504, 0.0426, 0.0335, 0.025];
 const BTN = ['attack', 'special', 'jump', 'shield', 'grab', 'taunt'];
@@ -135,6 +135,7 @@ class Game {
     if (this.plats.some(p => p.gone)) { this.plats = this.plats.filter(p => !p.gone); this.surfaces = [this.main, ...this.plats]; }
     for (const f of this.fighters) { if (f.mark && --f.mark.t <= 0) f.mark = null; if (f.noBurst > 0) f.noBurst--; }
     for (const f of this.fighters) f.ctl.update(raws[f.id] || blankRaw());
+    for (const f of this.fighters) { f.jx = f.x; f.jSolid = this.solid(f); }
     for (const f of this.fighters) this.stepFighter(f);
     for (const f of this.fighters) this.moveFighter(f);
     // Éjections fortes : la trajectoire est la même mais parcourue deux fois plus vite tant que la vitesse est élevée.
@@ -143,6 +144,7 @@ class Game {
         f.t++; f.vy = Math.min(f.ch.fall, f.vy + f.ch.grav); this.moveFighter(f);
       }
     }
+    this.jostle();
     for (const f of this.fighters) if (f.state === 'held' && f.grabbedBy) this.placeHeld(f);
     this.stepProjs();
     this.resolveHits();
@@ -150,6 +152,43 @@ class Game {
     if (this.timeLimit && !this.over) {
       this.timeLeft--;
       if (this.timeLeft <= 0) this.finish(true);
+    }
+  }
+
+  // ------------------------------------------------ bousculade : au sol, deux combattants ne se traversent pas
+  // Solide : debout au sol, en garde, en plein coup sur place… Les roulades, esquives, coups qui déplacent, prises et corps à terre traversent.
+  solid(f) {
+    if (!f.grounded || !f.plat || f.intang || f.hidden) return false;
+    const s = f.state;
+    if (s === 'attack') return !(f.move && (f.move.vel || f.move.blink || f.move.low));
+    return s === 'ground' || s === 'jumpsquat' || s === 'lag' || s === 'shield' || s === 'shielddrop' || s === 'shieldstun' || s === 'stun' || s === 'taunt' || s === 'rebound' || s === 'buried';
+  }
+  jostle() {
+    const F = this.fighters;
+    for (let i = 0; i < F.length; i++) for (let k = i + 1; k < F.length; k++) {
+      const a = F[i], b = F[k];
+      if (a.plat !== b.plat || !this.solid(a) || !this.solid(b)) continue;
+      const p = a.plat, min = (a.ch.w + b.ch.w) * 0.48;
+      // Tous deux déjà solides à l'image précédente : le côté de chacun est celui d'avant, on ne se croise pas. Sinon (atterrissage, fin de roulade…) ils s'écartent en douceur.
+      const hard = a.jSolid && b.jSolid && Math.abs(a.x - a.jx) < 40 && Math.abs(b.x - b.jx) < 40;
+      const side = (hard && sgn(b.jx - a.jx)) || sgn(b.x - a.x) || (a.id < b.id ? 1 : -1);
+      const pen = min - (b.x - a.x) * side;
+      if (pen <= 0) continue;
+      const pen0 = hard ? Math.max(0, min - (b.jx - a.jx) * side) : pen;
+      const sep = Math.min(pen0, K.SEP), mot = Math.max(0, pen - pen0), wa = a.ch.weight, wb = b.ch.weight;
+      const ma = a.frozen ? 0 : Math.max(0, (a.x - a.jx - p.vx) * side), mb = b.frozen ? 0 : Math.max(0, -(b.x - b.jx - p.vx) * side), mt = ma + mb;
+      const ua = mt > 0 ? mot * ma / mt : mot / 2, ub = mot - ua;                                  // ce que chacun a avancé dans l'autre
+      const push = (ma > 0 && !b.frozen ? Math.min(ua, K.JOSTLE * wa / wb) : 0) - (mb > 0 && !a.frozen ? Math.min(ub, K.JOSTLE * wb / wa) : 0);   // le plus lourd pousse plus fort
+      let ax = a.x + side * (push - ua - sep * wb / (wa + wb)), bx = b.x + side * (push + ub + sep * wa / (wa + wb));
+      // Au bord : celui qui est libre de ses mouvements peut être poussé dans le vide ; les autres s'arrêtent au bord, et le pousseur avec eux.
+      const AX0 = ax;
+      const lim = (f, x) => (f.state === 'ground' ? x : clamp(x, p.x1, p.x2));
+      const ca = lim(a, ax), cb = lim(b, bx);
+      ax = lim(a, ca + (cb - bx)); bx = lim(b, cb + (ca - AX0));
+      a.x = ax; b.x = bx;
+      for (const f of [a, b]) if (f.x < p.x1 - 0.01 || f.x > p.x2 + 0.01) {
+        this.unground(f); this.setState(f, 'air'); f.jumps = f.ch.airJumps; f.ledgeCd = Math.max(f.ledgeCd, 8); f.offT = 8; f.vx = clamp(f.vx, -f.ch.air, f.ch.air);
+      }
     }
   }
 
@@ -219,6 +258,7 @@ class Game {
     if (m.once && !f.grounded && f.used[m.once]) return false;
     if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
     if (m.once) f.used[m.once] = true;
+    if (!f.grounded) { if (f.ff && f.vy > f.ch.fall) f.vy = f.ch.fall; f.ff = false; if (c.fy > 0) c.fyT = 0; }   // bas + spécial en l'air : pas de chute rapide
     this.startMove(f, name, 's');
     return true;
   }
@@ -487,7 +527,7 @@ class Game {
   stepGround(f) {
     const c = f.ctl, ch = f.ch, ax = Math.abs(c.lx), dir = sgn(c.lx), tr = ch.traction;
     f.gmT++;
-    if (f.plat && f.plat.soft && c.fyT > 0 && c.fy > 0) {
+    if (f.plat && f.plat.soft && c.fyT > 0 && c.fyT <= K.BUF - K.FF_ARM && c.fy > 0 && !(c.buf.special > 0)) {
       c.fyT = 0; f.dropT = 14; this.unground(f); f.y += 1; f.vy = 2; this.setState(f, 'air'); f.jumps = ch.airJumps; return;
     }
     switch (f.gm) {
@@ -568,9 +608,11 @@ class Game {
       if (Math.abs(f.vx) <= cap || sgn(f.vx) !== sgn(c.lx)) f.vx = approach(f.vx, c.lx * cap, acc);
       else f.vx = approach(f.vx, sgn(f.vx) * cap, ch.airFric);
     } else f.vx = approach(f.vx, 0, ch.airFric);
-    if (!f.ff && !f.glide && f.vy > -1 && c.fyT > 0 && c.fy > 0) { f.ff = true; c.fyT = 0; this.ev('ff', f.x, f.y - f.ch.h * 0.5); }
+    // Chute rapide : le coup sec vers le bas ne compte qu'après un court délai — un spécial pressé entre-temps l'annule — et jamais pendant un coup spécial.
+    const spec = f.state === 'attack' && f.chargeBy === 's';
+    if (!f.ff && !f.glide && !spec && f.vy > -1 && c.fyT > 0 && c.fyT <= K.BUF - K.FF_ARM && c.fy > 0 && !(c.buf.special > 0)) { f.ff = true; c.fyT = 0; this.ev('ff', f.x, f.y - f.ch.h * 0.5); }
     f.vy += ch.grav;
-    const mf = f.ff ? ch.fall * 1.6 : ch.fall;
+    const mf = f.ff ? ch.fall * K.FF : ch.fall;
     if (f.vy > mf || (f.ff && f.vy > 0)) f.vy = mf;
     if (f.glide) { const gl = ch.glide * (1 + 1.5 * clamp(c.ly, 0, 1)); if (f.vy > gl) f.vy = Math.max(gl, f.vy - 0.9); }
   }
@@ -692,6 +734,18 @@ class Game {
     if (m.warp && t === m.warp && f.mark) {     // retour au repère temporel
       this.ev('warp', f.x, f.y - ch.h * 0.5); f.x = f.mark.x; f.y = f.mark.y - 1; f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.mark = null; f.ff = false;
       this.ev('warp', f.x, f.y - ch.h * 0.5);
+    }
+    if (m.blink && t === m.blink.at) {         // diablerie : il resurgit dans le dos de l'adversaire le plus proche (ou un peu plus loin devant, faute de cible)
+      const b = m.blink, sf = f.plat; let o = null, bd = b.range;
+      for (const q of this.fighters) { if (q === f || q.state === 'dead' || q.state === 'respawn' || q.hidden) continue; const d = Math.hypot(q.x - f.x, q.y - f.y); if (d < bd) { bd = d; o = q; } }
+      this.ev('puff', f.x, f.y - ch.h * 0.5);
+      if (o) {
+        const s = sgn(o.x - f.x) || f.facing; f.x = o.x + s * b.behind; f.y = o.y - 1;
+        if (o.grounded && o.plat) f.x = clamp(f.x, o.plat.x1 + 6, o.plat.x2 - 6);            // jamais au-delà du bord où se tient la cible
+        f.facing = sgn(o.x - f.x) || -s;
+      } else { f.x += f.facing * b.fwd; if (sf) f.x = clamp(f.x, sf.x1 + 6, sf.x2 - 6); f.y -= 1; }
+      f.vx = f.vy = f.lvx = f.lvy = 0; this.unground(f); f.moveAir = true; f.ff = false;
+      this.ev('puff', f.x, f.y - ch.h * 0.5);
     }
     if (m.plat && t === m.plat.at) {           // passerelle éphémère sous ses pieds (ou au-dessus d'elle, au sol)
       for (const q of this.plats) if (q.owner === f.id) q.temp = 1;
