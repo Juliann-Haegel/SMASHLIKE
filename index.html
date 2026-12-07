@@ -8412,9 +8412,15 @@ const Snd = {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
         this.ac = new AC(); this.master = this.ac.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ac.destination);
       }
-      if (this.ac.state === 'suspended') this.ac.resume();
-    } catch (e) { /* audio refusé */ }
+      const ac = this.ac;
+      if (ac.state !== 'running') {                                   // « suspended », ou « interrupted » sur iPhone (appel, retour d'arrière-plan)
+        this.tries++; const p = ac.resume(); if (p && p.catch) p.catch(() => {});
+        const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);   // un échantillon muet joué dans le geste : c'est ce qui réveille le son sur iPhone
+      }
+    } catch (e) { this.err = String((e && e.name) || e).slice(0, 24); }
   },
+  tries: 0, err: '',
+  diag() { return !(window.AudioContext || window.webkitAudioContext) ? 'son NON' : !this.ac ? 'son en attente du toucher' : this.ac.state === 'running' ? 'son oui' : 'son bloqué (' + this.ac.state + ' ×' + this.tries + (this.err ? ' ' + this.err : '') + ')'; },
   tone(type, f0, f1, dur, vol, delay) {
     const ac = this.ac, t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -8517,7 +8523,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v56' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v57' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -8526,6 +8532,7 @@ function padDiag() {
   let focus = false; try { focus = document.hasFocus(); } catch (e) { /* inconnu */ }
   o.push(PadDiag.ver, 'API ' + (typeof n.getGamepads !== 'function' ? 'NON' : Pad.live ? 'oui' : 'en attente du toucher'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
   if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
+  o.push(Snd.diag());
   o.push('clics ' + Pad.clicks, 'focus ' + (focus ? 'oui' : 'non'), 'emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
   if (PadDiag.err) o.push('erreur ' + PadDiag.err);
   const gp = ps[0];
@@ -8627,6 +8634,9 @@ canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); if (af
 canvas.addEventListener('mousemove', e => { if (App.screen === 'setup' && !afterTouch()) { const p = pointerPos(e); Sel.x = p.x; Sel.y = p.y; } });   // à la souris, le curseur du menu suit le pointeur
 canvas.addEventListener('click', e => { padWake(); if (!afterTouch()) Full.gesture(pointerPos(e)); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Le son ne peut démarrer que dans un vrai geste : sur iPhone, la fin du toucher ou le clic comptent, pas son début. On retente donc à chaque geste, où qu'il tombe, tant que le son ne tourne pas.
+for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(ev, () => Snd.unlock(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Snd.ac) Snd.unlock(); });
 
 let wakeLock = null;
 function requestWake() {
