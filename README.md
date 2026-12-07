@@ -90,6 +90,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/extras.js [dossier]` | dans un navigateur : niveau sonore de chaque morceau, mode entraînement, ralenti du coup fatal (captures si un dossier est donné) |
 | `test/son.js [index.html]` | dans un navigateur : déblocage du son au toucher, avec les règles de l'iPhone simulées (le son ne démarre qu'à la fin d'un toucher, sur un clic ou une touche) |
 | `test/sons.js [dossier]` | dans un navigateur : rend chaque bruitage hors ligne et le mesure (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone), puis vérifie sur des gestes scriptés et un combat entre ordinateurs que les bons sons partent |
+| `test/deux.js [dossier]` | dans un navigateur, deux manettes simulées : un curseur par joueur sur l'écran de choix, échange des manettes, chaque manette commande son combattant |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
 | `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |

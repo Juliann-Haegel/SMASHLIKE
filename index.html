@@ -8793,7 +8793,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ entrées
 const Keys = {};
@@ -8842,8 +8842,10 @@ function pads() {
   PadDiag.slots = list.length;
   return list.filter(p => p && p.connected !== false);
 }
+// Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
+function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v58' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v59' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -9062,7 +9064,7 @@ function tickTraining(g) {
   if (T.show > 0 && !T.live) T.show--;
 }
 function fightRaws() {
-  const g = App.game, ps = pads(), twoHumans = g.fighters.filter(f => f.kind === 'human').length > 1;
+  const g = App.game, ps = playerPads(), twoHumans = g.fighters.filter(f => f.kind === 'human').length > 1;
   return g.fighters.map((f, i) => {
     if (f.kind === 'cpu') return App.ais[i].act(g, f);
     let r = blankRaw();
@@ -9153,21 +9155,32 @@ function selPick(slot, id) {
   if (slot === 0) { let v = id; if (v === 'random') { do v = pick(CHAR_IDS); while (CHAR_IDS.length > 1 && v === c.p1); } c.p1 = v; } else c.p2 = id;
   saveCfg(); Snd.play('ok'); { const pc = CHARS[slot === 0 ? c.p1 : id]; if (pc) Snd.emit('voice', 0, { ch: pc, kind: 'pick', gap: 0.15 }); }   // le combattant choisi se fait entendre
 }
-function tickSelect(nav) {
-  if (Sel.tick !== App.tick - 1) Sel.slot = 0;                                                                         // on arrive sur l'écran : c'est d'abord à J1 de choisir
-  Sel.tick = App.tick;
+const Sel2 = { x: -1, y: -1, kv: 0 };                                                // le curseur de J2, quand deux manettes sont branchées
+function handMove(S, gps, keys) {
   const dz = Math.max(0.2, App.cfg.dz || 0.22); let ax = 0, ay = 0, kx = 0, ky = 0;
-  for (const gp of pads()) {
+  for (const gp of gps) {
     const x = gp.axes[0] || 0, y = gp.axes[1] || 0, m = Math.hypot(x, y);
     if (m > dz) { const k = Math.pow(Math.min(1, (m - dz) / (0.95 - dz)), 1.6) / m; ax += x * k; ay += y * k; }      // stick : lent près du centre, rapide à fond
     kx += (padBtn(gp, 15) ? 1 : 0) - (padBtn(gp, 14) ? 1 : 0); ky += (padBtn(gp, 13) ? 1 : 0) - (padBtn(gp, 12) ? 1 : 0);
   }
-  kx = clamp(kx + (Keys.ArrowRight || Keys.KeyD ? 1 : 0) - (Keys.ArrowLeft || Keys.KeyA ? 1 : 0), -1, 1); ky = clamp(ky + (Keys.ArrowDown || Keys.KeyS ? 1 : 0) - (Keys.ArrowUp || Keys.KeyW ? 1 : 0), -1, 1);
-  Sel.kv = kx || ky ? Math.min(1, (Sel.kv || 0.3) + 0.04) : 0;                                                       // croix et flèches : le curseur prend de la vitesse
-  const sp = 11 * clamp(View.H / 390, 0.8, 1.8), mx = clamp(ax, -1, 1) * sp + kx * sp * Sel.kv * 0.8, my = clamp(ay, -1, 1) * sp + ky * sp * Sel.kv * 0.8, b = Sel.b;
-  if ((mx || my) && b) { App.touchMode = false; Sel.x = clamp(Sel.x + mx, b[0], b[2]); Sel.y = clamp(Sel.y + my, b[1], b[3]); }
-  if (nav.sw) { Sel.slot = 1 - Sel.slot; Snd.play('tick'); }
-  if (nav.ok || nav.alt) App.taps.push({ x: Sel.x, y: Sel.y, alt: !nav.ok });
+  if (keys) { kx += (Keys.ArrowRight || Keys.KeyD ? 1 : 0) - (Keys.ArrowLeft || Keys.KeyA ? 1 : 0); ky += (Keys.ArrowDown || Keys.KeyS ? 1 : 0) - (Keys.ArrowUp || Keys.KeyW ? 1 : 0); }
+  kx = clamp(kx, -1, 1); ky = clamp(ky, -1, 1);
+  S.kv = kx || ky ? Math.min(1, (S.kv || 0.3) + 0.04) : 0;                                                           // croix et flèches : le curseur prend de la vitesse
+  const sp = 11 * clamp(View.H / 390, 0.8, 1.8), mx = clamp(ax, -1, 1) * sp + kx * sp * S.kv * 0.8, my = clamp(ay, -1, 1) * sp + ky * sp * S.kv * 0.8, b = Sel.b;
+  if ((mx || my) && b) { App.touchMode = false; S.x = clamp(S.x + mx, b[0], b[2]); S.y = clamp(S.y + my, b[1], b[3]); }
+}
+function tickSelect(nav) {
+  if (Sel.tick !== App.tick - 1) Sel.slot = 0;                                                                         // on arrive sur l'écran : c'est d'abord à J1 de choisir
+  Sel.tick = App.tick;
+  const ps = playerPads(), dual = Sel.dual = App.cfg.opp === 'human' && ps.length >= 2;
+  if (dual) {                                                                                                          // deux joueurs, deux manettes : chacun déplace sa main et choisit avec A
+    [Sel, Sel2].forEach((S, i) => { handMove(S, [ps[i]], i === 0); const ok = padBtn(ps[i], 0); if (ok && !S.pok) App.taps.push({ x: S.x, y: S.y, slot: i }); S.pok = ok; });
+    if (Keys.Enter || Keys.Space) { if (!Sel.kok) App.taps.push({ x: Sel.x, y: Sel.y, slot: 0 }); Sel.kok = true; } else Sel.kok = false;
+  } else {
+    handMove(Sel, ps, true);
+    if (nav.sw) { Sel.slot = 1 - Sel.slot; Snd.play('tick'); }
+    if (nav.ok || nav.alt) App.taps.push({ x: Sel.x, y: Sel.y, alt: !nav.ok });
+  }
   if (nav.start) startFight(); else if (nav.back) App.screen = 'title';
   tapRegions();
 }
@@ -9353,7 +9366,7 @@ function drawSetup() {
   const V = View, W = V.W, H = V.H, c = App.cfg;
   menuBg();
   const L = V.inset.l + 12, R = W - V.inset.r - 12, T = V.inset.t + 6, B = H - V.inset.b - 6, UW = R - L, u = clamp(Math.min((B - T) / 366, UW / 640), 0.7, 1.8), g = 4 * u;
-  const ptr = !App.touchMode, hot = (x, y, w, h) => ptr && Sel.x >= x && Sel.x < x + w && Sel.y >= y && Sel.y < y + h;
+  const ptr = !App.touchMode, dual = !!Sel.dual && c.opp === 'human', inS = (S, x, y, w, h) => S.x >= x && S.x < x + w && S.y >= y && S.y < y + h, hot = (x, y, w, h) => ptr && (inS(Sel, x, y, w, h) || (dual && inS(Sel2, x, y, w, h)));
   const tags = ['J1', c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'CIBLE' : 'ORDI'], YEL = '#ffd23f';
   // --- en-tête : titre, état de la manette
   const hh = 20 * u, st = padStatus();
@@ -9365,6 +9378,7 @@ function drawSetup() {
   const cw = (UW - g * (cols - 1)) / cols, chh = (gh - g * (nr - 1)) / nr; let hov = null;
   Sel.b = [L, T, R, B];
   if (Sel.x < L || Sel.x > R || Sel.y < T || Sel.y > B) { const i = Math.max(0, ids.indexOf(c.p1)); Sel.x = L + (i % cols) * (cw + g) + cw * 0.5; Sel.y = gy + Math.floor(i / cols) * (chh + g) + chh * 0.55; }
+  if (Sel2.x < L || Sel2.x > R || Sel2.y < T || Sel2.y > B) { const i = Math.max(0, ids.indexOf(c.p2)); Sel2.x = L + (i % cols) * (cw + g) + cw * 0.5; Sel2.y = gy + Math.floor(i / cols) * (chh + g) + chh * 0.55; }
   ids.forEach((id, i) => {
     const x = L + (i % cols) * (cw + g), y = gy + Math.floor(i / cols) * (chh + g), h = hot(x, y, cw, chh), ch = id === 'random' ? null : CHARS[id], is = [c.p1 === id, c.p2 === id], nh = 12 * u;
     if (h) hov = id;
@@ -9381,7 +9395,7 @@ function drawSetup() {
       if (!on) return; const tw = (tags[k].length * 5.4 + 8) * u, tx = k ? x + cw - tw - 2 * u : x + 2 * u;
       ctx.fillStyle = SLOT_COLORS[k]; rr(ctx, tx, y + 2 * u, tw, 11 * u, 5 * u); ctx.fill(); text(tags[k], tx + tw / 2, y + 7.9 * u, 7.6 * u, '#0b0b1c', 'center', 900);
     });
-    region(x, y, cw, chh, p => selPick(p.alt ? 1 - Sel.slot : Sel.slot, id));
+    region(x, y, cw, chh, p => selPick(p.slot !== undefined ? p.slot : p.alt ? 1 - Sel.slot : Sel.slot, id));
   });
   // --- fiche du combattant survolé (ou de celui du joueur qui choisit)
   const iy = gy + gh + 3 * u, ih = 31 * u, iid = hov || (Sel.slot ? c.p2 : c.p1), ich = iid === 'random' ? null : CHARS[iid];
@@ -9408,7 +9422,7 @@ function drawSetup() {
     region(x, y, w, h, p => { if (!p.alt) fn(); });
   };
   [0, 1].forEach(i => {
-    const x = i ? R - pw : L, id = i ? c.p2 : c.p1, ch = id === 'random' ? null : CHARS[id], act = Sel.slot === i, col = SLOT_COLORS[i], pz = pw * 0.42, zx = i ? x + pw - pz : x;   // portrait côté extérieur, face à l'autre
+    const x = i ? R - pw : L, id = i ? c.p2 : c.p1, ch = id === 'random' ? null : CHARS[id], act = dual || Sel.slot === i, col = SLOT_COLORS[i], pz = pw * 0.42, zx = i ? x + pw - pz : x;   // portrait côté extérieur, face à l'autre
     ctx.fillStyle = act ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.06)'; rr(ctx, x, py, pw, ph, 10 * u); ctx.fill();
     ctx.save(); rr(ctx, x, py, pw, ph, 10 * u); ctx.clip(); ctx.fillStyle = col; ctx.fillRect(x, py, pw, 4 * u);
     ctx.beginPath(); ctx.rect(zx, py + 4 * u, pz, ph); ctx.clip();
@@ -9418,12 +9432,19 @@ function drawSetup() {
     if (act) { rr(ctx, x, py, pw, ph, 10 * u); ctx.strokeStyle = col; ctx.lineWidth = 2 * u; ctx.stroke(); }
     const tw = (tags[i].length * 6.4 + 10) * u, tx = i ? x + pw - tw - 6 * u : x + 6 * u; ctx.fillStyle = col; rr(ctx, tx, py + 9 * u, tw, 13 * u, 6 * u); ctx.fill(); text(tags[i], tx + tw / 2, py + 15.8 * u, 9 * u, '#0b0b1c', 'center', 900);
     fitText(act ? 'choisit' : (ptr ? 'clique ici' : 'touche ici'), zx + pz / 2, py + ph - 8 * u, 8 * u, pz - 6 * u, act ? col : 'rgba(255,255,255,0.45)', 'center', act ? 800 : 500);
-    region(zx, py, pz, ph, p => { if (!p.alt) { Sel.slot = i; Snd.play('tick'); } });
+    region(zx, py, pz, ph, p => { if (!p.alt && p.slot === undefined) { Sel.slot = i; Snd.play('tick'); } });
     const fx = i ? x + 6 * u : x + pz + 2 * u, fw = pw - pz - 8 * u; let fy = py + 9 * u;
     fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', fx + fw / 2, fy + 6 * u, 12.5 * u, fw, '#ffffff', 'center', 900);
     fitText(ch ? ch.title : 'tiré au sort', fx + fw / 2, fy + 18 * u, 8.4 * u, fw, YEL, 'center', 700); fy += 27 * u;
     for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique'], ['sfx', 'Bruitages']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
-    if (!i) (ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
+    if (i && c.opp === 'human') {                                                                                    // qui tient quoi : la manette de J2, ou ce qui lui manque
+      const np = pads().length, touch = 'ontouchstart' in window, okp = np >= 2, t1 = okp ? 'J2 : manette 2' : np === 1 ? (touch ? 'J2 n’a pas de manette' : 'J2 : clavier') : touch ? 'Aucune manette' : 'J1 : clavier';
+      fitText(t1, fx + fw / 2, fy + 7 * u, 8.4 * u, fw, okp || !touch ? '#86efac' : '#fca5a5', 'center', 700);
+      if (!okp && touch && fy + 26 * u < py + ph) ['Branche une 2ᵉ manette', '(Bluetooth) pour J2.'].forEach((t, k) => fitText(t, fx + fw / 2, fy + (17 + k * 9.5) * u, 7.8 * u, fw, 'rgba(255,255,255,0.55)', 'center', 500));
+      if (okp && fy + 34 * u < py + ph) { const bw = Math.min(fw, 120 * u), bx = fx + (fw - bw) / 2, by = fy + 14 * u, bh = 17 * u, ht = hot(bx, by, bw, bh); ctx.fillStyle = ht ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.09)'; rr(ctx, bx, by, bw, bh, 6 * u); ctx.fill(); if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+        fitText('Échanger les manettes', bx + bw / 2, by + bh / 2 + 0.5, 8 * u, bw - 8 * u, '#ffffff', 'center', 800); region(bx, by, bw, bh, p => { if (!p.alt) { App.padSwap = !App.padSwap; Snd.play('ok'); } }); }
+    }
+    if (!i) (dual ? ['Chaque joueur choisit', 'avec sa manette : A.', 'Start : combattre'] : ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
       .forEach((t, k) => { if (fy + (14 + k * 10) * u < py + ph) fitText(t, fx + fw / 2, fy + (8 + k * 10) * u, 8 * u, fw, 'rgba(255,255,255,0.5)', 'center', 500); });
   });
   // terrain : aperçu, flèches de part et d'autre
@@ -9440,7 +9461,8 @@ function drawSetup() {
   field('fx', mx, y, hw, fh, 'Graphismes'); field('cadre', mx + hw + g, y, hw, fh, 'Caméra'); y += fh + g;
   button('Régler les commandes', mx, y, hw, 24 * u, () => openControls('setup')); button('Voir les commandes', mx + hw + g, y, hw, 24 * u, () => { App.helpFrom = 'setup'; App.screen = 'help'; Snd.play('tick'); }); y += 24 * u + g;
   button(c.opp === 'train' ? 'S’ENTRAÎNER !' : 'COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
-  if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
+  if (ptr && dual) { drawHand(Sel2.x, Sel2.y, u, SLOT_COLORS[1], tags[1]); drawHand(Sel.x, Sel.y, u, SLOT_COLORS[0], tags[0]); }
+  else if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
 }
 const HELP = [
   ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide · au sol, les persos se poussent'],
