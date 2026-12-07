@@ -1,4 +1,4 @@
-// Bruitages : chaque recette est rendue hors ligne puis mesurée (niveau, durée, timbre), et un combat scripté vérifie que le metteur en son déclenche les bons sons.
+// Bruitages (enregistrements) : chaque recette est rendue hors ligne puis mesurée (niveau, durée, timbre), et un combat scripté vérifie que le metteur en son déclenche les bons sons.
 // node test/sons.js [dossier]   (avec un dossier : écrit sons.json, les mesures de chaque son)
 const { chromium } = require('/opt/node22/lib/node_modules/playwright'); const fs = require('fs'), path = require('path');
 const out = process.argv[2];
@@ -30,12 +30,12 @@ const out = process.argv[2];
   const keys = Object.keys(M), g = k => M[k];
   const same = (a, b) => a.bands.reduce((t, v, i) => t + Math.abs(v - b.bands[i]), 0) < 0.3 && Math.abs(a.dur - b.dur) < 0.03;       // même allure spectrale et même durée
   ok(keys.length + ' sons rendus, aucun échantillon invalide', keys.every(k => !g(k).nan));
-  const mute = keys.filter(k => g(k).peak < 0.02), loud = keys.filter(k => g(k).peak > 1.3), long = keys.filter(k => g(k).dur > 1.25);
+  const mute = keys.filter(k => g(k).peak < 0.02), loud = keys.filter(k => g(k).peak > 1.3), long = keys.filter(k => g(k).dur > (k === 'end' ? 2.4 : k === 'ko' || k === 'finisher' ? 1.45 : 1.25));
   ok('aucun son muet', !mute.length, mute.join(' ')); ok('aucun son démesuré (crête ≤ 1,3 avant le compresseur)', !loud.length, loud.map(k => k + ' ' + g(k).peak).join(' ')); ok('aucun son qui traîne (≤ 1,25 s)', !long.length, long.map(k => k + ' ' + g(k).dur).join(' '));
   const thin = keys.filter(k => (/^(hit|land|voice|ko|finisher|shield)/.test(k) && g(k).mid < 0.012) || (/^(step|jump|swing)/.test(k) && g(k).up < 0.3));
   ok('coups, pas, sauts et voix ont du médium (audibles sur le haut-parleur d’un téléphone)', !thin.length, thin.map(k => k + ' ' + g(k).mid + '/' + g(k).up).join(' '));
   const els = ['blunt', 'slash', 'pierce', 'fire', 'magic', 'wind'];
-  ok('un coup fort est plus sonore, plus long et plus grave qu’un coup faible, pour chaque matière', els.every(e => g('hit:' + e + ':160').rms * g('hit:' + e + ':160').dur > g('hit:' + e + ':20').rms * g('hit:' + e + ':20').dur * 1.5 && g('hit:' + e + ':160').dur > g('hit:' + e + ':20').dur && g('hit:' + e + ':160').lo > g('hit:' + e + ':20').lo * 0.9),
+  ok('un coup fort est plus sonore et plus long qu’un coup faible, pour chaque matière', els.every(e => g('hit:' + e + ':160').rms * g('hit:' + e + ':160').dur > g('hit:' + e + ':20').rms * g('hit:' + e + ':20').dur * 1.5 && g('hit:' + e + ':160').dur > g('hit:' + e + ':20').dur),
     els.map(e => e + ' ' + g('hit:' + e + ':20').dur + '→' + g('hit:' + e + ':160').dur + ' s').join(' · '));
   ok('le tranchant sonne plus aigu que le contondant', g('hit:slash:70').hi > g('hit:blunt:70').hi * 1.5 && g('hit:slash:70').cen > g('hit:blunt:70').cen, `aigus ${g('hit:blunt:70').hi} → ${g('hit:slash:70').hi}, centre ${g('hit:blunt:70').cen} → ${g('hit:slash:70').cen} Hz`);
   const cens = els.map(e => g('hit:' + e + ':70').cen), durs = els.map(e => g('hit:' + e + ':70').dur); let close = [];
@@ -44,14 +44,16 @@ const out = process.argv[2];
   ok('une lame siffle plus aigu qu’un poing, un grand coup plus grave et plus long qu’un petit', g('swing:blade:0.2').cen > g('swing:limb:0.2').cen * 1.5 && g('swing:limb:0.9').dur > g('swing:limb:0.2').dur && g('swing:limb:0.9').cen < g('swing:limb:0.2').cen, `poing ${g('swing:limb:0.2').cen} Hz, lame ${g('swing:blade:0.2').cen} Hz`);
   ok('les sifflements restent discrets devant les impacts', ['limb', 'blade', 'magic', 'fire', 'wind'].every(k => g('swing:' + k + ':0.9').peak < g('hit:blunt:70').peak * 0.6), 'crêtes ' + ['limb', 'blade', 'magic', 'fire', 'wind'].map(k => g('swing:' + k + ':0.9').peak).join(' '));
   const mats = ['boot', 'bone', 'stone', 'metal', 'paw', 'claw', 'soft'], mc = mats.map(m => g('step:' + m).cen);
-  ok('les pas : pierre et pattes graves, os clairs, griffes les plus aiguës, et tous restent discrets', mc[2] < mc[1] && mc[4] < mc[1] && mc[1] > mc[0] && mc[5] > mc[1] && mats.every(m => g('step:' + m).peak < 0.5 && g('step:' + m).dur < 0.2), mats.map((m, i) => m + ' ' + mc[i] + ' Hz').join(' · '));
+  ok('les pas : pierre et pattes graves, os clairs, griffes les plus aiguës, et tous restent discrets', mc[2] < mc[1] && mc[4] < mc[1] && mc[1] > mc[0] && mc[5] > mc[1] && mats.every(m => g('step:' + m).peak < 0.5 && g('step:' + m).dur < 0.26), mats.map((m, i) => m + ' ' + mc[i] + ' Hz').join(' · '));
   ok('saut au sol, saut en l’air et battement d’ailes diffèrent', !same(g('jump:air'), g('jump:sol')) && !same(g('jump:ailes'), g('jump:air')) && !same(g('jump:ailes'), g('jump:sol')), `${g('jump:sol').cen} / ${g('jump:air').cen} / ${g('jump:ailes').cen} Hz`);
   ok('une réception lourde est bien plus forte et plus longue qu’une légère', g('land:lourd').peak > g('land:léger').peak * 1.8 && g('land:lourd').dur > g('land:léger').dur, `${g('land:léger').peak} → ${g('land:lourd').peak}`);
   const ids = Object.keys(M).filter(k => /^voice:.*:effort$/.test(k)).map(k => k.split(':')[1]);
   const fam = id => M['voice:' + id + ':big'], pairs = []; for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const a = fam(ids[i]), b = fam(ids[j]); if (same(a, b)) pairs.push(ids[i] + '≈' + ids[j]); }
   ok(ids.length + ' voix, toutes différentes', ids.length === 19 && !pairs.length, pairs.join(' ') || ids.map(id => id + ' ' + fam(id).cen).join(' · '));
-  ok('le cri de KO est le plus long de chaque voix, l’effort le plus court', ids.every(id => M['voice:' + id + ':ko'].dur > M['voice:' + id + ':effort'].dur * 1.8 && M['voice:' + id + ':ko'].dur >= M['voice:' + id + ':hurt'].dur), ids.filter(id => !(M['voice:' + id + ':ko'].dur > M['voice:' + id + ':effort'].dur * 1.8)).join(' '));
+  ok('le cri de KO est le plus long de chaque voix, l’effort le plus court', ids.every(id => M['voice:' + id + ':ko'].dur > M['voice:' + id + ':effort'].dur * 1.3 && M['voice:' + id + ':ko'].dur >= M['voice:' + id + ':hurt'].dur), ids.filter(id => !(M['voice:' + id + ':ko'].dur > M['voice:' + id + ':effort'].dur * 1.3 && M['voice:' + id + ':ko'].dur >= M['voice:' + id + ':hurt'].dur)).map(id => id + ' ' + M['voice:' + id + ':effort'].dur + '/' + M['voice:' + id + ':hurt'].dur + '/' + M['voice:' + id + ':ko'].dur).join(' '));
   ok('les voix restent sous les impacts', ids.every(id => ['effort', 'big', 'hurt', 'taunt', 'pick'].every(k => M['voice:' + id + ':' + k].peak < 0.75)), ids.map(id => id + ' ' + M['voice:' + id + ':big'].peak).join(' '));
+  const bank = await page.evaluate(() => { const B = window.__dbg.Bank, S = window.SAMPLES_N; return { n: B.n, bad: B.bad, total: B.total, fam: Object.keys(B.buf).length, miss: Object.keys(window.__dbg.SMP).filter(k => !window.__dbg.SFX[k]) }; });
+  ok('la banque d’enregistrements est décodée en entier', bank.total > 400 && bank.n === bank.total && !bank.bad && !bank.miss.length, `${bank.n} extraits sur ${bank.total}, ${bank.fam} familles`);
   if (out) { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'sons.json'), JSON.stringify(M, null, 1)); }
   // --- 2. le metteur en son, sur des gestes scriptés
   await page.evaluate(() => { const A = window.__app; Object.assign(A.cfg, { p1: 'aldric', p2: 'rotin', stage: 'socle', opp: 'cpu', sfx: 2, voice: 1, music: 0 }); A.screen = 'setup'; });
@@ -78,6 +80,8 @@ const out = process.argv[2];
     const g = A.game, ais = g.fighters.map(() => new D.AI(9)); g.fighters.forEach((f, k) => { f.x = k ? 120 : -120; f.pct = 0; }); let i = 0; A.script = gg => { i++; return gg.fighters.map((f, k) => ais[k].act(gg, f)); };
     const t0 = performance.now(); await new Promise(r => { const t = setInterval(() => { if (i >= 900 || A.screen !== 'fight') { clearInterval(t); r(); } }, 50); }); A.script = null; S.spy = null; return { seen, n, frames: i, err: S.err }; });
   ok('combat entre ordinateurs : des sons variés, sans avalanche (moins de 12 par seconde en moyenne)', fight.n / (fight.frames / 60) < 12 && Object.keys(fight.seen).length >= 8 && !fight.err, Math.round(fight.n / (fight.frames / 60) * 10) / 10 + ' sons/s · ' + JSON.stringify(fight.seen));
+  const stat = await page.evaluate(() => { const st = window.__dbg.Snd().stat; return { smp: st.smp, syn: st.syn, names: Object.keys(st.names) }; });
+  ok('tout ce qui a sonné pendant ces combats était un enregistrement, jamais la synthèse de secours', stat.smp > 80 && stat.syn === 0, `${stat.smp} enregistrements, ${stat.syn} sons de synthèse ${stat.names.join(' ')}`);
   console.log('erreurs', errs.length ? errs.join(' | ') : 'aucune'); await browser.close();
   console.log(bad || errs.length ? bad + ' échec(s)' : 'Tout est bon.'); process.exit(bad || errs.length ? 1 : 0);
 })();

@@ -8,7 +8,7 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 - Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement
 - Musique générée par le jeu (aucun fichier audio) : un thème pour les menus, cinq morceaux de combat tirés au sort
-- Bruitages générés par le jeu (aucun fichier audio) : impacts selon la matière du coup (tranchant, contondant, perçant, feu, magie, vent) et sa force, sifflement des coups, pas selon le combattant, sauts, réceptions, bouclier, esquives, et une voix par combattant ; réglages « Bruitages » et « Voix »
+- Bruitages enregistrés (484 extraits tirés de bibliothèques de sons libres, voir les crédits) : impacts selon la matière du coup (tranchant, contondant, perçant, feu, glace, foudre, vent, roche) et sa force, sifflement des coups et des lames, pas selon le combattant, sauts, réceptions, bouclier, esquives, explosions des K.-O., une voix par combattant (effort, douleur, K.-O., provocation), annonceur du décompte et de la fin de combat, sons des menus. La musique, elle, reste jouée par le synthétiseur du jeu.
 
 ## Jouer
 
@@ -42,10 +42,12 @@ node build.js
 | `src/main.js`, `src/template.html` | Menus, entrées, page. L'écran de choix réunit tout : grille de tous les combattants, curseur déplacé au stick (A : choisir, X : choisir pour l'adversaire, L / R : changer de joueur, Start : combattre), tenues, adversaire, niveau, terrain, vies, durée, graphismes, caméra, commandes |
 | `src/thumbs.js` | Vignettes de la grille (généré par `tools/vignettes.js`) : la grille n'a ainsi aucun modèle 3D à charger |
 | `src/music.js` | musique : partitions des morceaux (accords, mélodie, basse, batterie) et séquenceur qui les joue avec le synthétiseur du jeu |
-| `src/sfx.js` | bruitages : briques de synthèse (bruit filtré, oscillateurs, modulation de fréquence, voix à formants), recettes de chaque son, identité sonore des combattants, et le « metteur en son » qui suit l'état des combattants pour déclencher pas, sifflements et voix |
+| `src/sfx.js` | bruitages : banque d'enregistrements (décodage, tirage d'un extrait sans répétition, vitesse et volume variables), recettes de chaque son par superposition d'extraits (force et matière du coup, pas par matière, voix par combattant, annonceur), « metteur en son » qui suit les combattants ; l'ancienne synthèse reste en secours tant que la banque n'est pas décodée |
+| `src/samples.js` | la banque de sons : 484 extraits MP3 en base64, fabriquée par `tools/sons.js` — ne pas modifier à la main |
 | `src/net.js` | deux téléphones : instantané de l'état du combat (copie, empreinte), session « pas à pas verrouillé » (chaque téléphone calcule le même combat à partir des entrées des deux joueurs, appliquées avec quelques images de retard ; empreinte comparée toutes les 30 images, rattrapage par instantané en cas d'écart), mise en relation par code |
 | `vendor/peerjs.min.js` | PeerJS 1.5.5 (mise en relation et canal de données WebRTC), inclus tel quel dans la page |
 | `tools/vignettes.js` | Rend les vignettes : à relancer après un nouveau personnage ou un changement de modèle — `node build.js && node tools/vignettes.js && node build.js` (`test/choix.js` échoue s'il en manque une) |
+| `tools/sons.js` | Fabrique `src/samples.js` à partir des packs de sons téléchargés (un dossier par pack, décompressé dans `<pack>/x/`) : choix des fichiers, découpe, mise à niveau, encodage MP3 (il faut `ffmpeg`) — `node tools/sons.js <dossier des packs>` |
 
 ## Tests
 
@@ -93,7 +95,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/musique.js` | relit les partitions : longueurs, notes tenues qui frotteraient contre l'accord, tirage au sort des morceaux |
 | `test/extras.js [dossier]` | dans un navigateur : niveau sonore de chaque morceau, mode entraînement, ralenti du coup fatal (captures si un dossier est donné) |
 | `test/son.js [index.html]` | dans un navigateur : déblocage du son au toucher, avec les règles de l'iPhone simulées (le son ne démarre qu'à la fin d'un toucher, sur un clic ou une touche) |
-| `test/sons.js [dossier]` | dans un navigateur : rend chaque bruitage hors ligne et le mesure (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone), puis vérifie sur des gestes scriptés et un combat entre ordinateurs que les bons sons partent |
+| `test/sons.js [dossier]` | dans un navigateur : la banque est décodée en entier ; chaque son est rendu hors ligne et mesuré (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone) ; un combat scripté vérifie que le metteur en son déclenche les bons sons, et que ce sont des enregistrements |
 | `test/deux.js [dossier]` | dans un navigateur, deux manettes simulées : un curseur par joueur sur l'écran de choix, échange des manettes, chaque manette commande son combattant |
 | `test/reseau.js` | deux téléphones, sans navigateur : instantané fidèle pour toutes les paires de combattants, session complète sur une liaison simulée (latence, gigue, messages en retard), écart provoqué puis rattrapé |
 | `test/duo.js [dossier]` | deux téléphones, pour de vrai : deux navigateurs se relient par le service de mise en relation (accès réseau nécessaire), salon, combat identique image par image des deux côtés, pause, écart rattrapé, combat complet, revanche, coupure en plein combat |
@@ -114,3 +116,46 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
 | Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |
 | Liaison entre deux téléphones — PeerJS 1.5.5 (`vendor/peerjs.min.js`, licence dans `vendor/peerjs.LICENSE`) | Michelle Bu, Eric Zhang et contributeurs | MIT |
+
+## Crédits des sons
+
+Tous les bruitages et les voix sont des enregistrements tirés de packs sous licence CC0 (domaine public) publiés sur OpenGameArt. Merci à leurs auteurs :
+
+| Pack | Auteur | Licence |
+|---|---|---|
+| [10 Impact/Shield Blocks](https://opengameart.org/content/10-impactshield-blocks) | StarNinjas | CC0 |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 |
+| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | CC0 |
+| [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) | untamedpixels | CC0 |
+| [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 |
+| [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu | CC0 |
+| [50 CC0 Sci-Fi SFX](https://opengameart.org/content/50-cc0-sci-fi-sfx) | rubberduck | CC0 |
+| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | CC0 |
+| [63 Digital sound effects (lasers, phasers, space etc.)](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) | Kenney | CC0 |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
+| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 |
+| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 |
+| [Bones 2](https://opengameart.org/content/bones-2) | AntumDeluge | CC0 |
+| [Bones rattle](https://opengameart.org/content/bones-rattle) | congusbongus | CC0 |
+| [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 |
+| [Explosions](https://opengameart.org/content/explosions-4) | EZduzziteh | CC0 |
+| [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | CC0 |
+| [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi | CC0 |
+| [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans) | Nocturnal_Vanguard | CC0 |
+| [Female RPG Voice Starter Pack](https://opengameart.org/content/female-rpg-voice-starter-pack) | cicifyre | CC0 |
+| [Goblins Sound Pack](https://opengameart.org/content/goblins-sound-pack) | artisticdude | CC0 |
+| [Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | AntumDeluge | CC0 |
+| [Interface Sounds](https://opengameart.org/content/interface-sounds) | Kenney | CC0 |
+| [Jump Landing Sound](https://opengameart.org/content/jump-landing-sound) | MentalSanityOff | CC0 |
+| [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete) | Thimras | CC0 |
+| [Pain sounds by EmoPreben](https://opengameart.org/content/pain-sounds-by-emopreben) | EmoPreben | CC0 |
+| [Playersounds 1 - By Emopreben](https://opengameart.org/content/playersounds-1-by-emopreben) | EmoPreben | CC0 |
+| [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 |
+| [Swish - bamboo stick weapon swhoshes](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) | qubodup | CC0 |
+| [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | CC0 |
+| [Thwack Sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | CC0 |
+| [Tiny creatures sounds](https://opengameart.org/content/tiny-creatures-sounds) | fvcalderan | CC0 |
+| [Voice Clip Pack - Male Adventurer RPG](https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg) | wolfwoot | CC0 |
+| [Voiceover Pack: Fighter (40+ taunts)](https://opengameart.org/content/voiceover-pack-fighter-40-taunts) | Kenney | CC0 |
+| [Zombie / Skeleton / Monster Voice Effects](https://opengameart.org/content/zombie-skeleton-monster-voice-effects) | ArcadeParty | CC0 |

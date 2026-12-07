@@ -26,7 +26,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Net, NetSnap, blankRaw, pauseOpts, pauseAction, cycleRow: (k, d) => cycle(ROW[k], d), Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Net, NetSnap, Bank, SMP, blankRaw, pauseOpts, pauseAction, cycleRow: (k, d) => cycle(ROW[k], d), Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ entrées
 const Keys = {};
@@ -78,7 +78,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v61' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v62' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -513,7 +513,7 @@ function tickApp() {
       }
       const t = tapRegions(); void t;
       if (nav.start && !g.over && g.intro <= 0) { App.paused = true; App.pauseSel = 0; Snd.play('pause'); break; }
-      if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count'); } }
+      if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count', n); } }
       else if (App.lastCount !== 0) { App.lastCount = 0; Snd.play('go'); }
       if (App.freeze) break;                 // (tests) arrêt sur image
       // Coup fatal sur la dernière vie : après l'arrêt sur image, l'envol se joue au ralenti (un pas de jeu sur trois), caméra sur la victime.

@@ -1,29 +1,29 @@
 'use strict';
-// ------------------------------------------------ bruitages (synthèse, aucun fichier)
-// Tout est fabriqué à la volée : bruit filtré, oscillateurs, modulation de fréquence (métal, cloches), voix à formants.
+// ------------------------------------------------ bruitages
+// Les sons sont des enregistrements (banque SAMPLES, voir plus bas) ; la synthèse d'origine reste en secours : bruit filtré, oscillateurs, modulation de fréquence, voix à formants.
 // Trois étages : les briques (SfxKit), les recettes (SFX : un son = quelques briques), le metteur en son (SfxDir : il regarde les combattants et décide quoi jouer).
 
-// Identité sonore de chaque combattant : v = type de voix, p = hauteur de la voix (Hz, ou facteur pour les os), step = matière des pas, clink = ferraille portée.
+// Identité sonore de chaque combattant : vs = jeu de voix enregistrées, r = vitesse de lecture (hauteur) ; pour la synthèse de secours : v = type de voix, p = hauteur de la voix (Hz, ou facteur pour les os), step = matière des pas, clink = ferraille portée.
 const SOUND = {
-  kael:    { v: 'man',    p: 150,  step: 'boot', vw: 'e', sh: 1.08 },
-  tonk:    { v: 'golem',  p: 52,   step: 'stone' },
-  vif:     { v: 'bone',   p: 1.3,  step: 'bone', extra: 'hiss' },
-  nova:    { v: 'synth',  p: 520,  step: 'soft' },
-  braise:  { v: 'robot',  p: 170,  step: 'metal' },
-  plume:   { v: 'bird',   p: 1500, step: 'claw' },
-  garok:   { v: 'beast',  p: 58,   step: 'paw', clink: 1, extra: 'clink' },
-  brak:    { v: 'beast',  p: 96,   step: 'paw', extra: 'hoot' },
-  mio:     { v: 'bone',   p: 1.6,  step: 'bone', extra: 'bell' },
-  tic:     { v: 'robot',  p: 330,  step: 'metal' },
-  rotin:   { v: 'bone',   p: 1.0,  step: 'bone', extra: 'wood' },
-  osgar:   { v: 'bone',   p: 0.72, step: 'bone', clink: 1, extra: 'clink' },
-  morvane: { v: 'bone',   p: 0.9,  step: 'bone', extra: 'wail' },
-  zig:     { v: 'imp',    p: 430,  step: 'claw' },
-  groik:   { v: 'goblin', p: 138,  step: 'paw', vw: 'o', sh: 0.76 },
-  sylve:   { v: 'woman',  p: 300,  step: 'boot', vw: 'a', sh: 1.2 },
-  brom:    { v: 'man',    p: 104,  step: 'boot', rough: 1, vw: 'a', sh: 0.86 },
-  mirel:   { v: 'woman',  p: 245,  step: 'soft', vw: 'i', sh: 1.1 },
-  aldric:  { v: 'man',    p: 124,  step: 'boot', clink: 1, vw: 'o', sh: 0.96 },
+  kael:    { v: 'man',    p: 150,  step: 'boot', vw: 'e', sh: 1.08, vs: 'A', r: 1 },
+  tonk:    { v: 'golem',  p: 52,   step: 'stone', vs: 'O', r: 0.72, rockv: 1 },
+  vif:     { v: 'bone',   p: 1.3,  step: 'bone', extra: 'hiss', vs: 'Z', r: 1.3, bones: 1 },
+  nova:    { v: 'synth',  p: 520,  step: 'soft', vs: 'D', r: 1.2 },
+  braise:  { v: 'robot',  p: 170,  step: 'metal', vs: 'R', r: 0.72 },
+  plume:   { v: 'bird',   p: 1500, step: 'claw', vs: 'C', r: 1.3 },
+  garok:   { v: 'beast',  p: 58,   step: 'paw', clink: 1, extra: 'clink', vs: 'O', r: 0.9 },
+  brak:    { v: 'beast',  p: 96,   step: 'paw', extra: 'hoot', vs: 'Go', r: 1.05 },
+  mio:     { v: 'bone',   p: 1.6,  step: 'bone', extra: 'bell', vs: 'Z', r: 1.6, bones: 1 },
+  tic:     { v: 'robot',  p: 330,  step: 'metal', vs: 'R', r: 1.35 },
+  rotin:   { v: 'bone',   p: 1.0,  step: 'bone', extra: 'wood', bones: 1, woodv: 1 },
+  osgar:   { v: 'bone',   p: 0.72, step: 'bone', clink: 1, extra: 'clink', vs: 'Z', r: 0.78, bones: 1 },
+  morvane: { v: 'bone',   p: 0.9,  step: 'bone', extra: 'wail', vs: 'Sh', r: 1, bones: 1 },
+  zig:     { v: 'imp',    p: 430,  step: 'claw', vs: 'G', r: 1.3 },
+  groik:   { v: 'goblin', p: 138,  step: 'paw', vw: 'o', sh: 0.76, vs: 'M', r: 0.92 },
+  sylve:   { v: 'woman',  p: 300,  step: 'boot', vw: 'a', sh: 1.2, vs: 'F1', r: 1 },
+  brom:    { v: 'man',    p: 104,  step: 'boot', rough: 1, vw: 'a', sh: 0.86, vs: 'H', r: 0.9 },
+  mirel:   { v: 'woman',  p: 245,  step: 'soft', vw: 'i', sh: 1.1, vs: 'F3', r: 1 },
+  aldric:  { v: 'man',    p: 124,  step: 'boot', clink: 1, vw: 'o', sh: 0.96, vs: 'S', r: 0.95 },
 };
 let sfxRnd = Math.random;                                   // hasard des variations ; les tests le remplacent par une suite fixe
 const soundOf = ch => (ch && SOUND[ch.id]) || { v: 'man', p: 140, step: 'boot' };
@@ -269,10 +269,176 @@ const SFX = {
 };
 SFX.dodge = SFX.spot; SFX.break = SFX.shieldBreak;
 
+// ------------------------------------------------ enregistrements
+// Les sons du jeu sont de vrais enregistrements (SAMPLES, fabriqué par tools/sons.js). La synthèse ci-dessus ne sert plus que de secours :
+// tant que la banque n'est pas décodée, ou pour un son qui n'a pas d'enregistrement.
+const Bank = {
+  buf: {}, last: {}, ready: false, n: 0, bad: 0, total: 0, started: false, waiters: [],
+  load() {
+    if (this.started || typeof SAMPLES === 'undefined' || typeof window === 'undefined') return; this.started = true;
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OC) return;
+    let ctx; try { ctx = new OC(1, 2, 44100); } catch (e) { return; }                                  // décoder ne demande pas de geste de l'utilisateur : la banque est prête avant le premier toucher
+    const jobs = []; for (const k of Object.keys(SAMPLES)) SAMPLES[k].forEach(d => jobs.push([k, d])); this.total = jobs.length; let next = 0;
+    const lead = b => { const d = b.getChannelData(0), n = Math.min(d.length, 4000); let i = 0; while (i < n && Math.abs(d[i]) < 0.012) i++; return i >= n ? 0 : Math.max(0, i - 20) / b.sampleRate; };   // silence de tête laissé par le MP3
+    const run = () => {
+      if (next >= jobs.length) return; const [k, d] = jobs[next++]; let fired = false;
+      const fin = b => { if (fired) return; fired = true; if (b) { (this.buf[k] || (this.buf[k] = [])).push({ b, off: lead(b) }); this.n++; } else this.bad++;
+        if (this.n + this.bad >= this.total) { this.ready = this.n > 0; this.waiters.splice(0).forEach(f => f()); } else run(); };
+      try { const bin = atob(d), u = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+        const pr = ctx.decodeAudioData(u.buffer, b => fin(b), () => fin(null)); if (pr && pr.catch) pr.catch(() => fin(null)); } catch (e) { fin(null); }
+    };
+    for (let j = 0; j < 8; j++) run();
+  },
+  whenReady() { return new Promise(res => { if (this.ready || !this.started || (this.total && this.n + this.bad >= this.total)) res(); else this.waiters.push(res); }); },
+  has(key) { const L = this.buf[key]; return !!(L && L.length); },
+  pick(key, i) { const L = this.buf[key]; if (!L || !L.length) return null; if (i === undefined) { i = Math.floor(sfxRnd() * L.length); if (L.length > 1 && i === this.last[key]) i = (i + 1) % L.length; } this.last[key] = i; return L[i % L.length]; },   // jamais deux fois de suite le même extrait
+};
+class SmpKit {
+  constructor(ac, out, t0, P) { this.ac = ac; this.out = out; this.t0 = t0; this.P = P; }
+  // Joue un extrait de la famille `key`. o : vol, rate (vitesse, donc hauteur), jit (écart de vitesse tiré au hasard), at (retard), max (durée gardée, fondu compris), i (extrait imposé), lp / hp (filtre).
+  s(key, o) {
+    o = o || {}; const e = Bank.pick(key, o.i); if (!e) return false;
+    const ac = this.ac, src = ac.createBufferSource(), g = ac.createGain(), t = this.t0 + (o.at || 0), jit = o.jit === undefined ? 0.07 : o.jit, rate = (o.rate || 1) * (1 + (sfxRnd() * 2 - 1) * jit), vol = o.vol === undefined ? 1 : o.vol;
+    src.buffer = e.b; src.playbackRate.value = rate; g.gain.value = vol; let node = src;
+    if (o.lp || o.hp) { const f = ac.createBiquadFilter(); f.type = o.lp ? 'lowpass' : 'highpass'; f.frequency.value = o.lp || o.hp; src.connect(f); node = f; }
+    node.connect(g); g.connect(this.out);
+    if (o.max && o.max < (e.b.duration - e.off) / rate) { g.gain.setValueAtTime(vol, t + o.max * 0.55); g.gain.linearRampToValueAtTime(0, t + o.max); src.start(t, e.off); src.stop(t + o.max + 0.03); } else src.start(t, e.off);
+    return true;
+  }
+}
+const VOICE_CHAIN = { effort: ['e'], big: ['b', 'e'], hurt: ['h', 'e'], ko: ['k', 'b', 'h', 'e'], taunt: ['t', 'b', 'e'], pick: ['p', 'j', 't', 'e'], jump: ['j'] };
+const VOICE_VOL = { effort: 0.42, big: 0.56, hurt: 0.5, ko: 0.68, taunt: 0.56, pick: 0.52, jump: 0.34 };
+// Les recettes en enregistrements. Mêmes noms et mêmes paramètres que SFX ; une recette qui renvoie false laisse la main à la synthèse.
+const SMP = {
+  hit(B, a, o) {
+    const p = clamp((a || 20) / 150, 0.08, 1), el = elFamily(o.el), big = p > 0.66, mid = p > 0.33;
+    const body = v => B.s(big ? 'ph' : 'pm', { vol: v * (0.5 + 0.5 * p), rate: big ? 1.08 - 0.12 * p : 1.3 - 0.45 * p });
+    switch (el) {
+      case 'slash': B.s('slice', { vol: 0.45 + 0.4 * p, rate: 1.2 - 0.35 * p }); body(0.6); if (mid) B.s('smack', { vol: 0.25 + 0.35 * p, rate: 1.05 }); if (big) B.s('blade', { vol: 0.42, rate: 0.82 }); break;
+      case 'pierce': B.s('slice', { vol: 0.4 + 0.25 * p, rate: 1.55, max: 0.12 + 0.1 * p }); B.s('pm', { vol: 0.42 + 0.3 * p, rate: 1.45, max: 0.1 + 0.12 * p }); if (big) B.s('smack', { vol: 0.4, rate: 1.3 }); break;
+      case 'fire': B.s('firehit', { vol: 0.42 + 0.45 * p, max: 0.28 + 0.5 * p, rate: 1.2 - 0.35 * p }); B.s('fireshot', { vol: 0.24 + 0.16 * p, rate: 1.25, max: 0.16 + 0.24 * p }); body(0.62); if (mid) B.s('smack', { vol: 0.3 * p, rate: 0.95 }); if (big) B.s('thud', { vol: 0.5, rate: 0.8 }); break;
+      case 'magic': if (mid) B.s('icehit', { vol: 0.4 + 0.4 * p, max: 0.26 + 0.42 * p, rate: 1.15 - 0.25 * p }); else B.s('zap', { vol: 0.42, rate: 1.25 }); body(0.5); if (big) B.s('thud', { vol: 0.55, rate: 0.8 }); break;
+      case 'wind': B.s('windhit', { vol: 0.45 + 0.35 * p, rate: 1.7 - 0.5 * p, max: 0.22 + 0.34 * p }); B.s('swl', { vol: 0.3 + 0.2 * p, rate: 1.5 - 0.5 * p }); body(0.5); break;
+      default: body(1); B.s('smack', { vol: 0.3 + 0.5 * p, rate: 1.25 - 0.4 * p, max: mid ? 0 : 0.16 }); if (mid) B.s('thud', { vol: 0.25 + 0.4 * p, rate: 1.1 - 0.25 * p });
+    }
+    if (p > 0.78) B.s('boom', { vol: 0.28 + 0.5 * (p - 0.78), rate: 1.15, max: 0.6 });                     // gros coup : la détonation de l'éjection
+  },
+  swing(B, a, o) {
+    const s = clamp(a || 0.3, 0, 1), k = o.kind || 'limb';
+    if (k === 'blade') { B.s('blade', { vol: 0.16 + 0.16 * s, rate: 1.3 - 0.45 * s, max: 0.16 + 0.16 * s }); B.s('sw', { vol: 0.14 + 0.1 * s, rate: 2 - 0.6 * s }); }
+    else if (k === 'magic') B.s('spell', { vol: 0.13 + 0.12 * s, rate: 1.35 - 0.35 * s, max: 0.2 + 0.12 * s });
+    else if (k === 'fire') B.s('fireshot', { vol: 0.14 + 0.13 * s, rate: 1.3 - 0.3 * s, max: 0.2 + 0.14 * s });
+    else if (k === 'wind') B.s('swl', { vol: 0.24 + 0.14 * s, rate: 1.25 - 0.25 * s });
+    else if (s > 0.55) B.s('swl', { vol: 0.2 + 0.18 * s, rate: 1.9 - 0.7 * s }); else B.s('sw', { vol: 0.2 + 0.2 * s, rate: 2.4 - 0.9 * s });
+  },
+  step(B, a, o) {
+    const w = clamp(a || 0.4, 0, 1), v = o.walk ? 0.6 : 1;
+    switch (o.mat) {
+      case 'bone': B.s('stepK', { vol: 0.2 * v, rate: 1.05 }); break;
+      case 'stone': B.s('stepS', { vol: 0.34 * v, rate: 0.72, max: 0.22 }); B.s('land', { vol: 0.22 * v, rate: 0.8, max: 0.14 }); break;
+      case 'metal': B.s('stepM', { vol: 0.34 * v, rate: 1 - 0.2 * w }); break;
+      case 'paw': B.s('stepB', { vol: (0.24 + 0.1 * w) * v, rate: 0.86 - 0.12 * w, max: 0.18 }); B.s('land', { vol: (0.1 + 0.08 * w) * v, rate: 1.1, max: 0.12 }); break;
+      case 'claw': B.s('stepK', { vol: 0.13 * v, rate: 1.7, max: 0.06 }); break;
+      case 'soft': B.s('stepP', { vol: 0.17 * v, rate: 1.1, max: 0.16 }); break;
+      default: B.s('stepB', { vol: (0.26 + 0.1 * w) * v, rate: 1.1 - 0.2 * w, max: 0.2 });
+    }
+    if (o.clink) B.s('clink', { vol: 0.09 * v, rate: 1.25, max: 0.12 });
+  },
+  jump(B, a, o) {
+    const w = clamp(a || 0.4, 0, 1);
+    if (o.bird) { B.s('cloth', { vol: 0.34, rate: 1.9, max: 0.09 }); B.s('cloth', { vol: 0.3, rate: 2.1, max: 0.09, at: 0.085 }); return; }
+    if (o.air) { B.s('sw', { vol: 0.3, rate: 1.7 - 0.4 * w }); B.s('cloth', { vol: 0.22, rate: 1.6, max: 0.16 }); }
+    else { B.s('jumpB', { vol: 0.36 + 0.1 * w, rate: 1.2 - 0.3 * w }); B.s('cloth', { vol: 0.2, rate: 1.35, max: 0.2 }); }
+  },
+  land(B, a, o) {
+    const k = clamp(a === undefined ? 0.25 : a, 0.05, 1);
+    B.s('land', { vol: 0.2 + 0.46 * k, rate: 1.25 - 0.45 * k });
+    if (k > 0.45) B.s('thud', { vol: 0.16 + 0.4 * (k - 0.45), rate: 0.9 });
+    if (o.mat === 'bone') { B.s('stepK', { vol: 0.2, at: 0.01 }); B.s('stepK', { vol: 0.14, at: 0.05, rate: 1.2 }); }
+    else if (o.mat === 'stone') B.s('rock', { vol: 0.2 + 0.25 * k, rate: 0.8, max: 0.3 });
+    else if (o.mat === 'metal') B.s('metal', { vol: 0.14 + 0.1 * k, rate: 0.8, max: 0.14 });
+    if (o.clink) B.s('clink', { vol: 0.14, at: 0.01, max: 0.2 });
+  },
+  ff(B) { B.s('sw', { vol: 0.2, rate: 2.5 }); },
+  dash(B) { B.s('swl', { vol: 0.26, rate: 1.9, max: 0.15 }); B.s('stepB', { vol: 0.26, rate: 1.1 }); },
+  skid(B) { B.s('cloth', { vol: 0.2, rate: 1.7, max: 0.14 }); },
+  shieldUp(B) { B.s('bubUp', { vol: 0.3, rate: 0.72 }); },
+  shieldDown(B) { B.s('bubDown', { vol: 0.22, rate: 0.72 }); },
+  shield(B, a, o) { const el = elFamily(o.el); B.s('block', { vol: 0.7 }); B.s('pm', { vol: 0.34, rate: 0.9 }); if (el === 'slash' || el === 'pierce') B.s('clash', { vol: 0.3, rate: 1.1, max: 0.2 }); },
+  shieldBreak(B) { B.s('glass', { vol: 0.8 }); B.s('glass', { vol: 0.6, rate: 0.75, at: 0.06 }); B.s('boom', { vol: 0.5, rate: 1.1, max: 0.6 }); B.s('fall', { vol: 0.25, at: 0.05 }); },
+  roll(B) { B.s('cloth', { vol: 0.36, rate: 1.05 }); },
+  spot(B) { B.s('cloth', { vol: 0.26, rate: 1.6, max: 0.14 }); },
+  airdodge(B) { B.s('sw', { vol: 0.3, rate: 1.3 }); B.s('cloth', { vol: 0.22, rate: 1.35, max: 0.2 }); },
+  getup(B) { B.s('cloth', { vol: 0.28, rate: 1.2, max: 0.2 }); },
+  ledge(B) { B.s('leather', { vol: 0.3, max: 0.18 }); B.s('stepB', { vol: 0.24, rate: 1.2 }); },
+  grab(B) { B.s('leather', { vol: 0.4, rate: 0.9, max: 0.2 }); B.s('pm', { vol: 0.3, rate: 1.45, max: 0.1 }); },
+  throwing(B) { B.s('swl', { vol: 0.42, rate: 1.05 }); B.s('cloth', { vol: 0.25, rate: 1.1 }); },
+  body(B, a) { const k = clamp(a || 0.5, 0.1, 1); B.s('body', { vol: 0.3 + 0.5 * k, rate: 1.15 - 0.25 * k }); if (k > 0.6) B.s('thud', { vol: 0.3 * k, rate: 0.85 }); },
+  ko(B) { B.s('bigboom', { vol: 0.9 }); B.s('boom', { vol: 0.7, rate: 0.95, at: 0.02 }); B.s('swl', { vol: 0.4, rate: 0.7, at: 0.05 }); },
+  respawn(B) { B.s('rise', { vol: 0.26 }); },
+  charge(B, a) { const k = clamp(a || 0, 0, 1); B.s('uiTick', { vol: 0.12 + 0.08 * k, rate: 0.75 + 1.1 * k, jit: 0, i: 0 }); },
+  charged(B) { B.s('power', { vol: 0.3 }); },
+  finisher(B, a) { B.s('bigboom', { vol: 0.8, rate: 1.12 }); B.s('ph', { vol: 0.8, rate: 0.9 }); B.s('smack', { vol: 0.6, rate: 0.85 }); if (a) B.s('ring', { vol: 0.3, rate: 0.8 }); },
+  chew(B) { B.s('bite', { vol: 0.5 }); },
+  spit(B) { B.s('spit', { vol: 0.5 }); },
+  shoot(B, a, o) {
+    const el = elFamily(o.el);
+    if (el === 'pierce') { B.s('pluck', { vol: 0.45 }); B.s('sw', { vol: 0.28, rate: 2.2 }); }
+    else if (el === 'slash') { B.s('sw', { vol: 0.3, rate: 1.6 }); B.s('blade', { vol: 0.2, rate: 1.2, max: 0.16 }); }
+    else if (el === 'fire') B.s('fireshot', { vol: 0.42 });
+    else if (el === 'blunt') B.s('swl', { vol: 0.36, rate: 1.35 });
+    else if (el === 'wind') B.s('swl', { vol: 0.42, rate: 1 });
+    else B.s('spell', { vol: 0.36, rate: 1.1 });
+  },
+  foot(B) { B.s('body', { vol: 0.42, rate: 1.5, max: 0.16 }); B.s('stepB', { vol: 0.34 }); },
+  tip(B) { B.s('ring', { vol: 0.36, rate: 1.35, max: 0.3 }); B.s('smack', { vol: 0.3, rate: 1.4, max: 0.12 }); },
+  blast(B, a) { const k = clamp((a || 50) / 90, 0.4, 1.2); B.s('boom', { vol: 0.5 + 0.3 * k, rate: 1.25 - 0.3 * k }); },
+  taunt(B) { B.s('uiOk', { vol: 0.3 }); },
+  clank(B) { B.s('clash', { vol: 0.6 }); },
+  parry(B) { B.s('clash', { vol: 0.5, rate: 1.2 }); B.s('ring', { vol: 0.34, rate: 1.1 }); },
+  curse(B) { B.s('vSh_k', { vol: 0.34, rate: 0.75 }); },
+  backstab(B) { B.s('slice', { vol: 0.5, rate: 1.3 }); B.s('blade', { vol: 0.3, at: 0.02 }); },
+  tk(B) { B.s('warp', { vol: 0.34 }); },
+  boost(B) { B.s('fireshot', { vol: 0.4, rate: 1.3 }); B.s('swl', { vol: 0.3, rate: 1.2 }); },
+  shade(B) { B.s('warp', { vol: 0.3, rate: 0.7 }); },
+  snap(B) { B.s('latch', { vol: 0.6 }); B.s('metal', { vol: 0.3 }); },
+  tickc(B) { B.s('uiTick', { vol: 0.13, rate: 0.6, jit: 0, i: 0 }); },
+  leech(B) { B.s('slime', { vol: 0.34, rate: 1.3 }); },
+  tech(B) { B.s('block', { vol: 0.4, rate: 1.45 }); B.s('cloth', { vol: 0.2, rate: 1.5, max: 0.12 }); },
+  // --- interface et annonceur
+  tick(B) { B.s('uiTick', { vol: 0.32, jit: 0.02 }); },
+  ok(B) { B.s('uiOk', { vol: 0.36, jit: 0 }); },
+  back(B) { B.s('uiBack', { vol: 0.42, jit: 0.02 }); },
+  start(B) { B.s('rise', { vol: 0.24, i: 0 }); B.s('swl', { vol: 0.3, rate: 0.9 }); },
+  pause(B) { B.s('uiPause', { vol: 0.4, jit: 0 }); },
+  count(B, a, o) { B.s('uiTick', { vol: 0.3, rate: 0.7, jit: 0, i: 1 }); if (o.say !== false && (a === 3 || a === 2 || a === 1)) B.s('ann' + a, { vol: 0.62, jit: 0, rate: 1.06 }); },
+  go(B, a, o) { B.s('boom', { vol: 0.3, rate: 1.35, max: 0.4 }); if (o.say !== false) B.s('annGo', { vol: 0.75, jit: 0 }); else B.s('uiOk', { vol: 0.4, jit: 0 }); },
+  end(B, a, o) { B.s('boom', { vol: 0.45, rate: 0.9, max: 0.8 }); if (o.say !== false) B.s(o.time ? 'annTime' : 'annWin', { vol: 0.7, jit: 0, at: o.time ? 0.05 : 0.9 }); },
+  // Voix : o.ch = combattant, o.kind = effort, big, hurt, ko, taunt, pick, jump.
+  voice(B, a, o) {
+    const sd = soundOf(o.ch), kind = o.kind || 'effort', V = (o.vol || 1) * (VOICE_VOL[kind] || 0.45), r = sd.r || 1; let done = false;
+    if (sd.vs) { for (const c of VOICE_CHAIN[kind] || ['e']) { const key = 'v' + sd.vs + '_' + c; if (!Bank.has(key)) continue;
+      const far = kind === 'ko' && c !== 'k', low = (kind === 'big' || kind === 'taunt') && c === 'e';          // pas d'extrait propre : on ralentit celui qui s'en rapproche le plus
+      done = B.s(key, { vol: V * (far ? 1.15 : 1), rate: r * (far ? 0.78 : low ? 0.88 : 1), max: kind === 'ko' ? 1.15 : 0 }); break; } }
+    if (sd.rockv && kind !== 'pick') B.s('rock', { vol: V * 0.7, rate: 0.85, max: kind === 'ko' ? 0.5 : 0.25 });                                         // le golem : des pierres qui roulent
+    if (sd.woodv) { B.s('wood', { vol: V * 1.1, rate: kind === 'ko' ? 0.7 : 1 }); if (kind === 'ko' || kind === 'big') B.s('wood', { vol: V * 0.8, rate: 0.85, at: 0.09 }); done = true; }   // le pantin : du bois qui claque
+    if (sd.bones) { if (kind === 'ko') B.s('vK_k', { vol: V * 0.8, rate: r > 1.2 ? 1.2 : 1 }); else { B.s('stepK', { vol: V * 0.7, rate: r > 1.2 ? 1.25 : 1 }); B.s('stepK', { vol: V * 0.5, at: 0.05 }); } done = true; }
+    if (sd.extra === 'bell' && (kind === 'hurt' || kind === 'taunt' || kind === 'pick')) B.s('bell', { vol: V * 0.5, rate: 1.5, max: 0.4 });
+    return done;
+  },
+};
+SMP.dodge = SMP.spot; SMP.break = SMP.shieldBreak;
+// Joue une recette : l'enregistrement s'il existe et que la banque est prête, la synthèse sinon.
+function sfxRun(name, ac, out, t0, det, a, o) {
+  const P = new SfxKit(ac, out, t0, det);
+  if (Bank.ready && SMP[name] && SMP[name](new SmpKit(ac, out, t0, P), a, o) !== false) return 'smp';
+  SFX[name](P, a, o); return 'syn';
+}
+
 // ------------------------------------------------ sortie : déblocage, niveaux, placement gauche-droite, limitation des répétitions
 const Snd = {
   ac: null, master: null, fx: null, comp: null, tries: 0, err: '', level: 0.75, voices: true, last: {}, e: null, g: null, panOf: null,
-  LEVELS: [0, 0.4, 0.75, 1.15],
+  LEVELS: [0, 0.4, 0.75, 1.15], stat: { smp: 0, syn: 0, names: {} },                                  // combien de sons joués en enregistrement, combien en synthèse de secours
   unlock() {
     try {
       if (!this.ac) {
@@ -303,7 +469,7 @@ const Snd = {
         if (x !== undefined && this.panOf && ac.createStereoPanner) { const pn = ac.createStereoPanner(); pn.pan.value = clamp(this.panOf(x), -1, 1) * 0.6; g.connect(pn); tail = pn; }
         tail.connect(this.fx); out = g;
       }
-      SFX[name](new SfxKit(ac, out, now + 0.004, o.det), a, o);
+      const how = sfxRun(name, ac, out, now + 0.004, o.det, a, o); this.stat[how] = (this.stat[how] || 0) + 1; if (how === 'syn') this.stat.names[name] = 1;
     } catch (e) { this.err = String((e && e.message) || e).slice(0, 40); }
     return true;
   },
@@ -326,6 +492,8 @@ const Snd = {
       case 'taunt': { const f = g && g.fighters.find(q => q.state === 'taunt' && q.t < 3); if (f) this.voice(f, 'taunt', 1, true); else this.emit('taunt'); return; }
       case 'shoot': { const p = g && e && g.projs.slice().sort((p1, p2) => Math.hypot(p1.x - e.x, p1.y - e.y) - Math.hypot(p2.x - e.x, p2.y - e.y))[0]; this.emit('shoot', 0, { el: p ? p.kind : 'orb', key: p ? elFamily(p.kind) : '' }); return; }
       case 'dash': this.emit('dash', a, o); return;
+      case 'count': case 'go': this.emit(type, a, { say: this.voices }); return;
+      case 'end': this.emit('end', 0, { say: this.voices, time: !!(g && g.timeout) }); return;
       default: this.emit(type, a, o);
     }
   },
@@ -339,7 +507,7 @@ const Snd = {
   // Rendu hors ligne d'une recette (tests, et écoute des formes d'onde) : renvoie les échantillons.
   render(name, a, o, dur) {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 44100, oc = new OC(1, Math.floor(sr * (dur || 1.6)), sr);
-    SFX[name](new SfxKit(oc, oc.destination, 0.01, 1), a, o || {}); return oc.startRendering().then(b => b.getChannelData(0));
+    return Bank.whenReady().then(() => { sfxRun(name, oc, oc.destination, 0.01, 1, a, o || {}); return oc.startRendering(); }).then(b => b.getChannelData(0));
   },
 };
 
@@ -388,3 +556,4 @@ const SfxDir = {
     }
   },
 };
+try { Bank.load(); } catch (e) { /* pas de son enregistré : la synthèse prend le relais */ }
