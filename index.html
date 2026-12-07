@@ -9018,7 +9018,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v60' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v61' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -9028,6 +9028,7 @@ function padDiag() {
   o.push(PadDiag.ver, 'API ' + (typeof n.getGamepads !== 'function' ? 'NON' : Pad.live ? 'oui' : 'en attente du toucher'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
   if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
   o.push(Snd.diag());
+  if (View.rot) o.push('tourné ' + View.ww + '×' + View.wh + ' (page ' + window.innerWidth + '×' + window.innerHeight + ', écran ' + screen.width + '×' + screen.height + ')');
   o.push('clics ' + Pad.clicks, 'focus ' + (focus ? 'oui' : 'non'), 'emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
   if (PadDiag.err) o.push('erreur ' + PadDiag.err);
   const gp = ps[0];
@@ -9874,12 +9875,23 @@ function render() {
 }
 
 // ------------------------------------------------ boucle et dimensionnement
-// Le jeu reste en paysage : si le téléphone passe en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour pour ne pas bouger.
+// Le jeu reste affiché en paysage : si le téléphone est en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour et couvre tout l'écran.
 // Le sens est celui du dernier paysage connu (haut du téléphone à gauche par défaut).
 const Side = { v: 1 };
 try { if (localStorage.getItem('eclats-cote') === '-1') Side.v = -1; } catch (e) { /* stockage indisponible */ }
+// Taille réelle de la page. Sur iPhone, innerWidth / innerHeight arrivent parfois en retard ou trop courts (il restait alors une bande non couverte au bord) :
+// on prend la plus grande des mesures, et l'écran entier quand le jeu est lancé depuis l'écran d'accueil.
+function viewSize() {
+  const d = document.documentElement, b = document.getElementById('safe').getBoundingClientRect();
+  let w = Math.max(window.innerWidth || 0, d.clientWidth || 0, b.width || 0), h = Math.max(window.innerHeight || 0, d.clientHeight || 0, b.height || 0);
+  if (navigator.standalone === true && screen.width > 0 && screen.height > 0) {
+    const a = Math.min(screen.width, screen.height), c = Math.max(screen.width, screen.height);
+    if (h >= w) { w = Math.max(w, a); h = Math.max(h, c); } else { w = Math.max(w, c); h = Math.max(h, a); }
+  }
+  return { w: Math.round(w), h: Math.round(h) };
+}
 function resize() {
-  const V = View, ww = window.innerWidth, wh = window.innerHeight;
+  const V = View, sz = viewSize(), ww = sz.w, wh = sz.h;
   let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { /* inconnu */ }
   const rot = wh > ww && (coarse || !!window.__rotTest);
   if (!rot && coarse) {
@@ -9887,20 +9899,21 @@ function resize() {
     if (a === 270) a = -90;
     if (a === 90 || a === -90) { const v = a === 90 ? 1 : -1; if (v !== Side.v) { Side.v = v; try { localStorage.setItem('eclats-cote', String(v)); } catch (e) { /* stockage indisponible */ } } }
   }
-  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style;
+  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style, hs = document.documentElement.style, bs = document.body.style;
   V.rot = rot ? Side.v : 0; V.ww = ww; V.wh = wh;
   V.dpr = Math.min(2, window.devicePixelRatio || 1); V.W = w; V.H = h;
   canvas.width = Math.round(w * V.dpr); canvas.height = Math.round(h * V.dpr);
-  if (rot) {
-    st.inset = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
+  if (rot) {                                                                    // tout est posé en pixels, sur l'écran lui-même : rien ne dépend d'une hauteur de page mal annoncée
+    hs.height = wh + 'px'; bs.right = 'auto'; bs.bottom = 'auto'; bs.width = ww + 'px'; bs.height = wh + 'px';
+    st.position = 'fixed'; st.right = 'auto'; st.bottom = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
     st.transform = Side.v > 0 ? `translate(${ww}px, 0) rotate(90deg)` : `translate(0, ${wh}px) rotate(-90deg)`;
-  } else { st.inset = ''; st.left = ''; st.top = ''; st.width = ''; st.height = ''; st.transformOrigin = ''; st.transform = ''; }
+  } else { for (const k of ['position', 'right', 'bottom', 'left', 'top', 'width', 'height', 'transformOrigin', 'transform']) st[k] = ''; hs.height = ''; for (const k of ['right', 'bottom', 'width', 'height']) bs[k] = ''; }
   const cs = getComputedStyle(document.getElementById('safe'));
   const i = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
   V.inset = !rot ? i : Side.v > 0 ? { l: i.t, r: i.b, t: i.r, b: i.l } : { l: i.b, r: i.t, t: i.l, b: i.r };
 }
 window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+window.addEventListener('orientationchange', () => { setTimeout(resize, 250); setTimeout(resize, 800); });
 if (Pad.live) window.addEventListener('gamepadconnected', padSeen);
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
@@ -9912,6 +9925,7 @@ function loop(ts) {
   let dt = Math.min(0.1, (ts - App.last) / 1000); App.last = ts;
   // cale le pas sur la fréquence de l'écran pour éviter les saccades (60, 120, 30 Hz…)
   for (const hz of [60, 120, 30, 90, 144]) if (Math.abs(dt - 1 / hz) < 0.0022) { dt = 1 / hz; break; }
+  { const sz = viewSize(); if (sz.w !== View.ww || sz.h !== View.wh) resize(); }      // sur iPhone la nouvelle taille arrive parfois après l'événement de rotation, ou sans événement du tout
   App.acc += dt; let n = 0;
   while (App.acc >= 1 / 60 - 1e-5 && n < 4) { tickApp(); App.acc = Math.max(0, App.acc - 1 / 60); n++; }
   if (n === 4) App.acc = 0;
