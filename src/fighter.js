@@ -1238,7 +1238,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) drawTrails(ctx, f, P, L);
   const m = f.move;
   if (S === 'attack' && m) {
-    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    if (f.armor && !(f.move && f.move.brace)) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     if (m.counter && f.mt >= m.counter[0] && f.mt <= m.counter[1]) {
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.62, fr * 0.2, fr * 0.2 + 4.5); ctx.stroke();
       ctx.globalAlpha = 0.5; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.52, -fr * 0.3, -fr * 0.3 + 3.5); ctx.stroke();

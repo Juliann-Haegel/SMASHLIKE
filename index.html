@@ -1081,8 +1081,8 @@ defChar('mirel', {
 
 // ---------- ALDRIC : porte-glaive — espadon à deux mains, lent, longue allonge ; une lame affûtée frappe bien plus fort ----------
 defChar('aldric', {
-  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame, et son prochain coup d\'épée frappe 40 % plus fort. Brise-garde : fendoir blindé qui fait voler un bouclier en éclats. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il encaisse sans broncher, repousse du pied — et chaque coup reçu ainsi affûte sa lame.',
-  trait: 'Lame affûtée', hone: 1.4, blunt: false, ownKit: true,
+  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame ; son prochain coup d\'épée éjecte bien plus fort mais blesse moins — à garder pour achever. Brise-garde : fendoir blindé qui fait voler un bouclier en éclats. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il plante l\'espadon, encaisse sans broncher, puis l\'arrache du sol en taillant vers le haut — bien plus fort s\'il a encaissé un coup.',
+  trait: 'Lame affûtée', hone: 0.6, honeKb: 1.6, blunt: false, ownKit: true,
   weight: 112, walk: 5.1, initDash: 9.6, run: 9.4, dashLen: 13, traction: 0.64,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.54, fall: 9.5, jump: 12.7, shorthop: 8.6, djump: 12.0,
   h: 98, w: 46, range: 98,
@@ -1122,8 +1122,8 @@ defChar('aldric', {
   // Estoc plongeant : la pointe vers le bas.
   dair: move('dair', 50, [
     hp(13, 16, zone(4, -82, 20), 15, 275, 28, 84), hp(13, 18, zone(4, -30, 26), 11, 290, 26, 70)], { air: true, landLag: 18, ac: [6, 40] }),
-  // Affûtage : la pierre court sur la lame. Le prochain coup d'épée frappe 40 % plus fort (perdu avec la vie).
-  nspecial: move('nspecial', 60, [], { hone: 42 }),
+  // Affûtage : la pierre court sur la lame. Le prochain coup d'épée éjecte comme s'il frappait 60 % plus fort, mais n'inflige que 60 % de ses dégâts : un coup pour achever, pas pour user (perdu avec la vie).
+  nspecial: move('nspecial', 50, [], { hone: 34 }),
   // Brise-garde : un pas, puis le fendoir. Blindé pendant l'élan ; un bouclier n'y résiste pas.
   sspecial: move('sspecial', 68, [hp(27, 31, arc('wpn', 118, -28, 106, 23, { px: 6, py: 54 }), 15, 42, 44, 90, { sdf: 45 })],
     { vel: { s: 15, e: 26, vx: 6.5, keep: true }, armor: [14, 29] }),
@@ -1132,9 +1132,9 @@ defChar('aldric', {
     hp(7, 9, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, link: [0, 108, 7] }), hp(11, 13, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 1, link: [0, 108, 7] }),
     hp(15, 17, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 2, link: [0, 108, 7] }), hp(19, 21, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 3, link: [0, 108, 7] }),
     hp(24, 28, zone(4, 108, 38), 6, 78, 52, 100, { g: 4 })],
-    { vel: [{ s: 6, e: 24, vy: -7.8, drift: 3.4 }], helpless: true, ledgeFrom: 12, once: 'up' }),
-  // Aplomb : campé derrière sa lame, il encaisse sans reculer, puis repousse du pied. Un coup reçu pendant la garde affûte la lame.
-  dspecial: move('dspecial', 44, [hp(27, 30, thrust('foot', 0, 16, 62, 17, { px: 4, py: 40 }), 6, 30, 60, 40, { nh: 1 })], { armor: [3, 25], brace: true }),
+    { vel: [{ s: 6, e: 24, vy: -9.1, drift: 4.6 }], helpless: true, ledgeFrom: 12, once: 'up' }),
+  // Aplomb : il plante l'espadon devant lui et encaisse sans reculer, puis l'arrache du sol en taillant vers le haut. S'il a encaissé un coup, la riposte frappe bien plus fort.
+  dspecial: move('dspecial', 46, [hp(27, 30, arc('wpn', -48, 82, 100, 20, { px: 6, py: 44 }), 7, 62, 58, 46)], { armor: [3, 25], brace: 1.8 }),
 }));
 
 // ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
@@ -2026,6 +2026,7 @@ class Game {
       if (pr && m.proj.fan) for (const a of m.proj.fan) { const q = this.spawnProj(f, m.proj, 1); if (q) tiltProj(q, a); }   // volée : d'autres traits en éventail
       if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
     }
+    if (m.brace && t === 7 && f.grounded) this.ev('land', f.x + f.facing * 44, f.y);                                       // aplomb : la lame se plante
     if (m.hone && t === m.hone) { f.honed = 1; this.ev('hone', f.x + f.facing * 20, f.y - ch.h * 0.6); }                 // affûtage : la lame est prête
     if (m.heal && t === m.heal.at) {                                                   // lampée : quelques gorgées par vie
       if ((f.sips || 0) < m.heal.max) { f.sips = (f.sips || 0) + 1; f.pct = Math.max(0, f.pct - m.heal.amt); this.ev('heal', f.x, f.y - ch.h * 0.6); }
@@ -2294,7 +2295,8 @@ class Game {
     const dirx = proj ? (proj.orbit ? sgn(v.x - a.x) || a.facing : sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
       : h.dir === 'back' ? -a.facing : h.dir === 'away' ? (sgn(v.x - a.x) || a.facing) : h.dir === 'in' ? (sgn(a.x - v.x) || -a.facing) : a.facing;
     if (v.state === 'held' && v.grabbedBy !== a) return;
-    if (a.honed && !proj && !h.grab && !h.nh && dmg > 0) { dmg *= a.ch.hone || 1.4; a.honed = 0; this.ev('honehit', hx, hy, 0, dirx); }   // lame affûtée : le coup d'épée suivant frappe plus fort, une fois
+    let kdmg = 0;
+    if (a.honed && !proj && !h.grab && !h.nh && dmg > 0) { kdmg = dmg * (a.ch.honeKb || 1); dmg *= a.ch.hone || 1.4; a.honed = 0; this.ev('honehit', hx, hy, 0, dirx); }   // lame affûtée : le coup d'épée suivant éjecte plus fort (et blesse moins), une fois
     if (proj && proj.wind) {               // bourrasque : pousse sans blesser
       const vs = v.state;
       if (vs === 'ledge' || vs === 'ledgeup' || vs === 'ledgeroll' || v.armor) return;
@@ -2366,7 +2368,7 @@ class Game {
       const rx = v.x - a.x, ry = (a.y - a.ch.h * 0.5) - (v.y - v.ch.h * 0.5);
       ldir = sgn(rx) || a.facing; ang = Math.atan2(ry, Math.abs(rx)) * 180 / Math.PI; if (ang < 0) ang += 360;
     }
-    this.launch(a, v, { dmg, ang, bkb: h.bkb, kbg: h.kbg, hl: h.hl, link: proj ? null : h.link, curse: h.curse, leech: h.leech }, ldir, hx, hy, !!proj, false);
+    this.launch(a, v, { dmg, kdmg, ang, bkb: h.bkb, kbg: h.kbg, hl: h.hl, link: proj ? null : h.link, curse: h.curse, leech: h.leech }, ldir, hx, hy, !!proj, false);
     if (back) this.ev('backstab', hx, hy, 0, ldir);
     if (!proj && mv && mv.bounceOnHit && a.state === 'attack' && a.move === mv) {
       a.vy = mv.bounceOnHit; a.vx *= 0.3; this.setState(a, 'air');
@@ -2403,12 +2405,13 @@ class Game {
     if (d.curse) { v.curse = Math.max(v.curse || 0, d.curse); v.curseBy = a.id; this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }
     if (a.ch.heat) a.heat = Math.min(100, a.heat + dealt * a.ch.heat);
     if (v.ch.heat) v.heat = Math.min(100, v.heat + dealt * v.ch.heat * 0.5);
-    let kb = ((v.pct / 10 + v.pct * d.dmg / 20) * 200 / (v.ch.weight + 100) * K.GROW + 18) * d.kbg / 100 + d.bkb;
+    const kd = d.kdmg || d.dmg;                                // dégâts comptés pour l'éjection (lame affûtée : plus que les dégâts infligés)
+    let kb = ((v.pct / 10 + v.pct * kd / 20) * 200 / (v.ch.weight + 100) * K.GROW + 18) * d.kbg / 100 + d.bkb;
     kb *= 1 + 0.1 * clamp((a.pct - 35) / 115, 0, 1);        // rage : plus l'attaquant est abîmé, plus il éjecte fort
     if (v.crouch && !isThrow) kb *= 0.85;                    // accroupi : encaisse mieux
-    const hl = isThrow ? 0 : Math.min(30, Math.floor((d.dmg * 0.65 + 6) * (d.hl || 1)));
+    const hl = isThrow ? 0 : Math.min(30, Math.floor((kd * 0.65 + 6) * (d.hl || 1)));
     if (v.armor && !isThrow) {
-      if (v.state === 'attack' && v.move && v.move.brace && !v.honed) { v.honed = 1; this.ev('hone', v.x, v.y - v.ch.h * 0.6); }   // aplomb : le coup encaissé affûte la lame
+      if (v.state === 'attack' && v.move && v.move.brace && v.dmgMul < v.move.brace) { v.dmgMul = v.move.brace; this.ev('brace', v.x + v.facing * 30, v.y - v.ch.h * 0.55); }   // aplomb : le coup encaissé renforce la riposte
       v.hitlag = Math.floor(hl / 2); if (!isProj) a.hitlag = hl;
       this.ev('hit', hx, hy, kb * 0.3, dirx);
       return;
@@ -2708,9 +2711,9 @@ class AI {
       if (adx > 230 && adx < 330 && dy > -60 && dy < 30 && rnd() < p * 0.04) return sp(dir, 0, 60);                                   // chope en cloche
       if (adx < 120 && ady < 50 && (o.state === 'attack' || oOff) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 60);                   // cri de guerre
     } else if (id === 'aldric') {
-      if (!f.honed && f.grounded && (adx > 300 || oOff) && rnd() < p * 0.25) return sp(dir * 0.3, 0, 30);                                     // affûtage, quand il a le temps
+      if (!f.honed && f.grounded && o.pct > 60 && (adx > 300 || oOff) && rnd() < p * 0.25) return sp(dir * 0.3, 0, 30);                       // affûtage, quand il a le temps et que l'adversaire est mûr : la lame affûtée achève mais blesse moins
       if (adx > 70 && adx < 170 && ady < 40 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.05)) return sp(dir, 0, 70);   // brise-garde, surtout sur un bouclier
-      if (adx < 120 && ady < 50 && f.grounded && o.state === 'attack' && rnd() < p * 0.14) return sp(dir * 0.3, 1, 50);               // aplomb : encaisse, repousse, affûte
+      if (adx < 120 && ady < 50 && f.grounded && o.state === 'attack' && rnd() < p * 0.14) return sp(dir * 0.3, 1, 50);               // aplomb : encaisse, puis riposte renforcée
     } else if (id === 'mirel') {
       const rune = own('rune'), off = f.x < g.main.x1 || f.x > g.main.x2;
       if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
@@ -3273,6 +3276,10 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 9; i++) addPart({ kind: 'flame', x: e.x + rnd(-16, 16), y: e.y + rnd(-34, 34), vx: rnd(-1.6, 1.6), vy: rnd(-2.6, -0.4), life: rnd(12, 22), max: 22, col: '#f97316', size: rnd(9, 16) });
         for (let i = 0; i < 6; i++) addPart({ kind: 'dust', x: e.x + rnd(-22, 22), y: e.y + rnd(-30, 36), vx: rnd(-1.4, 1.4), vy: rnd(-1.2, 0.2), life: rnd(16, 26), max: 26, size: rnd(8, 14) });
         snd && snd.play('spit'); break;
+      case 'brace':                                                              // aplomb : le coup encaissé fait flamboyer la garde
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 18, max: 18, col: '#fde047', size: 90 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 110, rot: 0.2 });
+        for (let i = 0; i < 12; i++) { const a = rnd(TAU), sp = rnd(3, 8); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(12, 22), max: 22, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(4, 7) }); }
+        View.shake = Math.max(View.shake, 5); snd && snd.play('parry'); break;
       case 'hone':
         for (let i = 0; i < 9; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-20, 20), y: e.y + rnd(-40, 30), vy: -0.8, life: rnd(12, 24), max: 24, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(6, 12) });
         addPart({ kind: 'star', x: e.x, y: e.y - 10, life: 14, max: 14, col: '#ffffff', size: 70, rot: 0.3 }); snd && snd.play('tip'); break;
@@ -3323,6 +3330,8 @@ function hitElement(e, k) {
 }
 // Effets continus : flammes et étincelles sur les coups enchantés, charge, poussière de course, plumes.
 function fighterFx(g, f) {
+  if (f.state === 'attack' && f.move && f.move.brace && f.move.armor && f.mt >= f.move.armor[0] && f.mt <= f.move.armor[1] && g.frame % 3 === 0 && !f.frozen)   // aplomb : des étincelles montent du sol
+    addPart({ kind: 'sparkle', x: f.x + f.facing * rnd(-6, 62), y: f.y - rnd(0, 26), vy: rnd(-2.4, -1.1), life: rnd(14, 24), max: 24, col: g.frame % 2 ? '#fde68a' : '#ffffff', size: rnd(5, 10) });
   if (f.hidden && f.move && f.move.burrow && f.state === 'attack') {       // terrier : la terre vole au-dessus de la galerie
     if (g.frame % 2 === 0) addPart({ kind: 'spark', x: f.x + rnd(-18, 18), y: f.y - 2, vx: rnd(-2.2, 2.2) - f.vx * 0.3, vy: rnd(-5.5, -2), life: rnd(12, 20), max: 20, col: g.frame % 4 ? '#8b6b47' : '#5b4630', size: rnd(3.5, 7) });
     if (g.frame % 5 === 0) addPart({ kind: 'dust', x: f.x + rnd(-20, 20), y: f.y - 3, vx: rnd(-1, 1), vy: rnd(-0.8, -0.2), life: 16, max: 16, col: '#d6c7ad', size: rnd(6, 11) });
@@ -3360,7 +3369,7 @@ function fighterFx(g, f) {
   if (f.store >= 110 && fr % 4 === 0 && f.state !== 'held') addPart({ kind: 'smoke', x: f.x + rnd(-12, 12), y: f.y - ch.h * 1.02, vx: rnd(-0.5, 0.5), vy: rnd(-2.2, -1), life: 20, max: 20, col: L.accent, size: rnd(4, 8) });   // poing prêt : la tête fume
   if (f.state === 'buried' && fr % 6 === 0) addPart({ kind: 'dust', x: f.x + rnd(-20, 20), y: f.y, vx: rnd(-1.5, 1.5), vy: rnd(-1, 0), life: 14, max: 14, col: '#d6d3d1', size: rnd(3, 7) });
   if (f.glide && fr % 3 === 0) addPart({ kind: 'swirl', x: f.x - f.facing * rnd(10, 30), y: f.y - ch.h * 0.5 + rnd(-8, 8), life: 12, max: 12, col: '#ffffff', size: rnd(8, 16), rot: rnd(TAU) });
-  if (f.armor && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
+  if (f.armor && !(f.move && f.move.brace) && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
   if (f.slideT > 0 && fr % 2 === 0) addPart({ kind: 'dust', x: f.x + rnd(-8, 8), y: f.y - ch.h * 0.92, vx: rnd(-1, 1), vy: rnd(0.4, 1.4), life: 12, max: 12, col: '#ffffff', size: rnd(3, 6) });
   if (f.state === 'ground' && f.gm === 'run' && fr % 6 === 0 && !ch.hover) addPart({ kind: 'dust', x: f.x - f.facing * 14, y: f.y, vx: -f.facing * rnd(0.5, 1.6), vy: rnd(-0.6, 0), life: 14, max: 14, col: '#ffffff', size: rnd(3, 7) });
   if (ch.hover && f.state === 'ground' && f.gm === 'run' && fr % 4 === 0) addPart({ kind: 'sparkle', x: f.x - f.facing * rnd(6, 22), y: f.y - rnd(2, 12), vx: -f.facing * rnd(0.3, 1), vy: rnd(-0.6, 0.2), life: 16, max: 16, col: L.accent, size: rnd(3, 6), rot: rnd(TAU) });
@@ -3917,6 +3926,7 @@ function drawWorld(ctx, g, opts) {
   for (const f of g.fighters) if (f.state !== 'held') drawFighter(ctx, f, g, opts);
   for (const f of g.fighters) drawLedgeSlash(ctx, f);
   for (const p of g.projs) drawProj(ctx, p, g);
+  drawWards(ctx, g);
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   drawAmbient(ctx, g);
@@ -4002,6 +4012,23 @@ function drawFinisher(ctx, q) {
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, q.last ? 'rgba(255,60,90,0.6)' : 'rgba(125,211,252,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q.x, q.y, 150, 0, TAU); ctx.fill();
   ctx.restore();
+}
+// Aplomb : tant qu'il encaisse, un rempart de lumière dorée devant la lame plantée ; il blanchit quand un coup vient d'être absorbé.
+function drawWards(ctx, g) {
+  for (const f of g.fighters) {
+    const m = f.move; if (f.state !== 'attack' || !m || !m.brace || !m.armor || f.mt < m.armor[0] || f.mt > m.armor[1] + 3 || f.hidden) continue;
+    const k = clamp(Math.min((f.mt - m.armor[0] + 1) / 5, (m.armor[1] + 4 - f.mt) / 4), 0, 1), hot = f.dmgMul > 1, R = f.ch.h * 0.66, cx = f.x + f.facing * 4, cy = f.y - f.ch.h * 0.5, t = g.frame;
+    const mid = f.facing > 0 ? 0 : Math.PI, a0 = mid - 1.2, a1 = mid + 1.2;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.globalAlpha = k; const gr = ctx.createRadialGradient(cx + f.facing * R * 0.7, cy, 4, cx + f.facing * R * 0.7, cy, R * 1.05);
+    gr.addColorStop(0, hot ? 'rgba(255,255,255,0.34)' : 'rgba(253,224,71,0.2)'); gr.addColorStop(1, 'rgba(253,224,71,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx + f.facing * R * 0.7, cy, R * 1.05, 0, TAU); ctx.fill();
+    ctx.strokeStyle = hot ? '#ffffff' : '#fde68a'; ctx.lineWidth = hot ? 6 : 4.5; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
+    ctx.globalAlpha = k * 0.55; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, a0 + 0.22, a1 - 0.22); ctx.stroke();
+    ctx.globalAlpha = k * 0.9; ctx.fillStyle = '#ffffff';                                    // éclats qui courent le long du rempart
+    for (let i = 0; i < 3; i++) { const u = ((t * 0.035 + i / 3) % 1), a = a0 + (a1 - a0) * u, s = 2 + 2.5 * Math.sin(u * Math.PI); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s, 0, TAU); ctx.fill(); }
+    if (f.grounded) { ctx.globalAlpha = k * 0.75; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(f.x + f.facing * 26, f.y, 50 + 5 * Math.sin(t * 0.3), 9, 0, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+  }
 }
 // Bulle au bord de l'écran quand un combattant sort du champ.
 function drawBubbles(ctx, g) {
@@ -5331,7 +5358,7 @@ function drawFighter(ctx, f, g, opts) {
   if (P.trails.length) drawTrails(ctx, f, P, L);
   const m = f.move;
   if (S === 'attack' && m) {
-    if (f.armor) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    if (f.armor && !(f.move && f.move.brace)) { ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(fr * 0.6); ctx.setLineDash([10, 14]); ctx.lineDashOffset = -fr * 2; ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.95, h * 0.62, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     if (m.counter && f.mt >= m.counter[0] && f.mt <= m.counter[1]) {
       ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.62, fr * 0.2, fr * 0.2 + 4.5); ctx.stroke();
       ctx.globalAlpha = 0.5; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -h * 0.5, h * 0.52, -fr * 0.3, -fr * 0.3 + 3.5); ctx.stroke();
@@ -7865,7 +7892,7 @@ KNI.moves = {
   fair: { clip: 'Melee_1H_Attack_Jump_Chop', out: 10, rise: [[0, 0], [11, 0], [15, 40], [30, 16], [46, 0]], k: [[0, 9], [9, 16], [12, 18], [15, 23], [28, 28], [46, 38]] },                  // couperet
   bair: { clip: 'Melee_1H_Attack_Slice_Horizontal', legs: 1, out: 8, yawk: [[0, 0], [7, 2.7], [16, 2.7], [32, 0], [42, 0]], k: [[0, 2], [7, 6], [10, 8], [13, 13], [25, 26], [42, 41]] },
   uair: { clip: 'Fishing_Cast', legs: 1, out: 8, k: [[0, 0], [8, 4], [13, 18], [26, 22], [40, 26]] },                                  // d'avant en arrière, au-dessus de lui
-  nspecial: { clip: 'Interact', out: 8, k: [[0, 2], [10, 11], [42, 16], [50, 22], [60, 36]] },                                         // affûtage : la lame dressée devant le visage
+  nspecial: { clip: 'Interact', out: 8, k: [[0, 2], [8, 11], [34, 16], [41, 22], [50, 36]] },                                         // affûtage : la lame dressée devant le visage
   sspecial: { clip: 'Chop', out: 12, k: [[0, 0], [14, 8], [24, 15], [27, 20], [31, 26], [68, 27]] },                                   // brise-garde
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [9, 16], [12, 18], [37, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [12, 16], [16, 18], [45, 34]] },
@@ -7880,10 +7907,12 @@ KNI.custom = {
   uspecial: (f, m, X) => (X.mt < 6 ? { A: X.an('Ranged_Magic_Raise', lerp(4, 14, X.mt / 6), { blend: 3 }) }
     : X.mt > m.total - 10 ? { A: Object.assign(X.fall(), { blend: 8 }), key: 'out' }
     : { A: X.an('Ranged_Magic_Raise', lerp(14, 30, clamp((X.mt - 6) / 24, 0, 1)), { legs: 1, blend: 3 }), th: X.Y + easeIO(clamp((X.mt - 6) / 24, 0, 1)) * TAU * 3, key: 'vrille' }),
-  // aplomb : campé derrière sa lame, puis il repousse du pied
-  dspecial: (f, m, X) => (X.mt < 24 ? { A: X.an('Melee_Blocking', lerp(2, 20, X.mt / 24), { blend: 4, legs: X.air ? 1 : 0 }), key: 'garde' }
-    : X.mt > m.total - 7 ? { A: Object.assign(X.air ? X.fall() : X.idle(), { blend: 7 }), key: 'out' }
-    : { A: X.an('Melee_Unarmed_Attack_Kick', X.mt < 28 ? lerp(5, 12, (X.mt - 24) / 4) : lerp(12, 24, (X.mt - 28) / 10), { blend: 3 }), key: 'pied' }),
+  // aplomb : il abat l'espadon et le plante devant lui, tient bon, puis l'arrache du sol en taillant vers le haut (la même animation, rejouée à l'envers)
+  dspecial: (f, m, X) => { const t = X.mt, C = 'Melee_2H_Attack_Chop', lg = X.air ? 1 : 0;
+    if (t < 7) return { A: X.an(C, lerp(15, 29, easeIO(t / 7)), { blend: 3, legs: lg }), key: 'plante' };
+    if (t < 25) return { A: X.an(C, 30 + 0.7 * Math.sin((t - 7) * 0.4), { blend: 2, legs: lg }), key: 'garde' };
+    if (t > m.total - 7) return { A: Object.assign(X.air ? X.fall() : X.idle(), { blend: 7 }), key: 'out' };
+    return { A: X.an(C, gorTime({ k: [[25, 30], [27, 27], [30, 17], [34, 8], [39, 4]] }, m, t), { blend: 2, legs: lg }), key: 'arrache' }; },
 };
 BAR.k = 1.0;
 BAR.moves = {
@@ -8488,7 +8517,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v55' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v56' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;

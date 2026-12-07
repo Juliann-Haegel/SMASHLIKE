@@ -213,6 +213,10 @@ function consumeEvents(g, snd) {
         for (let i = 0; i < 9; i++) addPart({ kind: 'flame', x: e.x + rnd(-16, 16), y: e.y + rnd(-34, 34), vx: rnd(-1.6, 1.6), vy: rnd(-2.6, -0.4), life: rnd(12, 22), max: 22, col: '#f97316', size: rnd(9, 16) });
         for (let i = 0; i < 6; i++) addPart({ kind: 'dust', x: e.x + rnd(-22, 22), y: e.y + rnd(-30, 36), vx: rnd(-1.4, 1.4), vy: rnd(-1.2, 0.2), life: rnd(16, 26), max: 26, size: rnd(8, 14) });
         snd && snd.play('spit'); break;
+      case 'brace':                                                              // aplomb : le coup encaissé fait flamboyer la garde
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 18, max: 18, col: '#fde047', size: 90 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 110, rot: 0.2 });
+        for (let i = 0; i < 12; i++) { const a = rnd(TAU), sp = rnd(3, 8); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(12, 22), max: 22, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(4, 7) }); }
+        View.shake = Math.max(View.shake, 5); snd && snd.play('parry'); break;
       case 'hone':
         for (let i = 0; i < 9; i++) addPart({ kind: 'sparkle', x: e.x + rnd(-20, 20), y: e.y + rnd(-40, 30), vy: -0.8, life: rnd(12, 24), max: 24, col: i % 2 ? '#fde68a' : '#ffffff', size: rnd(6, 12) });
         addPart({ kind: 'star', x: e.x, y: e.y - 10, life: 14, max: 14, col: '#ffffff', size: 70, rot: 0.3 }); snd && snd.play('tip'); break;
@@ -263,6 +267,8 @@ function hitElement(e, k) {
 }
 // Effets continus : flammes et étincelles sur les coups enchantés, charge, poussière de course, plumes.
 function fighterFx(g, f) {
+  if (f.state === 'attack' && f.move && f.move.brace && f.move.armor && f.mt >= f.move.armor[0] && f.mt <= f.move.armor[1] && g.frame % 3 === 0 && !f.frozen)   // aplomb : des étincelles montent du sol
+    addPart({ kind: 'sparkle', x: f.x + f.facing * rnd(-6, 62), y: f.y - rnd(0, 26), vy: rnd(-2.4, -1.1), life: rnd(14, 24), max: 24, col: g.frame % 2 ? '#fde68a' : '#ffffff', size: rnd(5, 10) });
   if (f.hidden && f.move && f.move.burrow && f.state === 'attack') {       // terrier : la terre vole au-dessus de la galerie
     if (g.frame % 2 === 0) addPart({ kind: 'spark', x: f.x + rnd(-18, 18), y: f.y - 2, vx: rnd(-2.2, 2.2) - f.vx * 0.3, vy: rnd(-5.5, -2), life: rnd(12, 20), max: 20, col: g.frame % 4 ? '#8b6b47' : '#5b4630', size: rnd(3.5, 7) });
     if (g.frame % 5 === 0) addPart({ kind: 'dust', x: f.x + rnd(-20, 20), y: f.y - 3, vx: rnd(-1, 1), vy: rnd(-0.8, -0.2), life: 16, max: 16, col: '#d6c7ad', size: rnd(6, 11) });
@@ -300,7 +306,7 @@ function fighterFx(g, f) {
   if (f.store >= 110 && fr % 4 === 0 && f.state !== 'held') addPart({ kind: 'smoke', x: f.x + rnd(-12, 12), y: f.y - ch.h * 1.02, vx: rnd(-0.5, 0.5), vy: rnd(-2.2, -1), life: 20, max: 20, col: L.accent, size: rnd(4, 8) });   // poing prêt : la tête fume
   if (f.state === 'buried' && fr % 6 === 0) addPart({ kind: 'dust', x: f.x + rnd(-20, 20), y: f.y, vx: rnd(-1.5, 1.5), vy: rnd(-1, 0), life: 14, max: 14, col: '#d6d3d1', size: rnd(3, 7) });
   if (f.glide && fr % 3 === 0) addPart({ kind: 'swirl', x: f.x - f.facing * rnd(10, 30), y: f.y - ch.h * 0.5 + rnd(-8, 8), life: 12, max: 12, col: '#ffffff', size: rnd(8, 16), rot: rnd(TAU) });
-  if (f.armor && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
+  if (f.armor && !(f.move && f.move.brace) && fr % 12 === 0) addPart({ kind: 'ring', x: f.x, y: f.y - ch.h * 0.5, life: 10, max: 10, col: 'rgba(252,211,77,0.45)', size: ch.h * 0.5 });
   if (f.slideT > 0 && fr % 2 === 0) addPart({ kind: 'dust', x: f.x + rnd(-8, 8), y: f.y - ch.h * 0.92, vx: rnd(-1, 1), vy: rnd(0.4, 1.4), life: 12, max: 12, col: '#ffffff', size: rnd(3, 6) });
   if (f.state === 'ground' && f.gm === 'run' && fr % 6 === 0 && !ch.hover) addPart({ kind: 'dust', x: f.x - f.facing * 14, y: f.y, vx: -f.facing * rnd(0.5, 1.6), vy: rnd(-0.6, 0), life: 14, max: 14, col: '#ffffff', size: rnd(3, 7) });
   if (ch.hover && f.state === 'ground' && f.gm === 'run' && fr % 4 === 0) addPart({ kind: 'sparkle', x: f.x - f.facing * rnd(6, 22), y: f.y - rnd(2, 12), vx: -f.facing * rnd(0.3, 1), vy: rnd(-0.6, 0.2), life: 16, max: 16, col: L.accent, size: rnd(3, 6), rot: rnd(TAU) });
@@ -857,6 +863,7 @@ function drawWorld(ctx, g, opts) {
   for (const f of g.fighters) if (f.state !== 'held') drawFighter(ctx, f, g, opts);
   for (const f of g.fighters) drawLedgeSlash(ctx, f);
   for (const p of g.projs) drawProj(ctx, p, g);
+  drawWards(ctx, g);
   drawParts(ctx);
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   drawAmbient(ctx, g);
@@ -942,6 +949,23 @@ function drawFinisher(ctx, q) {
   gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.35, q.last ? 'rgba(255,60,90,0.6)' : 'rgba(125,211,252,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q.x, q.y, 150, 0, TAU); ctx.fill();
   ctx.restore();
+}
+// Aplomb : tant qu'il encaisse, un rempart de lumière dorée devant la lame plantée ; il blanchit quand un coup vient d'être absorbé.
+function drawWards(ctx, g) {
+  for (const f of g.fighters) {
+    const m = f.move; if (f.state !== 'attack' || !m || !m.brace || !m.armor || f.mt < m.armor[0] || f.mt > m.armor[1] + 3 || f.hidden) continue;
+    const k = clamp(Math.min((f.mt - m.armor[0] + 1) / 5, (m.armor[1] + 4 - f.mt) / 4), 0, 1), hot = f.dmgMul > 1, R = f.ch.h * 0.66, cx = f.x + f.facing * 4, cy = f.y - f.ch.h * 0.5, t = g.frame;
+    const mid = f.facing > 0 ? 0 : Math.PI, a0 = mid - 1.2, a1 = mid + 1.2;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.globalAlpha = k; const gr = ctx.createRadialGradient(cx + f.facing * R * 0.7, cy, 4, cx + f.facing * R * 0.7, cy, R * 1.05);
+    gr.addColorStop(0, hot ? 'rgba(255,255,255,0.34)' : 'rgba(253,224,71,0.2)'); gr.addColorStop(1, 'rgba(253,224,71,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx + f.facing * R * 0.7, cy, R * 1.05, 0, TAU); ctx.fill();
+    ctx.strokeStyle = hot ? '#ffffff' : '#fde68a'; ctx.lineWidth = hot ? 6 : 4.5; ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
+    ctx.globalAlpha = k * 0.55; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, a0 + 0.22, a1 - 0.22); ctx.stroke();
+    ctx.globalAlpha = k * 0.9; ctx.fillStyle = '#ffffff';                                    // éclats qui courent le long du rempart
+    for (let i = 0; i < 3; i++) { const u = ((t * 0.035 + i / 3) % 1), a = a0 + (a1 - a0) * u, s = 2 + 2.5 * Math.sin(u * Math.PI); ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s, 0, TAU); ctx.fill(); }
+    if (f.grounded) { ctx.globalAlpha = k * 0.75; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(f.x + f.facing * 26, f.y, 50 + 5 * Math.sin(t * 0.3), 9, 0, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+  }
 }
 // Bulle au bord de l'écran quand un combattant sort du champ.
 function drawBubbles(ctx, g) {

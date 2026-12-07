@@ -1055,8 +1055,8 @@ defChar('mirel', {
 
 // ---------- ALDRIC : porte-glaive — espadon à deux mains, lent, longue allonge ; une lame affûtée frappe bien plus fort ----------
 defChar('aldric', {
-  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame, et son prochain coup d\'épée frappe 40 % plus fort. Brise-garde : fendoir blindé qui fait voler un bouclier en éclats. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il encaisse sans broncher, repousse du pied — et chaque coup reçu ainsi affûte sa lame.',
-  trait: 'Lame affûtée', hone: 1.4, blunt: false, ownKit: true,
+  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame ; son prochain coup d\'épée éjecte bien plus fort mais blesse moins — à garder pour achever. Brise-garde : fendoir blindé qui fait voler un bouclier en éclats. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il plante l\'espadon, encaisse sans broncher, puis l\'arrache du sol en taillant vers le haut — bien plus fort s\'il a encaissé un coup.',
+  trait: 'Lame affûtée', hone: 0.6, honeKb: 1.6, blunt: false, ownKit: true,
   weight: 112, walk: 5.1, initDash: 9.6, run: 9.4, dashLen: 13, traction: 0.64,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.54, fall: 9.5, jump: 12.7, shorthop: 8.6, djump: 12.0,
   h: 98, w: 46, range: 98,
@@ -1096,8 +1096,8 @@ defChar('aldric', {
   // Estoc plongeant : la pointe vers le bas.
   dair: move('dair', 50, [
     hp(13, 16, zone(4, -82, 20), 15, 275, 28, 84), hp(13, 18, zone(4, -30, 26), 11, 290, 26, 70)], { air: true, landLag: 18, ac: [6, 40] }),
-  // Affûtage : la pierre court sur la lame. Le prochain coup d'épée frappe 40 % plus fort (perdu avec la vie).
-  nspecial: move('nspecial', 60, [], { hone: 42 }),
+  // Affûtage : la pierre court sur la lame. Le prochain coup d'épée éjecte comme s'il frappait 60 % plus fort, mais n'inflige que 60 % de ses dégâts : un coup pour achever, pas pour user (perdu avec la vie).
+  nspecial: move('nspecial', 50, [], { hone: 34 }),
   // Brise-garde : un pas, puis le fendoir. Blindé pendant l'élan ; un bouclier n'y résiste pas.
   sspecial: move('sspecial', 68, [hp(27, 31, arc('wpn', 118, -28, 106, 23, { px: 6, py: 54 }), 15, 42, 44, 90, { sdf: 45 })],
     { vel: { s: 15, e: 26, vx: 6.5, keep: true }, armor: [14, 29] }),
@@ -1106,9 +1106,9 @@ defChar('aldric', {
     hp(7, 9, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, link: [0, 108, 7] }), hp(11, 13, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 1, link: [0, 108, 7] }),
     hp(15, 17, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 2, link: [0, 108, 7] }), hp(19, 21, zone(4, 104, 32), 2.2, 90, 20, 8, { hl: 0.7, nh: 1, g: 3, link: [0, 108, 7] }),
     hp(24, 28, zone(4, 108, 38), 6, 78, 52, 100, { g: 4 })],
-    { vel: [{ s: 6, e: 24, vy: -7.8, drift: 3.4 }], helpless: true, ledgeFrom: 12, once: 'up' }),
-  // Aplomb : campé derrière sa lame, il encaisse sans reculer, puis repousse du pied. Un coup reçu pendant la garde affûte la lame.
-  dspecial: move('dspecial', 44, [hp(27, 30, thrust('foot', 0, 16, 62, 17, { px: 4, py: 40 }), 6, 30, 60, 40, { nh: 1 })], { armor: [3, 25], brace: true }),
+    { vel: [{ s: 6, e: 24, vy: -9.1, drift: 4.6 }], helpless: true, ledgeFrom: 12, once: 'up' }),
+  // Aplomb : il plante l'espadon devant lui et encaisse sans reculer, puis l'arrache du sol en taillant vers le haut. S'il a encaissé un coup, la riposte frappe bien plus fort.
+  dspecial: move('dspecial', 46, [hp(27, 30, arc('wpn', -48, 82, 100, 20, { px: 6, py: 44 }), 7, 62, 58, 46)], { armor: [3, 25], brace: 1.8 }),
 }));
 
 // ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------

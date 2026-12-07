@@ -797,6 +797,7 @@ class Game {
       if (pr && m.proj.fan) for (const a of m.proj.fan) { const q = this.spawnProj(f, m.proj, 1); if (q) tiltProj(q, a); }   // volée : d'autres traits en éventail
       if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
     }
+    if (m.brace && t === 7 && f.grounded) this.ev('land', f.x + f.facing * 44, f.y);                                       // aplomb : la lame se plante
     if (m.hone && t === m.hone) { f.honed = 1; this.ev('hone', f.x + f.facing * 20, f.y - ch.h * 0.6); }                 // affûtage : la lame est prête
     if (m.heal && t === m.heal.at) {                                                   // lampée : quelques gorgées par vie
       if ((f.sips || 0) < m.heal.max) { f.sips = (f.sips || 0) + 1; f.pct = Math.max(0, f.pct - m.heal.amt); this.ev('heal', f.x, f.y - ch.h * 0.6); }
@@ -1065,7 +1066,8 @@ class Game {
     const dirx = proj ? (proj.orbit ? sgn(v.x - a.x) || a.facing : sgn(proj.vx) || sgn(v.x - proj.x) || a.facing)
       : h.dir === 'back' ? -a.facing : h.dir === 'away' ? (sgn(v.x - a.x) || a.facing) : h.dir === 'in' ? (sgn(a.x - v.x) || -a.facing) : a.facing;
     if (v.state === 'held' && v.grabbedBy !== a) return;
-    if (a.honed && !proj && !h.grab && !h.nh && dmg > 0) { dmg *= a.ch.hone || 1.4; a.honed = 0; this.ev('honehit', hx, hy, 0, dirx); }   // lame affûtée : le coup d'épée suivant frappe plus fort, une fois
+    let kdmg = 0;
+    if (a.honed && !proj && !h.grab && !h.nh && dmg > 0) { kdmg = dmg * (a.ch.honeKb || 1); dmg *= a.ch.hone || 1.4; a.honed = 0; this.ev('honehit', hx, hy, 0, dirx); }   // lame affûtée : le coup d'épée suivant éjecte plus fort (et blesse moins), une fois
     if (proj && proj.wind) {               // bourrasque : pousse sans blesser
       const vs = v.state;
       if (vs === 'ledge' || vs === 'ledgeup' || vs === 'ledgeroll' || v.armor) return;
@@ -1137,7 +1139,7 @@ class Game {
       const rx = v.x - a.x, ry = (a.y - a.ch.h * 0.5) - (v.y - v.ch.h * 0.5);
       ldir = sgn(rx) || a.facing; ang = Math.atan2(ry, Math.abs(rx)) * 180 / Math.PI; if (ang < 0) ang += 360;
     }
-    this.launch(a, v, { dmg, ang, bkb: h.bkb, kbg: h.kbg, hl: h.hl, link: proj ? null : h.link, curse: h.curse, leech: h.leech }, ldir, hx, hy, !!proj, false);
+    this.launch(a, v, { dmg, kdmg, ang, bkb: h.bkb, kbg: h.kbg, hl: h.hl, link: proj ? null : h.link, curse: h.curse, leech: h.leech }, ldir, hx, hy, !!proj, false);
     if (back) this.ev('backstab', hx, hy, 0, ldir);
     if (!proj && mv && mv.bounceOnHit && a.state === 'attack' && a.move === mv) {
       a.vy = mv.bounceOnHit; a.vx *= 0.3; this.setState(a, 'air');
@@ -1174,12 +1176,13 @@ class Game {
     if (d.curse) { v.curse = Math.max(v.curse || 0, d.curse); v.curseBy = a.id; this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }
     if (a.ch.heat) a.heat = Math.min(100, a.heat + dealt * a.ch.heat);
     if (v.ch.heat) v.heat = Math.min(100, v.heat + dealt * v.ch.heat * 0.5);
-    let kb = ((v.pct / 10 + v.pct * d.dmg / 20) * 200 / (v.ch.weight + 100) * K.GROW + 18) * d.kbg / 100 + d.bkb;
+    const kd = d.kdmg || d.dmg;                                // dégâts comptés pour l'éjection (lame affûtée : plus que les dégâts infligés)
+    let kb = ((v.pct / 10 + v.pct * kd / 20) * 200 / (v.ch.weight + 100) * K.GROW + 18) * d.kbg / 100 + d.bkb;
     kb *= 1 + 0.1 * clamp((a.pct - 35) / 115, 0, 1);        // rage : plus l'attaquant est abîmé, plus il éjecte fort
     if (v.crouch && !isThrow) kb *= 0.85;                    // accroupi : encaisse mieux
-    const hl = isThrow ? 0 : Math.min(30, Math.floor((d.dmg * 0.65 + 6) * (d.hl || 1)));
+    const hl = isThrow ? 0 : Math.min(30, Math.floor((kd * 0.65 + 6) * (d.hl || 1)));
     if (v.armor && !isThrow) {
-      if (v.state === 'attack' && v.move && v.move.brace && !v.honed) { v.honed = 1; this.ev('hone', v.x, v.y - v.ch.h * 0.6); }   // aplomb : le coup encaissé affûte la lame
+      if (v.state === 'attack' && v.move && v.move.brace && v.dmgMul < v.move.brace) { v.dmgMul = v.move.brace; this.ev('brace', v.x + v.facing * 30, v.y - v.ch.h * 0.55); }   // aplomb : le coup encaissé renforce la riposte
       v.hitlag = Math.floor(hl / 2); if (!isProj) a.hitlag = hl;
       this.ev('hit', hx, hy, kb * 0.3, dirx);
       return;

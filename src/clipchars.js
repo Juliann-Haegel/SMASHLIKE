@@ -495,7 +495,7 @@ KNI.moves = {
   fair: { clip: 'Melee_1H_Attack_Jump_Chop', out: 10, rise: [[0, 0], [11, 0], [15, 40], [30, 16], [46, 0]], k: [[0, 9], [9, 16], [12, 18], [15, 23], [28, 28], [46, 38]] },                  // couperet
   bair: { clip: 'Melee_1H_Attack_Slice_Horizontal', legs: 1, out: 8, yawk: [[0, 0], [7, 2.7], [16, 2.7], [32, 0], [42, 0]], k: [[0, 2], [7, 6], [10, 8], [13, 13], [25, 26], [42, 41]] },
   uair: { clip: 'Fishing_Cast', legs: 1, out: 8, k: [[0, 0], [8, 4], [13, 18], [26, 22], [40, 26]] },                                  // d'avant en arrière, au-dessus de lui
-  nspecial: { clip: 'Interact', out: 8, k: [[0, 2], [10, 11], [42, 16], [50, 22], [60, 36]] },                                         // affûtage : la lame dressée devant le visage
+  nspecial: { clip: 'Interact', out: 8, k: [[0, 2], [8, 11], [34, 16], [41, 22], [50, 36]] },                                         // affûtage : la lame dressée devant le visage
   sspecial: { clip: 'Chop', out: 12, k: [[0, 0], [14, 8], [24, 15], [27, 20], [31, 26], [68, 27]] },                                   // brise-garde
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [9, 16], [12, 18], [37, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [12, 16], [16, 18], [45, 34]] },
@@ -510,10 +510,12 @@ KNI.custom = {
   uspecial: (f, m, X) => (X.mt < 6 ? { A: X.an('Ranged_Magic_Raise', lerp(4, 14, X.mt / 6), { blend: 3 }) }
     : X.mt > m.total - 10 ? { A: Object.assign(X.fall(), { blend: 8 }), key: 'out' }
     : { A: X.an('Ranged_Magic_Raise', lerp(14, 30, clamp((X.mt - 6) / 24, 0, 1)), { legs: 1, blend: 3 }), th: X.Y + easeIO(clamp((X.mt - 6) / 24, 0, 1)) * TAU * 3, key: 'vrille' }),
-  // aplomb : campé derrière sa lame, puis il repousse du pied
-  dspecial: (f, m, X) => (X.mt < 24 ? { A: X.an('Melee_Blocking', lerp(2, 20, X.mt / 24), { blend: 4, legs: X.air ? 1 : 0 }), key: 'garde' }
-    : X.mt > m.total - 7 ? { A: Object.assign(X.air ? X.fall() : X.idle(), { blend: 7 }), key: 'out' }
-    : { A: X.an('Melee_Unarmed_Attack_Kick', X.mt < 28 ? lerp(5, 12, (X.mt - 24) / 4) : lerp(12, 24, (X.mt - 28) / 10), { blend: 3 }), key: 'pied' }),
+  // aplomb : il abat l'espadon et le plante devant lui, tient bon, puis l'arrache du sol en taillant vers le haut (la même animation, rejouée à l'envers)
+  dspecial: (f, m, X) => { const t = X.mt, C = 'Melee_2H_Attack_Chop', lg = X.air ? 1 : 0;
+    if (t < 7) return { A: X.an(C, lerp(15, 29, easeIO(t / 7)), { blend: 3, legs: lg }), key: 'plante' };
+    if (t < 25) return { A: X.an(C, 30 + 0.7 * Math.sin((t - 7) * 0.4), { blend: 2, legs: lg }), key: 'garde' };
+    if (t > m.total - 7) return { A: Object.assign(X.air ? X.fall() : X.idle(), { blend: 7 }), key: 'out' };
+    return { A: X.an(C, gorTime({ k: [[25, 30], [27, 27], [30, 17], [34, 8], [39, 4]] }, m, t), { blend: 2, legs: lg }), key: 'arrache' }; },
 };
 BAR.k = 1.0;
 BAR.moves = {

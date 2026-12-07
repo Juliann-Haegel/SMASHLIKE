@@ -750,9 +750,10 @@ console.log('Sylve, Brom, Mirel');
   ok('mirel : le météore tombe du ciel devant elle et touche', v.pct > 8, v.pct.toFixed(1) + ' %');
 }
 { // Aldric : affûtage, brise-garde, vrille, aplomb
-  const hit = (honed, mvn) => { const g = mk('aldric', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -40; v.x = 40; a.facing = 1; a.honed = honed; g.startMove(a, mvn || 'ftilt'); run(g, 40); return [v.pct, a.honed]; };
-  const [d0] = hit(0), [d1, h1] = hit(1);
-  ok('aldric : une lame affûtée frappe 40 % plus fort, une seule fois', Math.abs(d1 / d0 - 1.4) < 0.02 && !h1, `${d0.toFixed(1)} → ${d1.toFixed(1)}, affûtée ensuite : ${h1}`);
+  const hit = (honed, pct) => { const g = mk('aldric', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -40; v.x = 40; a.facing = 1; a.honed = honed; v.pct = pct || 0; g.startMove(a, 'ftilt'); run(g, 40); return [v.pct - (pct || 0), a.honed, v.lastKb]; };
+  const [d0, , k0] = hit(0, 100), [d1, h1, k1] = hit(1, 100), [, , e0] = hit(0, 0), [, , e1] = hit(1, 0);
+  ok('aldric : une lame affûtée blesse moins (60 %) mais éjecte bien plus fort, une seule fois', Math.abs(d1 / d0 - 0.6) < 0.02 && k1 > k0 * 1.2 && !h1, `dégâts ${d0.toFixed(1)} → ${d1.toFixed(1)}, éjection à 100 % : ${k0.toFixed(0)} → ${k1.toFixed(0)}, affûtée ensuite : ${h1}`);
+  ok('aldric : à 0 %, la lame affûtée n’apporte rien (pas d’intérêt à la répéter en début de vie)', e1 <= e0 * 1.02, `éjection à 0 % : ${e0.toFixed(0)} → ${e1.toFixed(0)}`);
   let g = mk('aldric', 'kael', 'socle'), [a, v] = g.fighters; v.x = 2000; a.x = 0;
   for (let i = 0; i < 68; i++) run(g, 1, () => ({ special: i < 2 ? 1 : 0 }));
   ok('aldric : l’affûtage prépare la lame', a.honed === 1 && a.state !== 'attack', 'affûtée ' + a.honed + ', état ' + a.state);
@@ -763,13 +764,16 @@ console.log('Sylve, Brom, Mirel');
   ok('aldric : le brise-garde fait voler un bouclier plein', v.state === 'stun', 'état ' + v.state + ', bouclier ' + v.shield.toFixed(0));
   g = mk('aldric', 'kael', 'socle'); [a, v] = g.fighters; v.x = 2000; air(a, 0, -200); const y0 = a.y; let top = a.y;
   for (let i = 0; i < 60; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : 0 })); top = Math.min(top, a.y); }
-  ok('aldric : la vrille monte, puis le laisse sans défense', y0 - top > 150 && y0 - top < 230 && a.state === 'helpless', 'monte de ' + (y0 - top).toFixed(0) + ', état ' + a.state);
+  ok('aldric : la vrille monte, puis le laisse sans défense', y0 - top > 205 && y0 - top < 260 && a.state === 'helpless', 'monte de ' + (y0 - top).toFixed(0) + ', état ' + a.state);
   g = mk('aldric', 'tonk', 'socle'); [a, v] = g.fighters; a.x = 0; a.facing = 1; a.honed = 1; air(v, 6, a.y - 100); g.startMove(a, 'uspecial'); let hits = 0, last = 0, lost = -1;
   for (let i = 0; i < 75; i++) { run(g, 1); if (v.pct > last) { hits++; last = v.pct; } if (!a.honed && lost < 0) lost = hits; }
   ok('aldric : les petites touches de la vrille gardent le fil, le dernier coup le dépense', hits >= 4 && lost === hits, hits + ' touches, fil dépensé à la touche ' + lost + ', ' + v.pct.toFixed(1) + ' %');
   g = mk('aldric', 'kael', 'socle'); [a, v] = g.fighters; a.x = 0; v.x = 70; a.facing = 1; v.facing = -1; const x0 = a.x;
   g.startMove(a, 'dspecial'); run(g, 6); g.startMove(v, 'ftilt'); run(g, 16);
-  ok('aldric : l’aplomb encaisse sans reculer et affûte la lame', a.honed === 1 && a.pct > 0 && Math.abs(a.x - x0) < 6 && a.state === 'attack', 'affûtée ' + a.honed + ', ' + a.pct.toFixed(1) + ' %, déplacé de ' + (a.x - x0).toFixed(0));
+  ok('aldric : l’aplomb encaisse sans reculer, et le coup encaissé renforce la riposte', !a.honed && a.dmgMul > 1.5 && a.pct > 0 && Math.abs(a.x - x0) < 6 && a.state === 'attack', 'riposte ×' + a.dmgMul + ', ' + a.pct.toFixed(1) + ' %, déplacé de ' + (a.x - x0).toFixed(0));
+  const rip = hitFirst => { const gg = mk('aldric', 'kael', 'socle'), [p, q] = gg.fighters; p.x = 0; q.x = 70; p.facing = 1; q.facing = -1; gg.startMove(p, 'dspecial'); run(gg, 6); if (hitFirst) gg.startMove(q, 'jab'); const q0 = () => q.pct; run(gg, 60); return q0(); };
+  const r0 = rip(false), r1 = rip(true);
+  ok('aldric : la riposte arrachée du sol touche ; renforcée, elle frappe 80 % plus fort', r0 > 5 && Math.abs(r1 / r0 - 1.8) < 0.05, `${r0.toFixed(1)} % → ${r1.toFixed(1)} %`);
 }
 console.log('Bousculade, Diablerie de Zig');
 { // marcher ou courir dans un adversaire debout : on ne le traverse pas, on le pousse

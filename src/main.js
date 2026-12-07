@@ -142,7 +142,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v55' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v56' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
