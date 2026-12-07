@@ -6,6 +6,8 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 - Terrains « compétitifs », sans objets
 - Au sol, les combattants ne se traversent pas : ils se poussent (le plus lourd pousse plus fort) ; roulades, esquives et coups qui déplacent passent à travers
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
+- Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement
+- Musique générée par le jeu (aucun fichier audio) : un thème pour les menus, cinq morceaux de combat tirés au sort
 
 ## Jouer
 
@@ -36,6 +38,7 @@ node build.js
 | `tools/icone.js [perso]` | Dessine l'icône de l'écran d'accueil (`icon-180.png`, `icon-512.png`) avec le portrait d'un combattant |
 | `src/main.js`, `src/template.html` | Menus, entrées, page. L'écran de choix réunit tout : grille de tous les combattants, curseur déplacé au stick (A : choisir, X : choisir pour l'adversaire, L / R : changer de joueur, Start : combattre), tenues, adversaire, niveau, terrain, vies, durée, graphismes, caméra, commandes |
 | `src/thumbs.js` | Vignettes de la grille (généré par `tools/vignettes.js`) : la grille n'a ainsi aucun modèle 3D à charger |
+| `src/music.js` | musique : partitions des morceaux (accords, mélodie, basse, batterie) et séquenceur qui les joue avec le synthétiseur du jeu |
 | `tools/vignettes.js` | Rend les vignettes : à relancer après un nouveau personnage ou un changement de modèle — `node build.js && node tools/vignettes.js && node build.js` (`test/choix.js` échoue s'il en manque une) |
 
 ## Tests
@@ -81,6 +84,8 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/diag.js <perso> [adversaires] [matchs]` | diagnostic d'un personnage joué par l'ordinateur : victoires, dégâts infligés et subis, et pour chaque coup combien de fois il sert et ce qu'il rapporte |
 | `test/plein.js [dossier]` | plein écran : demandé au premier appui, bouton de l'écran titre, touche F |
 | `test/choix.js` | écran de choix : une vignette par combattant, curseur au stick et à la croix, A / X / L-R, case « aléatoire », chaque réglage atteignable d'un clic, accès aux commandes, à l'aide et au combat |
+| `test/musique.js` | relit les partitions : longueurs, notes tenues qui frotteraient contre l'accord, tirage au sort des morceaux |
+| `test/extras.js [dossier]` | dans un navigateur : niveau sonore de chaque morceau, mode entraînement, ralenti du coup fatal (captures si un dossier est donné) |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
 | `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |

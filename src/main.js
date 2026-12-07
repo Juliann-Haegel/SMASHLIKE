@@ -6,7 +6,8 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, dummy: 'stand', dmg0: 0 };
+const DUMMY_NAMES = { stand: 'Immobile', jump: 'Saute', shield: 'Se protège', cpu: 'Attaque (ordi)' };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
   let c = {};
@@ -14,6 +15,7 @@ function loadCfg() {
   if (!c.g3) { c.fx = c.fx === 0 ? 0 : 2; c.g3 = 1; }                  // les personnages en volume deviennent le réglage par défaut
   const r = Object.assign({}, DEFAULT_CFG, c);
   if (!r.map) { r.map = cloneMap(null); if (r.layout === 1) { r.map.attack = [0, -1]; r.map.special = [1, -1]; } } else r.map = cloneMap(r.map);
+  if (![0, 1, 2, 3].includes(r.music)) r.music = 2; if (!DUMMY_NAMES[r.dummy]) r.dummy = 'stand';
   if (!CHARS[r.p1]) r.p1 = 'kael'; if (r.p2 !== 'random' && !CHARS[r.p2]) r.p2 = 'random';
   return r;
 }
@@ -24,7 +26,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { Music, TRACKS, Snd: () => Snd, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ son (synthèse, aucun fichier)
 const Snd = {
@@ -140,7 +142,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v54' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v55' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -290,8 +292,11 @@ function pollNav() {
 const ROWS = [
   { k: 'p1', label: 'Ton combattant', vals: () => CHAR_IDS, fmt: v => CHARS[v].name },
   { k: 'skin1', label: 'Ta tenue', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v] },
-  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human'], fmt: v => (v === 'cpu' ? 'Ordinateur' : 'Joueur 2') },
+  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human', 'train'], fmt: v => (v === 'cpu' ? 'Ordinateur' : v === 'human' ? 'Joueur 2' : 'Entraînement') },
   { k: 'level', label: "Niveau de l'ordi", vals: () => [1, 2, 3, 4, 5, 6, 7, 8, 9], fmt: v => v + ' / 9', show: c => c.opp === 'cpu' },
+  { k: 'dummy', label: 'Mannequin', vals: () => ['stand', 'jump', 'shield', 'cpu'], fmt: v => DUMMY_NAMES[v], show: c => c.opp === 'train' },
+  { k: 'dmg0', label: 'Dégâts du mannequin', vals: () => [0, 30, 60, 100, 150], fmt: v => v + ' %', show: c => c.opp === 'train' },
+  { k: 'music', label: 'Musique', vals: () => [2, 3, 0, 1], fmt: v => ['Coupée', 'Douce', 'Normale', 'Forte'][v] },
   { k: 'p2', label: 'Combattant adverse', vals: () => ['random', ...CHAR_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : CHARS[v].name) },
   { k: 'skin2', label: 'Tenue adverse', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v], show: c => c.p2 !== 'random' },
   { k: 'stage', label: 'Terrain', vals: () => ['random', ...STAGE_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : STAGES[v].name) },
@@ -307,15 +312,47 @@ function cycle(row, d) {
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-function startFight() {
-  const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
-  const stage = c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
+// Mannequin d'entraînement : immobile, sauteur, en garde, ou l'ordinateur habituel. Éjecté hors du terrain, il revient comme l'ordinateur.
+class Dummy {
+  constructor(lv) { this.lv = lv; this.ai = new AI(lv); this.up = true; }
+  act(g, f) {
+    const mode = App.cfg.dummy, m = g.main;
+    if (this.lv !== App.cfg.level) { this.lv = App.cfg.level; this.ai = new AI(this.lv); }
+    if (mode === 'cpu' || (!f.grounded && (f.x < m.x1 + 10 || f.x > m.x2 - 10 || f.y > 0)) || f.state === 'ledge') return this.ai.act(g, f);
+    const r = blankRaw();
+    if (mode === 'jump') r.jump = f.grounded && g.frame % 56 < 14 ? 1 : 0;
+    else if (mode === 'shield') { if (f.shield < 14) this.up = false; else if (f.shield > 42) this.up = true; r.shield = this.up ? 1 : 0; }
+    return r;
+  }
+}
+// again : « Replacer » à l'entraînement — mêmes combattants, même terrain, même musique, sans décompte.
+function startFight(again) {
+  const c = App.cfg, train = c.opp === 'train', L = again ? App.lastFight : null; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
+  const stage = L ? L.stage : c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = L ? L.p2 : c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
   let s2 = c.p2 === 'random' ? 0 : c.skin2; if (p2 === c.p1 && s2 === c.skin1) s2 = (s2 + 1) % 4;       // même perso, même tenue : on décale
-  const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'cpu' ? 'cpu' : 'human', level: c.level, alt: s2 }];
-  App.game = new Game({ stage, stocks: c.stocks, time: c.time, tapJump: c.tapJump, players });
-  App.ais = App.game.fighters.map(f => (f.kind === 'cpu' ? new AI(f.level) : null));
-  View.parts = []; View.shake = 0; View.fin = null; updateCamera(App.game, true);
-  App.screen = 'fight'; App.paused = false; App.lastCount = 4; Snd.play('ok'); requestWake();
+  const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'human' ? 'human' : 'cpu', level: c.level, alt: s2 }];
+  App.lastFight = { stage, p2 };
+  App.game = new Game({ stage, stocks: train ? 99 : c.stocks, time: train ? 0 : c.time, tapJump: c.tapJump, players });
+  App.game.training = train;
+  App.ais = App.game.fighters.map(f => (f.kind === 'cpu' ? (train ? new Dummy(f.level) : new AI(f.level)) : null));
+  App.train = train ? { n: 0, dmg: 0, last: 0, live: false, show: 0, pct: c.dmg0, dead: false } : null;
+  if (train) { App.game.intro = again ? 0 : 50; App.game.fighters[1].pct = c.dmg0; }
+  View.parts = []; View.shake = 0; View.fin = null; View.slowArm = 0; View.slowF = null; App.slowT = 0; updateCamera(App.game, true);
+  if (!again || !App.track) { App.track = Music.pickFight(); App.trackT = 300; }
+  App.screen = 'fight'; App.paused = false; App.lastCount = train ? 0 : 4; Snd.play('ok'); requestWake();
+}
+// Entraînement : vies infinies, dégâts de départ du mannequin, compteur d'enchaînement (un coup compte tant que le mannequin n'a pas repris la main).
+function tickTraining(g) {
+  const T = App.train, d = g.fighters[1];
+  for (const f of g.fighters) f.stocks = 99;
+  const dead = d.state === 'dead' || d.state === 'respawn';
+  if (T.dead && !dead || (dead && d.pct !== App.cfg.dmg0 && d.state === 'respawn')) { d.pct = App.cfg.dmg0; T.pct = d.pct; }
+  T.dead = dead;
+  const hurt = d.pct - T.pct; T.pct = d.pct;
+  const stuck = d.hitlag > 0 || d.state === 'hitstun' || d.state === 'held' || d.state === 'buried' || d.state === 'stun' || dead;
+  if (hurt > 0.01) { if (T.live) { T.n++; T.dmg += hurt; } else { T.n = 1; T.dmg = hurt; } T.live = true; T.last = hurt; T.show = 170; }
+  else if (!stuck) T.live = false;
+  if (T.show > 0 && !T.live) T.show--;
 }
 function fightRaws() {
   const g = App.game, ps = pads(), twoHumans = g.fighters.filter(f => f.kind === 'human').length > 1;
@@ -468,11 +505,12 @@ function tickApp() {
     case 'fight': {
       const g = App.game;
       if (App.paused) {
-        const opts = 5;
+        const list = pauseOpts(), opts = list.length; App.pauseSel = Math.min(App.pauseSel, opts - 1);
         if (nav.up) { App.pauseSel = (App.pauseSel + opts - 1) % opts; Snd.play('tick'); }
         if (nav.down) { App.pauseSel = (App.pauseSel + 1) % opts; Snd.play('tick'); }
         if (nav.start || nav.back) App.paused = false;
         else if (nav.ok) pauseAction(App.pauseSel);
+        else if ((nav.left || nav.right) && list[App.pauseSel].row) pauseAction(App.pauseSel, nav.left ? -1 : 1);
         tapRegions();
         break;
       }
@@ -481,7 +519,15 @@ function tickApp() {
       if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count'); } }
       else if (App.lastCount !== 0) { App.lastCount = 0; Snd.play('go'); }
       if (App.freeze) break;                 // (tests) arrêt sur image
-      g.step(App.script ? App.script(g) : fightRaws());
+      // Coup fatal sur la dernière vie : après l'arrêt sur image, l'envol se joue au ralenti (un pas de jeu sur trois), caméra sur la victime.
+      if (View.slowArm && !g.fighters.some(f => f.hitlag > 0)) {
+        View.slowArm = 0; App.slowT = App.slowN = 54;
+        View.slowF = g.fighters.filter(f => f.state === 'hitstun').sort((p, q) => Math.hypot(q.lvx, q.lvy) - Math.hypot(p.lvx, p.lvy))[0] || null;
+      }
+      let run = true;
+      if (App.slowT > 0) { App.slowT--; run = App.slowT % 3 === 0; if (App.slowT <= 0 || !View.slowF || View.slowF.state === 'dead') { App.slowT = 0; View.slowF = null; } }
+      if (App.trackT > 0) App.trackT--;
+      if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
       consumeEvents(g, Snd); stepParts(); updateCamera(g);
       if (g.over && g.overT > 150) { App.screen = 'results'; App.resSel = 0; }
       break;
@@ -496,13 +542,24 @@ function tickApp() {
     }
   }
 }
-function pauseAction(i) {
-  if (i === 0) App.paused = false;
-  else if (i === 1) startFight();
-  else if (i === 2) { App.helpFrom = 'fight'; App.screen = 'help'; }
-  else if (i === 3) { openControls('fight'); return; }
-  else { App.screen = 'setup'; App.paused = false; }
-  Snd.play('ok');
+function pauseOpts() {
+  const c = App.cfg, o = [{ t: 'Reprendre', fn: () => { App.paused = false; } }];
+  if (App.game && App.game.training) {
+    o.push({ t: 'Replacer les combattants', fn: () => startFight(true) });
+    o.push({ t: 'Mannequin : ' + DUMMY_NAMES[c.dummy], row: ROW.dummy });
+    if (c.dummy === 'cpu') o.push({ t: "Niveau de l'ordi : " + c.level + ' / 9', row: ROW.level });
+    o.push({ t: 'Dégâts du mannequin : ' + c.dmg0 + ' %', row: ROW.dmg0, after: () => { const d = App.game.fighters[1]; d.pct = c.dmg0; if (App.train) App.train.pct = d.pct; } });
+  } else o.push({ t: 'Recommencer', fn: () => startFight() });
+  o.push({ t: 'Musique : ' + ROW.music.fmt(c.music), row: ROW.music });
+  o.push({ t: 'Aide des commandes', fn: () => { App.helpFrom = 'fight'; App.screen = 'help'; } });
+  o.push({ t: 'Régler les commandes', fn: () => openControls('fight'), quiet: true });
+  o.push({ t: 'Quitter le combat', fn: () => { App.screen = 'setup'; App.paused = false; } });
+  return o;
+}
+function pauseAction(i, d) {
+  const o = pauseOpts()[i]; if (!o) return;
+  if (o.row) { cycle(o.row, d || 1); if (o.after) o.after(); return; }
+  o.fn(); if (!o.quiet) Snd.play('ok');
 }
 
 // ------------------------------------------------ dessin des écrans
@@ -588,7 +645,7 @@ function drawSetup() {
   menuBg();
   const L = V.inset.l + 12, R = W - V.inset.r - 12, T = V.inset.t + 6, B = H - V.inset.b - 6, UW = R - L, u = clamp(Math.min((B - T) / 366, UW / 640), 0.7, 1.8), g = 4 * u;
   const ptr = !App.touchMode, hot = (x, y, w, h) => ptr && Sel.x >= x && Sel.x < x + w && Sel.y >= y && Sel.y < y + h;
-  const tags = ['J1', c.opp === 'cpu' ? 'ORDI' : 'J2'], YEL = '#ffd23f';
+  const tags = ['J1', c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'CIBLE' : 'ORDI'], YEL = '#ffd23f';
   // --- en-tête : titre, état de la manette
   const hh = 20 * u, st = padStatus();
   skewText(ctx, 'COMBATTANTS', L + 66 * u, T + hh / 2, 14 * u, '#ffffff', '#e11d48', 4 * u);
@@ -656,8 +713,8 @@ function drawSetup() {
     const fx = i ? x + 6 * u : x + pz + 2 * u, fw = pw - pz - 8 * u; let fy = py + 9 * u;
     fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', fx + fw / 2, fy + 6 * u, 12.5 * u, fw, '#ffffff', 'center', 900);
     fitText(ch ? ch.title : 'tiré au sort', fx + fw / 2, fy + 18 * u, 8.4 * u, fw, YEL, 'center', 700); fy += 27 * u;
-    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
-    if (!i) (ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'cpu' ? "l'ordi" : 'J2'), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
+    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
+    if (!i) (ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
       .forEach((t, k) => { if (fy + (14 + k * 10) * u < py + ph) fitText(t, fx + fw / 2, fy + (8 + k * 10) * u, 8 * u, fw, 'rgba(255,255,255,0.5)', 'center', 500); });
   });
   // terrain : aperçu, flèches de part et d'autre
@@ -669,10 +726,11 @@ function drawSetup() {
   [[hl, mx + 12 * u, '◀'], [hr, mx + mw - 12 * u, '▶']].forEach(([on, ax, t]) => { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.beginPath(); ctx.arc(ax, py + sh / 2, 9 * u, 0, TAU); ctx.fill(); text(t, ax, py + sh / 2 + 0.5, 10 * u, on ? YEL : '#ffffff', 'center'); });
   region(mx, py, mw / 2, sh, p => { if (!p.alt) cycle(ROW.stage, -1); }); region(mx + mw / 2, py, mw / 2, sh, p => { if (!p.alt) cycle(ROW.stage, 1); });
   let y = py + sh + g; const hw = (mw - g) / 2;
-  field('stocks', mx, y, hw, fh, 'Vies'); field('time', mx + hw + g, y, hw, fh, 'Durée'); y += fh + g;
+  if (c.opp === 'train') field('dmg0', mx, y, mw, fh, 'Dégâts du mannequin au départ'); else { field('stocks', mx, y, hw, fh, 'Vies'); field('time', mx + hw + g, y, hw, fh, 'Durée'); }
+  y += fh + g;
   field('fx', mx, y, hw, fh, 'Graphismes'); field('cadre', mx + hw + g, y, hw, fh, 'Caméra'); y += fh + g;
   button('Régler les commandes', mx, y, hw, 24 * u, () => openControls('setup')); button('Voir les commandes', mx + hw + g, y, hw, 24 * u, () => { App.helpFrom = 'setup'; App.screen = 'help'; Snd.play('tick'); }); y += 24 * u + g;
-  button('COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
+  button(c.opp === 'train' ? 'S’ENTRAÎNER !' : 'COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
   if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
 }
 const HELP = [
@@ -728,17 +786,38 @@ function drawTouchControls() {
 }
 
 function drawPause() {
-  const V = View, W = V.W, H = V.H;
+  const V = View, W = V.W, H = V.H, tr = App.game && App.game.training;
   dim(0.7);
-  skewText(ctx, 'PAUSE', W / 2, H * 0.2, H * 0.14, '#ffffff', '#e11d48');
-  const opts = ['Reprendre', 'Recommencer', 'Aide des commandes', 'Régler les commandes', 'Quitter le combat'], bw = Math.min(300, W * 0.5), bh = Math.min(40, H * 0.11), y0 = H * 0.32;
+  skewText(ctx, tr ? 'ENTRAÎNEMENT' : 'PAUSE', W / 2, H * 0.13, H * 0.11, '#ffffff', '#e11d48');
+  const opts = pauseOpts(), n = opts.length, y0 = H * 0.24, gap = 5, bh = Math.min(40, (H * 0.97 - y0) / n - gap), bw = Math.min(360, W * 0.6);
   opts.forEach((o, i) => {
-    const x = W / 2 - bw / 2, y = y0 + i * (bh + 6), sel = i === App.pauseSel;
+    const x = W / 2 - bw / 2, y = y0 + i * (bh + gap), sel = i === App.pauseSel;
     ctx.fillStyle = sel ? '#e11d48' : 'rgba(255,255,255,0.1)'; rr(ctx, x, y, bw, bh, 10); ctx.fill();
     if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
-    text(o, W / 2, y + bh / 2, bh * 0.42, '#ffffff', 'center', 800);
-    region(x, y, bw, bh, () => { App.pauseSel = i; pauseAction(i); });
+    fitText(o.t, W / 2, y + bh / 2, bh * 0.44, bw - (o.row ? 64 : 20), '#ffffff', 'center', 800);
+    if (o.row) { text('◀', x + 16, y + bh / 2, bh * 0.4, sel ? '#ffd23f' : 'rgba(255,255,255,0.55)', 'center'); text('▶', x + bw - 16, y + bh / 2, bh * 0.4, sel ? '#ffd23f' : 'rgba(255,255,255,0.55)', 'center'); }
+    region(x, y, bw, bh, p => { App.pauseSel = i; pauseAction(i, o.row && p.x < x + bw * 0.3 ? -1 : 1); });
   });
+}
+// Par-dessus le combat : bandes du ralenti, titre du morceau, compteur d'entraînement.
+function drawFightExtras() {
+  const V = View, W = V.W, H = V.H, u = clamp(H / 390, 0.8, 1.6);
+  if (App.slowT > 0) {                                                       // ralenti : les bords de l'image s'assombrissent
+    const k = Math.min(1, App.slowT / 10, (App.slowN - App.slowT) / 6), gr = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+    gr.addColorStop(0, 'rgba(5,5,12,0)'); gr.addColorStop(1, `rgba(5,5,12,${0.78 * k})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+  if (App.trackT > 0 && App.track && App.cfg.music > 0 && Snd.ac && Snd.ac.state === 'running' && !App.paused) {
+    const a = Math.min(1, App.trackT / 40, (300 - App.trackT) / 20), t = '♪  ' + TRACKS[App.track].name; ctx.save(); ctx.globalAlpha = Math.max(0, a);
+    ctx.font = font(10.5 * u, 700); const tw = ctx.measureText(t).width + 18 * u, x = V.inset.l + 10 * u, y = V.inset.t + 8 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.62)'; rr(ctx, x, y, tw, 19 * u, 9 * u); ctx.fill(); text(t, x + 9 * u, y + 10 * u, 10.5 * u, '#ffffff', 'left', 700); ctx.restore();
+  }
+  if (App.train && !App.paused) {
+    const T = App.train, cy = V.inset.t + 16 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.55)'; rr(ctx, W / 2 - 62 * u, cy - 9 * u, 124 * u, 18 * u, 9 * u); ctx.fill(); text('ENTRAÎNEMENT', W / 2, cy + 0.5, 10 * u, '#ffd23f', 'center', 900);
+    if (T.show > 0) { const a = Math.min(1, T.show / 30); ctx.save(); ctx.globalAlpha = a;
+      skewText(ctx, T.n > 1 ? T.n + ' COUPS' : 'TOUCHÉ', W / 2, cy + 30 * u, 19 * u, T.live ? '#ffffff' : 'rgba(255,255,255,0.75)', T.n > 1 ? '#e11d48' : 'rgba(0,0,0,0.5)');
+      text((T.n > 1 ? 'enchaînement : ' : 'coup : ') + T.dmg.toFixed(1) + ' %' + (T.n > 1 ? '  ·  dernier coup : ' + T.last.toFixed(1) + ' %' : ''), W / 2, cy + 48 * u, 9.5 * u, '#ffffff', 'center', 700); ctx.restore(); }
+  }
 }
 
 function drawResults() {
@@ -795,7 +874,7 @@ function render() {
     case 'controls': drawControls(); break;
     case 'results': drawResults(); break;
     case 'fight':
-      drawWorld(ctx, App.game); drawHUD(ctx, App.game);
+      drawWorld(ctx, App.game); drawHUD(ctx, App.game); drawFightExtras();
       if (App.touchMode && !App.paused) drawTouchControls();
       if (App.paused) { drawPause(); drawFullBtn(); }
       break;
@@ -844,6 +923,8 @@ function loop(ts) {
   App.acc += dt; let n = 0;
   while (App.acc >= 1 / 60 - 1e-5 && n < 4) { tickApp(); App.acc = Math.max(0, App.acc - 1 / 60); n++; }
   if (n === 4) App.acc = 0;
+  { const sc = App.screen, inFight = !!App.game && (sc === 'fight' || (sc === 'help' && App.helpFrom === 'fight') || (sc === 'controls' && App.ctrlFrom === 'fight'));
+    Music.set(inFight ? App.track || 'acier' : 'menu'); Music.tick(Snd.ac, Snd.master, Music.LEVELS[App.cfg.music] * (inFight && (App.paused || sc !== 'fight') ? 0.4 : 1)); }
   render();
 }
 resize();

@@ -43,6 +43,7 @@ function updateCamera(g, snap) {
   const tx = (x1 + x2) / 2, ty = (y1 + y2) / 2 + hudPad / 2 / z;
   const c = V.cam; let k = snap ? 1 : 0.09, fx = tx, fy = ty, fz = z;
   if (V.fin && !snap) { const q = V.fin; fx = q.x; fy = q.y - 10; fz = Math.max(z, V.H / (q.last ? 330 : 420)); k = 0.3; }
+  else if (V.slowF && !snap) { const q = V.slowF; fx = clamp(q.x, b.l + 200, b.r - 200); fy = clamp(q.y - q.ch.h * 0.5, b.t + 160, b.b - 120); fz = Math.max(z, V.H / 400); k = 0.2; }   // ralenti : la caméra suit celui qui s'envole
   c.x += (fx - c.x) * k; c.y += (fy - c.y) * k; c.z += (fz - c.z) * k;
 }
 
@@ -227,7 +228,7 @@ function consumeEvents(g, snd) {
       case 'sudden': View.shake = 14; snd && snd.play('finisher', 1); break;
       case 'finisher':
         View.fin = { x: e.x, y: e.y, t: 0, dur: e.a ? 40 : 22, last: !!e.a, dir: e.b || 1, seed: Math.floor(rnd(1000)) };
-        View.shake = 0; snd && snd.play('finisher', e.a);
+        View.shake = 0; snd && snd.play('finisher', e.a); if (e.a) View.slowArm = 1;      // dernière vie : ralenti dès que l'arrêt sur image se termine
         break;
     }
   }
@@ -982,7 +983,7 @@ function drawHUD(ctx, g) {
     ctx.font = font(10.5 * sc, 900); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(label, x + 18, y - 5 * sc); ctx.fillStyle = '#ffffff'; ctx.fillText(label, x + 18, y - 5 * sc);
     const lw = ctx.measureText(label).width;
-    for (let s = 0; s < f.stocks; s++) {
+    for (let s = 0; s < (g.training ? 0 : f.stocks); s++) {
       ctx.beginPath(); ctx.arc(x + 18 + lw + 10 * sc + s * 11 * sc, y - 9 * sc, 4 * sc, 0, TAU);
       ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fill(); ctx.beginPath(); ctx.arc(x + 18 + lw + 10 * sc + s * 11 * sc, y - 9 * sc, 3.2 * sc, 0, TAU); ctx.fillStyle = col; ctx.fill();
     }
@@ -1021,7 +1022,7 @@ function drawHUD(ctx, g) {
   } else if (g.intro > 0) {
     const n3 = Math.ceil(g.intro / 50), k = (g.intro % 50) / 50;
     skewText(ctx, String(n3), W / 2, H * 0.4, H * 0.3 * (0.8 + k * 0.4), '#ffffff', 'rgba(0,0,0,0.75)');
-  } else if (g.frame - 150 < 45 && !g.over && !g.sudden) {
+  } else if (g.frame - 150 < 45 && !g.over && !g.sudden && !g.training) {
     skewText(ctx, 'GO !', W / 2, H * 0.4, H * 0.3, '#ffd23f', 'rgba(0,0,0,0.75)');
   }
   if (g.over) {
