@@ -1270,7 +1270,7 @@ function drawFighter(ctx, f, g, opts) {
   if (!opts || !opts.noTag) {
     const col = SLOT_COLORS[f.id % 4], ty = f.y - h - 26 - (kind === 'mage' ? 22 : kind === 'blade' || kind === 'scarf' ? 0 : 10) + (f.lying ? h * 0.5 : 0);
     ctx.font = font(15, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = f.kind === 'cpu' ? 'ORDI' : 'J' + (f.id + 1);
+    const label = View.tags ? View.tags[f.id] : f.kind === 'cpu' ? 'ORDI' : 'J' + (f.id + 1);
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(label, f.x, ty); ctx.fillStyle = col; ctx.fillText(label, f.x, ty);
     ctx.beginPath(); ctx.moveTo(f.x - 6, ty + 10); ctx.lineTo(f.x + 6, ty + 10); ctx.lineTo(f.x, ty + 18); ctx.closePath(); ctx.fill();
   }

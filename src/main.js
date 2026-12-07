@@ -26,7 +26,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
+window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Net, NetSnap, blankRaw, pauseOpts, pauseAction, cycleRow: (k, d) => cycle(ROW[k], d), Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ entrées
 const Keys = {};
@@ -78,7 +78,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v59' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v60' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -232,7 +232,7 @@ function pollNav() {
 const ROWS = [
   { k: 'p1', label: 'Ton combattant', vals: () => CHAR_IDS, fmt: v => CHARS[v].name },
   { k: 'skin1', label: 'Ta tenue', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v] },
-  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human', 'train'], fmt: v => (v === 'cpu' ? 'Ordinateur' : v === 'human' ? 'Joueur 2' : 'Entraînement') },
+  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human', 'net', 'train'], fmt: v => (v === 'cpu' ? 'Ordinateur' : v === 'human' ? 'Joueur 2' : v === 'net' ? 'Autre téléphone' : 'Entraînement') },
   { k: 'level', label: "Niveau de l'ordi", vals: () => [1, 2, 3, 4, 5, 6, 7, 8, 9], fmt: v => v + ' / 9', show: c => c.opp === 'cpu' },
   { k: 'dummy', label: 'Mannequin', vals: () => ['stand', 'jump', 'shield', 'cpu'], fmt: v => DUMMY_NAMES[v], show: c => c.opp === 'train' },
   { k: 'dmg0', label: 'Dégâts du mannequin', vals: () => [0, 30, 60, 100, 150], fmt: v => v + ' %', show: c => c.opp === 'train' },
@@ -249,8 +249,10 @@ const ROWS = [
 ];
 const ROW = {}; for (const r of ROWS) ROW[r.k] = r;
 function cycle(row, d) {
-  const vals = row.vals(), i = vals.indexOf(App.cfg[row.k]);
+  const vals = row.vals(), i = vals.indexOf(App.cfg[row.k]), net = App.cfg.opp === 'net' && Net.linked();
+  if (net && Net.role === 'guest' && (row.k === 'stage' || row.k === 'stocks' || row.k === 'time')) { Snd.play('back'); return; }   // à deux téléphones, l'hôte décide des règles
   App.cfg[row.k] = vals[(i + d + vals.length) % vals.length]; saveCfg(); Snd.play('tick');
+  if (row.k === 'opp') { Net.close(); App.netPad = null; if (App.cfg.p2 !== 'random' && !CHARS[App.cfg.p2]) App.cfg.p2 = 'random'; } else if (net && row.k === 'skin1') Net.ready = false;
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
@@ -269,7 +271,7 @@ class Dummy {
 }
 // again : « Replacer » à l'entraînement — mêmes combattants, même terrain, même musique, sans décompte.
 function startFight(again) {
-  const c = App.cfg, train = c.opp === 'train', L = again ? App.lastFight : null; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
+  const c = App.cfg, train = c.opp === 'train', L = again ? App.lastFight : null; View.lit = c.fx !== 0; View.g3d = c.fx === 2; View.tags = null; Net.sess = null;
   const stage = L ? L.stage : c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = L ? L.p2 : c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
   let s2 = c.p2 === 'random' ? 0 : c.skin2; if (p2 === c.p1 && s2 === c.skin1) s2 = (s2 + 1) % 4;       // même perso, même tenue : on décale
   const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'human' ? 'human' : 'cpu', level: c.level, alt: s2 }];
@@ -284,6 +286,44 @@ function startFight(again) {
   App.screen = 'fight'; App.paused = false; App.lastCount = train ? 0 : 4; Snd.play('start'); requestWake();
 }
 // Entraînement : vies infinies, dégâts de départ du mannequin, compteur d'enchaînement (un coup compte tant que le mannequin n'a pas repris la main).
+// ------------------------------------------------ combat à deux téléphones
+function localRaw() { const ps = pads(), r = ps[0] ? readPad(ps[0]) : blankRaw(); mergeRaw(r, keyRaw(), 2); mergeRaw(r, touchRaw(), 4); return r; }
+// o = { stage, stocks, time, d (retard des commandes, en images), p: [{ char, skin, tap } ×2] } : décidé par l'hôte, identique sur les deux appareils
+function startNetFight(o) {
+  const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
+  App.game = new Game({ stage: STAGES[o.stage] ? o.stage : STAGE_IDS[0], stocks: o.stocks, time: o.time, tapJump: false, players: o.p.map(q => ({ char: q.char, kind: 'human', alt: q.skin })) });
+  App.game.fighters.forEach((f, i) => { f.tapJump = !!o.p[i].tap; });
+  App.ais = [null, null]; App.train = null; App.lastFight = null;
+  Net.sess = new NetSession(Net.role, App.game, m => Net.send(m), o.d); Net.sess.onGame = g => { App.game = g; View.slowF = null; };
+  Net.ready = false; Net.theirPause = false; Net.myPause = false; View.tags = Net.role === 'host' ? ['TOI', 'ADV'] : ['ADV', 'TOI'];
+  View.parts = []; View.shake = 0; View.fin = null; View.slowArm = 0; View.slowF = null; App.slowT = 0; updateCamera(App.game, true);
+  App.track = Music.pickFight(); App.trackT = 300;
+  App.screen = 'fight'; App.paused = false; App.lastCount = 4; Snd.play('start'); requestWake();
+}
+function netReady() {
+  if (!Net.linked()) { Snd.play('back'); App.netHint = App.tick; return; }
+  if (!Net.sameVersion()) { Snd.play('back'); return; }
+  Net.ready = !Net.ready; Snd.play(Net.ready ? 'ok' : 'back');
+}
+// retour au choix des combattants en restant reliés ; again : « Revanche », on se déclare prêt tout de suite
+function netToLobby(again) { Net.sess = null; Net.ready = !!again; Net.send({ t: 'lobby' }); App.screen = 'setup'; App.paused = false; }
+function netTick() {
+  const c = App.cfg; Net.ver = PadDiag.ver;
+  if (!Net.linked()) return;
+  Net.lobby({ char: CHARS[c.p1] ? c.p1 : CHAR_IDS[0], skin: c.skin1, tap: !!c.tapJump }, { stage: c.stage, stocks: c.stocks, time: c.time });
+  if (Net.sess) { const pz = App.paused || App.screen !== 'fight'; if (pz !== Net.myPause) { Net.myPause = pz; Net.send({ t: 'pz', on: pz }); } }
+  const t = Net.them; if (App.screen !== 'setup' || !t) return;
+  c.p2 = t.char; c.skin2 = t.skin;
+  if (Net.role === 'guest' && t.rules) { if (t.rules.stage === 'random' || STAGES[t.rules.stage]) c.stage = t.rules.stage; c.stocks = t.rules.stocks; c.time = t.rules.time; }
+  if (Net.role === 'host' && Net.ready && t.ready && Net.sameVersion()) {
+    const mine = CHARS[c.p1] ? c.p1 : CHAR_IDS[0]; let s2 = t.skin; if (t.char === mine && s2 === c.skin1) s2 = (s2 + 1) % 4;
+    const o = { stage: c.stage === 'random' ? pick(STAGE_IDS) : c.stage, stocks: c.stocks, time: c.time, d: clamp(Math.ceil((Net.rtt || 20) / 2 / 16.7) + 2, 3, 10), p: [{ char: mine, skin: c.skin1, tap: !!c.tapJump }, { char: t.char, skin: s2, tap: t.tap }] };
+    Net.send({ t: 'start', o }); startNetFight(o);
+  }
+}
+Net.onStart = o => { if (o && Array.isArray(o.p) && o.p.length === 2 && o.p.every(q => q && CHARS[q.char])) startNetFight(o); };
+Net.onLobby = () => { if (App.screen === 'fight' && Net.sess) { Net.sess = null; Net.ready = false; App.screen = 'setup'; App.paused = false; } };
+Net.onLost = () => { if (View.tags && (App.screen === 'fight' || App.screen === 'results' || App.screen === 'help' || App.screen === 'controls')) { App.screen = 'setup'; App.paused = false; } };
 function tickTraining(g) {
   const T = App.train, d = g.fighters[1];
   for (const f of g.fighters) f.stocks = 99;
@@ -385,6 +425,7 @@ function drawControls() {
 const Sel = { x: -1, y: -1, slot: 0, kv: 0, b: null };
 function selPick(slot, id) {
   const c = App.cfg;
+  if (c.opp === 'net') { slot = 0; Net.ready = false; }                                    // à deux téléphones, chacun ne choisit que pour lui
   if (slot === 0) { let v = id; if (v === 'random') { do v = pick(CHAR_IDS); while (CHAR_IDS.length > 1 && v === c.p1); } c.p1 = v; } else c.p2 = id;
   saveCfg(); Snd.play('ok'); { const pc = CHARS[slot === 0 ? c.p1 : id]; if (pc) Snd.emit('voice', 0, { ch: pc, kind: 'pick', gap: 0.15 }); }   // le combattant choisi se fait entendre
 }
@@ -414,7 +455,8 @@ function tickSelect(nav) {
     if (nav.sw) { Sel.slot = 1 - Sel.slot; Snd.play('tick'); }
     if (nav.ok || nav.alt) App.taps.push({ x: Sel.x, y: Sel.y, alt: !nav.ok });
   }
-  if (nav.start) startFight(); else if (nav.back) App.screen = 'title';
+  if (App.netPad !== null && App.netPad !== undefined) { if (nav.back) { App.netPad = null; Snd.play('back'); } }
+  else if (nav.start) { if (App.cfg.opp === 'net') netReady(); else startFight(); } else if (nav.back) { Net.close(); App.screen = 'title'; }
   tapRegions();
 }
 
@@ -431,6 +473,7 @@ function tapRegions() {
   return { n, hit };
 }
 function tickApp() {
+  netTick();
   App.tick++;
   pollNav();
   const nav = Nav.out;
@@ -456,7 +499,7 @@ function tickApp() {
       break;
     }
     case 'fight': {
-      const g = App.game;
+      let g = App.game;
       if (App.paused) {
         const list = pauseOpts(), opts = list.length; App.pauseSel = Math.min(App.pauseSel, opts - 1);
         if (nav.up) { App.pauseSel = (App.pauseSel + opts - 1) % opts; Snd.play('tick'); }
@@ -480,7 +523,8 @@ function tickApp() {
       let run = true;
       if (App.slowT > 0) { App.slowT--; run = App.slowT % 3 === 0; if (App.slowT <= 0 || !View.slowF || View.slowF.state === 'dead') { App.slowT = 0; View.slowF = null; } }
       if (App.trackT > 0) App.trackT--;
-      if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
+      if (run && Net.sess) { run = Net.sess.tick(App.script ? () => App.script(g) : localRaw) > 0; g = App.game; }           // deux téléphones : l'image n'avance que si les commandes des deux joueurs sont arrivées
+      else if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
       Snd.g = g; consumeEvents(g, Snd); if (run) SfxDir.step(g, Snd); stepParts(); updateCamera(g);
       if (g.over && g.overT > 150) { App.screen = 'results'; App.resSel = 0; }
       break;
@@ -488,8 +532,8 @@ function tickApp() {
     case 'results': {
       stepParts();
       if (nav.left || nav.right || nav.up || nav.down) { App.resSel = 1 - App.resSel; Snd.play('tick'); }
-      if (nav.ok || nav.start) { if (App.resSel === 0) startFight(); else App.screen = 'setup'; }
-      else if (nav.back) App.screen = 'setup';
+      if (nav.ok || nav.start) { if (View.tags) netToLobby(App.resSel === 0); else if (App.resSel === 0) startFight(); else App.screen = 'setup'; }
+      else if (nav.back) { if (View.tags) netToLobby(false); else App.screen = 'setup'; }
       tapRegions();
       break;
     }
@@ -502,13 +546,13 @@ function pauseOpts() {
     o.push({ t: 'Mannequin : ' + DUMMY_NAMES[c.dummy], row: ROW.dummy });
     if (c.dummy === 'cpu') o.push({ t: "Niveau de l'ordi : " + c.level + ' / 9', row: ROW.level });
     o.push({ t: 'Dégâts du mannequin : ' + c.dmg0 + ' %', row: ROW.dmg0, after: () => { const d = App.game.fighters[1]; d.pct = c.dmg0; if (App.train) App.train.pct = d.pct; } });
-  } else o.push({ t: 'Recommencer', fn: () => startFight() });
+  } else if (!Net.sess) o.push({ t: 'Recommencer', fn: () => startFight() });
   o.push({ t: 'Musique : ' + ROW.music.fmt(c.music), row: ROW.music });
   o.push({ t: 'Bruitages : ' + ROW.sfx.fmt(c.sfx), row: ROW.sfx });
   o.push({ t: 'Voix des combattants : ' + ROW.voice.fmt(c.voice), row: ROW.voice });
   o.push({ t: 'Aide des commandes', fn: () => { App.helpFrom = 'fight'; App.screen = 'help'; } });
-  o.push({ t: 'Régler les commandes', fn: () => openControls('fight'), quiet: true });
-  o.push({ t: 'Quitter le combat', fn: () => { App.screen = 'setup'; App.paused = false; } });
+  if (!Net.sess) o.push({ t: 'Régler les commandes', fn: () => openControls('fight'), quiet: true });
+  o.push({ t: 'Quitter le combat', fn: () => { if (Net.sess) netToLobby(false); else { App.screen = 'setup'; App.paused = false; } } });
   return o;
 }
 function pauseAction(i, d) {
@@ -600,7 +644,7 @@ function drawSetup() {
   menuBg();
   const L = V.inset.l + 12, R = W - V.inset.r - 12, T = V.inset.t + 6, B = H - V.inset.b - 6, UW = R - L, u = clamp(Math.min((B - T) / 366, UW / 640), 0.7, 1.8), g = 4 * u;
   const ptr = !App.touchMode, dual = !!Sel.dual && c.opp === 'human', inS = (S, x, y, w, h) => S.x >= x && S.x < x + w && S.y >= y && S.y < y + h, hot = (x, y, w, h) => ptr && (inS(Sel, x, y, w, h) || (dual && inS(Sel2, x, y, w, h)));
-  const tags = ['J1', c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'CIBLE' : 'ORDI'], YEL = '#ffd23f';
+  const tags = c.opp === 'net' ? ['TOI', 'ADV'] : ['J1', c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'CIBLE' : 'ORDI'], YEL = '#ffd23f';
   // --- en-tête : titre, état de la manette
   const hh = 20 * u, st = padStatus();
   skewText(ctx, 'COMBATTANTS', L + 66 * u, T + hh / 2, 14 * u, '#ffffff', '#e11d48', 4 * u);
@@ -669,7 +713,8 @@ function drawSetup() {
     const fx = i ? x + 6 * u : x + pz + 2 * u, fw = pw - pz - 8 * u; let fy = py + 9 * u;
     fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', fx + fw / 2, fy + 6 * u, 12.5 * u, fw, '#ffffff', 'center', 900);
     fitText(ch ? ch.title : 'tiré au sort', fx + fw / 2, fy + 18 * u, 8.4 * u, fw, YEL, 'center', 700); fy += 27 * u;
-    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique'], ['sfx', 'Bruitages']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
+    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && c.opp !== 'net' && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique'], ['sfx', 'Bruitages']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
+    if (i && c.opp === 'net') netPanel(fx, fy, fw, py + ph - fy - 4 * u, u, button, YEL);
     if (i && c.opp === 'human') {                                                                                    // qui tient quoi : la manette de J2, ou ce qui lui manque
       const np = pads().length, touch = 'ontouchstart' in window, okp = np >= 2, t1 = okp ? 'J2 : manette 2' : np === 1 ? (touch ? 'J2 n’a pas de manette' : 'J2 : clavier') : touch ? 'Aucune manette' : 'J1 : clavier';
       fitText(t1, fx + fw / 2, fy + 7 * u, 8.4 * u, fw, okp || !touch ? '#86efac' : '#fca5a5', 'center', 700);
@@ -677,7 +722,7 @@ function drawSetup() {
       if (okp && fy + 34 * u < py + ph) { const bw = Math.min(fw, 120 * u), bx = fx + (fw - bw) / 2, by = fy + 14 * u, bh = 17 * u, ht = hot(bx, by, bw, bh); ctx.fillStyle = ht ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.09)'; rr(ctx, bx, by, bw, bh, 6 * u); ctx.fill(); if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
         fitText('Échanger les manettes', bx + bw / 2, by + bh / 2 + 0.5, 8 * u, bw - 8 * u, '#ffffff', 'center', 800); region(bx, by, bw, bh, p => { if (!p.alt) { App.padSwap = !App.padSwap; Snd.play('ok'); } }); }
     }
-    if (!i) (dual ? ['Chaque joueur choisit', 'avec sa manette : A.', 'Start : combattre'] : ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
+    if (!i) (c.opp === 'net' ? (ptr ? ['A : choisir ton combattant', 'Start : prêt'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.']) : dual ? ['Chaque joueur choisit', 'avec sa manette : A.', 'Start : combattre'] : ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
       .forEach((t, k) => { if (fy + (14 + k * 10) * u < py + ph) fitText(t, fx + fw / 2, fy + (8 + k * 10) * u, 8 * u, fw, 'rgba(255,255,255,0.5)', 'center', 500); });
   });
   // terrain : aperçu, flèches de part et d'autre
@@ -693,9 +738,48 @@ function drawSetup() {
   y += fh + g;
   field('fx', mx, y, hw, fh, 'Graphismes'); field('cadre', mx + hw + g, y, hw, fh, 'Caméra'); y += fh + g;
   button('Régler les commandes', mx, y, hw, 24 * u, () => openControls('setup')); button('Voir les commandes', mx + hw + g, y, hw, 24 * u, () => { App.helpFrom = 'setup'; App.screen = 'help'; Snd.play('tick'); }); y += 24 * u + g;
-  button(c.opp === 'train' ? 'S’ENTRAÎNER !' : 'COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
+  if (c.opp === 'net') button(!Net.linked() ? (Net.state === 'waiting' ? 'ON ATTEND L’AUTRE TÉLÉPHONE…' : 'CRÉE OU REJOINS UNE PARTIE →') : !Net.sameVersion() ? 'VERSIONS DIFFÉRENTES' : !Net.ready ? 'PRÊT !' : Net.them && Net.them.ready ? 'C’EST PARTI…' : 'PRÊT — ON ATTEND L’ADVERSAIRE', mx, y, mw, B - y, () => netReady(), true);
+  else button(c.opp === 'train' ? 'S’ENTRAÎNER !' : 'COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
+  if (App.netPad !== null && App.netPad !== undefined) netKeypad(u, hot, YEL);
   if (ptr && dual) { drawHand(Sel2.x, Sel2.y, u, SLOT_COLORS[1], tags[1]); drawHand(Sel.x, Sel.y, u, SLOT_COLORS[0], tags[0]); }
   else if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
+}
+// Cadre de l'adversaire, à deux téléphones : créer une partie (un code à 4 chiffres s'affiche) ou en rejoindre une, puis l'état de la liaison.
+function netPanel(x, y, w, h, u, button, YEL) {
+  const st = Net.state, mid = x + w / 2, bh = 21 * u, line = (t, yy, px, col, wt) => fitText(t, mid, yy, px * u, w, col || '#ffffff', 'center', wt || 700);
+  if (!Net.avail()) { line('Indisponible sur ce navigateur', y + 12 * u, 8.4, '#fca5a5'); return; }
+  if (st === 'off' || st === 'lost') {
+    if (Net.note) line(Net.note, y + 8 * u, 7.8, '#fca5a5', 600); else line('Chacun joue sur son téléphone.', y + 8 * u, 7.8, 'rgba(255,255,255,0.6)', 500);
+    if (App.netHint && App.tick - App.netHint < 120) line('Relie d’abord les deux téléphones.', y + 18 * u, 7.8, YEL, 700);
+    button('Créer une partie', x, y + 26 * u, w, bh, () => { Net.host(); Snd.play('ok'); });
+    button('Rejoindre avec un code', x, y + 26 * u + bh + 4 * u, w, bh, () => { App.netPad = ''; Snd.play('ok'); });
+  } else if (st === 'linked') {
+    const t = Net.them, okv = Net.sameVersion();
+    line('● Relié · partie ' + Net.code, y + 8 * u, 8.4, '#86efac');
+    if (!okv) line('Versions différentes : relancez le jeu des deux côtés.', y + 20 * u, 7.6, '#fca5a5', 600);
+    else line(!t ? '…' : t.ready ? 'Adversaire : PRÊT' : 'Adversaire : choisit…', y + 20 * u, 8.6, t && t.ready ? YEL : 'rgba(255,255,255,0.7)', 800);
+    line(Net.role === 'host' ? 'Tu choisis terrain, vies et durée.' : 'L’hôte choisit terrain, vies et durée.', y + 31 * u, 7.4, 'rgba(255,255,255,0.5)', 500);
+    if (y + 38 * u + bh <= y + h) button('Quitter la partie', x, y + 38 * u, w, bh, () => { Net.close(); Snd.play('back'); });
+  } else {
+    if (st === 'waiting') { line('Code de la partie', y + 7 * u, 7.8, 'rgba(255,255,255,0.6)', 500); line(Net.code.split('').join(' '), y + 23 * u, 21, YEL, 900); line('À saisir sur l’autre téléphone', y + 39 * u, 7.6, 'rgba(255,255,255,0.6)', 500); }
+    else line(st === 'joining' ? 'Recherche de la partie ' + Net.code + '…' : 'Connexion…', y + 20 * u, 8.6, '#ffffff', 700);
+    if (y + 47 * u + bh <= y + h) button('Annuler', x, y + 47 * u, w, bh, () => { Net.close(); Snd.play('back'); });
+  }
+}
+// Saisie du code : un pavé de chiffres par-dessus l'écran (doigt, souris ou curseur de la manette).
+function netKeypad(u, hot, YEL) {
+  const V = View, W = V.W, H = V.H, kw = 46 * u, kh = 30 * u, g = 5 * u, pw = kw * 3 + g * 2 + 28 * u, ph = kh * 5 + g * 4 + 72 * u, px = (W - pw) / 2, py = Math.max(V.inset.t + 4, (H - ph) / 2), code = App.netPad || '';
+  dim(0.72); region(0, 0, W, H, () => {});                                      // le reste de l'écran ne répond plus
+  ctx.fillStyle = '#1b1c3a'; rr(ctx, px, py, pw, ph, 12 * u); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+  text('Code de la partie', W / 2, py + 14 * u, 10 * u, '#ffffff', 'center', 800);
+  for (let i = 0; i < 4; i++) { const sx = W / 2 + (i - 1.5) * 30 * u; ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, sx - 12 * u, py + 26 * u, 24 * u, 28 * u, 6 * u); ctx.fill(); if (code[i]) text(code[i], sx, py + 40.5 * u, 19 * u, YEL, 'center', 900); }
+  const key = (label, x, y, w, fn, on) => { const ht = hot(x, y, w, kh); ctx.fillStyle = on ? (ht ? '#fb4a6e' : '#e11d48') : ht ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.11)'; rr(ctx, x, y, w, kh, 7 * u); ctx.fill(); if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+    fitText(label, x + w / 2, y + kh / 2 + 0.5, 13 * u, w - 6 * u, '#ffffff', 'center', 900); region(x, y, w, kh, p => { if (!p.alt) fn(); }); };
+  const kx = px + 14 * u, ky = py + 62 * u, full = code.length === 4;
+  const go = () => { if (App.netPad.length === 4) { Net.join(App.netPad); App.netPad = null; Snd.play('ok'); } else Snd.play('back'); };
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].forEach((k, i) => key(k, kx + (i % 3) * (kw + g), ky + Math.floor(i / 3) * (kh + g), kw,
+    k === '⌫' ? () => { App.netPad = App.netPad.slice(0, -1); Snd.play('tick'); } : k === 'OK' ? go : () => { if (App.netPad.length < 4) { App.netPad += k; Snd.play('tick'); } }, k === 'OK' && full));
+  const cw = 90 * u; key('Annuler', W / 2 - cw / 2, ky + 4 * (kh + g) - 1 * u, cw, () => { App.netPad = null; Snd.play('back'); });
 }
 const HELP = [
   ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide · au sol, les persos se poussent'],
@@ -766,6 +850,10 @@ function drawPause() {
 // Par-dessus le combat : bandes du ralenti, titre du morceau, compteur d'entraînement.
 function drawFightExtras() {
   const V = View, W = V.W, H = V.H, u = clamp(H / 390, 0.8, 1.6);
+  if (Net.sess && Net.sess.stall > 40 && !App.paused) {                      // deux téléphones : l'autre ne répond pas encore
+    const t = Net.theirPause ? 'L’adversaire a mis en pause' : 'En attente de l’adversaire…'; ctx.font = font(13 * u, 800); const tw = ctx.measureText(t).width + 28 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.72)'; rr(ctx, W / 2 - tw / 2, H * 0.3 - 15 * u, tw, 30 * u, 9 * u); ctx.fill(); text(t, W / 2, H * 0.3, 13 * u, '#ffffff', 'center', 800);
+  }
   if (App.slowT > 0) {                                                       // ralenti : les bords de l'image s'assombrissent
     const k = Math.min(1, App.slowT / 10, (App.slowN - App.slowT) / 6), gr = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, Math.hypot(W, H) * 0.56);
     gr.addColorStop(0, 'rgba(5,5,12,0)'); gr.addColorStop(1, `rgba(5,5,12,${0.78 * k})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
@@ -793,7 +881,7 @@ function drawResults() {
     ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(W * 0.24, H * 0.56, H * 0.42, 0, TAU); ctx.fill(); ctx.restore();
     drawPortrait(ctx, w.ch, w.alt, W * 0.24, H * 0.86, H * 0.56 * w.ch.h / 100);
     skewText(ctx, 'VICTOIRE', W * 0.64, V.inset.t + H * 0.13, H * 0.13, '#ffd23f', 'rgba(0,0,0,0.7)');
-    skewText(ctx, (w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
+    skewText(ctx, (View.tags ? View.tags[w.id] : w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
     if (w.ch.perso) { ctx.save(); ctx.font = font(H * 0.036, 700); const q = '« ' + w.ch.perso.win + ' »', qw = ctx.measureText(q).width + 24, qx = W * 0.24, qy = H * 0.2; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 3; rr(ctx, Math.max(8, qx - qw / 2), qy - H * 0.035, qw, H * 0.07, 12); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q, Math.max(8 + qw / 2, qx), qy); ctx.restore(); }
   } else skewText(ctx, 'ÉGALITÉ', W * 0.5, V.inset.t + H * 0.16, H * 0.14, '#ffffff', 'rgba(0,0,0,0.7)');
   const tx = W * 0.44, tw = Math.min(W * 0.5, 380), ty = V.inset.t + H * 0.38, rh = Math.min(30, H * 0.085);
@@ -802,7 +890,7 @@ function drawResults() {
   g.fighters.forEach((f, i) => {
     const y = ty + (i + 1) * rh;
     ctx.fillStyle = 'rgba(255,255,255,0.07)'; rr(ctx, tx - 8, y - rh * 0.42, tw + 16, rh * 0.84, 6); ctx.fill();
-    text((f.kind === 'cpu' ? 'ORDI ' : 'J' + (i + 1) + ' ') + f.ch.name, tx, y, rh * 0.44, SLOT_COLORS[i % 4], 'left', 900);
+    text((View.tags ? View.tags[i] + ' ' : f.kind === 'cpu' ? 'ORDI ' : 'J' + (i + 1) + ' ') + f.ch.name, tx, y, rh * 0.44, SLOT_COLORS[i % 4], 'left', 900);
     [f.kos, f.falls, Math.round(f.dealt) + '%', f.stocks > 0 ? Math.round(f.pct) + '%' : '—'].forEach((v, k) => text(String(v), tx + tw * (0.36 + k * 0.2), y, rh * 0.46, '#ffffff', 'center', 800));
   });
   const by = H - V.inset.b - Math.min(60, H * 0.17), bw = Math.min(170, W * 0.22), bh = Math.min(42, H * 0.12);
@@ -811,7 +899,7 @@ function drawResults() {
     ctx.fillStyle = sel ? '#e11d48' : 'rgba(255,255,255,0.1)'; rr(ctx, x, by, bw, bh, 10); ctx.fill();
     if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
     text(o, x + bw / 2, by + bh / 2, Math.min(14, bh * 0.36), '#ffffff', 'center', 800);
-    region(x, by, bw, bh, () => { if (i === 0) startFight(); else App.screen = 'setup'; });
+    region(x, by, bw, bh, () => { if (View.tags) netToLobby(i === 0); else if (i === 0) startFight(); else App.screen = 'setup'; });
   });
 }
 

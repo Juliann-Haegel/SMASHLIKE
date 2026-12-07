@@ -331,7 +331,7 @@ class Game {
         }
         if (c.buf.jump > 0) { c.buf.jump = 0; f.sh = true; } // deux touches de saut = petit saut
         if (f.t >= ch.squat) {
-          const full = !f.sh && (c.d.jump || (this.tapJump && c.ly < -0.6));
+          const full = !f.sh && (c.d.jump || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.ly < -0.6));
           f.vy = -(full ? ch.jump : ch.shorthop);
           f.vx = clamp(f.vx, -ch.air * 1.25, ch.air * 1.25);
           this.unground(f); this.setState(f, 'air'); f.jumps = ch.airJumps; f.shortHopped = !full;
@@ -573,7 +573,7 @@ class Game {
       if (c.use('attack')) { this.startMove(f, moving ? 'dashGrab' : 'grab'); return true; }
       c.buf.shield = 0; this.setState(f, 'shield'); return true;
     }
-    if (c.use('jump') || (this.tapJump && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true))) { this.startJump(f); return true; }
+    if (c.use('jump') || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true))) { this.startJump(f); return true; }
     const cs = c.useC();
     if (cs) {
       if (cs === 'l' || cs === 'r') { f.facing = cs === 'r' ? 1 : -1; this.startMove(f, 'fsmash', 'c'); }
@@ -644,7 +644,7 @@ class Game {
     if (cs) { this.airAttack(f, cs); return true; }
     if (c.use('special')) { if (this.startSpecial(f)) return true; }
     if (c.use('attack')) { this.airAttack(f, null); return true; }
-    if (f.jumps > 0 && (c.use('jump') || (this.tapJump && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true)))) {
+    if (f.jumps > 0 && (c.use('jump') || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true)))) {
       f.vy = -ch.djump * Math.pow(ch.djumpDecay || 1, ch.airJumps - f.jumps); f.jumps--; f.ff = false; f.shortHopped = false; f.tumble = false;
       if (Math.abs(c.lx) > 0.3) f.vx = c.lx * ch.air * 0.9; else f.vx *= 0.7;
       f.fxJ = f.ch.fxJ || 14;

@@ -1004,7 +1004,7 @@ function drawHUD(ctx, g) {
     ctx.save(); ctx.beginPath(); ctx.arc(x + 40 * sc, y + ph * 0.5, 17 * sc, 0, TAU); ctx.fillStyle = L.dark; ctx.fill(); ctx.clip();
     drawPortrait(ctx, f.ch, f.alt, x + 38 * sc, y + ph * 0.5 + 56 * sc, 70 * sc); ctx.restore();
     // nom + vies (au-dessus du panneau)
-    const label = (f.kind === 'cpu' ? 'ORDI · ' : 'J' + (i + 1) + ' · ') + f.ch.name.toUpperCase();
+    const label = (View.tags ? View.tags[i] + ' · ' : f.kind === 'cpu' ? 'ORDI · ' : 'J' + (i + 1) + ' · ') + f.ch.name.toUpperCase();
     ctx.font = font(10.5 * sc, 900); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.strokeText(label, x + 18, y - 5 * sc); ctx.fillStyle = '#ffffff'; ctx.fillText(label, x + 18, y - 5 * sc);
     const lw = ctx.measureText(label).width;

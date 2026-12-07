@@ -16,6 +16,8 @@ En ligne : https://juliann-haegel.github.io/SMASHLIKE/ (GitHub Pages, branche `m
 
 Ou ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
 
+**À deux sur deux téléphones** : sur l'écran de choix, régler « Adversaire » sur « Autre téléphone ». L'un crée une partie et donne son code à 4 chiffres, l'autre le saisit ; chacun choisit son combattant puis se déclare prêt (l'hôte décide du terrain, des vies et de la durée). Les deux téléphones doivent avoir la même version du jeu et un accès à Internet : la mise en relation passe par le serveur public de PeerJS, puis les téléphones se parlent directement (WebRTC). Sur certains réseaux (données mobiles, Wi-Fi d'entreprise) la liaison directe peut être impossible ; le même Wi-Fi est le cas le plus sûr.
+
 ## Développer
 
 Les sources sont dans `src/` et sont assemblées en un seul fichier :
@@ -41,6 +43,8 @@ node build.js
 | `src/thumbs.js` | Vignettes de la grille (généré par `tools/vignettes.js`) : la grille n'a ainsi aucun modèle 3D à charger |
 | `src/music.js` | musique : partitions des morceaux (accords, mélodie, basse, batterie) et séquenceur qui les joue avec le synthétiseur du jeu |
 | `src/sfx.js` | bruitages : briques de synthèse (bruit filtré, oscillateurs, modulation de fréquence, voix à formants), recettes de chaque son, identité sonore des combattants, et le « metteur en son » qui suit l'état des combattants pour déclencher pas, sifflements et voix |
+| `src/net.js` | deux téléphones : instantané de l'état du combat (copie, empreinte), session « pas à pas verrouillé » (chaque téléphone calcule le même combat à partir des entrées des deux joueurs, appliquées avec quelques images de retard ; empreinte comparée toutes les 30 images, rattrapage par instantané en cas d'écart), mise en relation par code |
+| `vendor/peerjs.min.js` | PeerJS 1.5.5 (mise en relation et canal de données WebRTC), inclus tel quel dans la page |
 | `tools/vignettes.js` | Rend les vignettes : à relancer après un nouveau personnage ou un changement de modèle — `node build.js && node tools/vignettes.js && node build.js` (`test/choix.js` échoue s'il en manque une) |
 
 ## Tests
@@ -91,6 +95,8 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/son.js [index.html]` | dans un navigateur : déblocage du son au toucher, avec les règles de l'iPhone simulées (le son ne démarre qu'à la fin d'un toucher, sur un clic ou une touche) |
 | `test/sons.js [dossier]` | dans un navigateur : rend chaque bruitage hors ligne et le mesure (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone), puis vérifie sur des gestes scriptés et un combat entre ordinateurs que les bons sons partent |
 | `test/deux.js [dossier]` | dans un navigateur, deux manettes simulées : un curseur par joueur sur l'écran de choix, échange des manettes, chaque manette commande son combattant |
+| `test/reseau.js` | deux téléphones, sans navigateur : instantané fidèle pour toutes les paires de combattants, session complète sur une liaison simulée (latence, gigue, messages en retard), écart provoqué puis rattrapé |
+| `test/duo.js [dossier]` | deux téléphones, pour de vrai : deux navigateurs se relient par le service de mise en relation (accès réseau nécessaire), salon, combat identique image par image des deux côtés, pause, écart rattrapé, combat complet, revanche, coupure en plein combat |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
 | `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
@@ -98,7 +104,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
 
-## Crédits des modèles et animations
+## Crédits des modèles, animations et bibliothèques
 
 | Élément | Auteur | Licence |
 |---|---|---|
@@ -107,3 +113,4 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | Sylve, Brom, Mirel, Aldric et leurs accessoires (arc, flèche, hache, baguette, grimoire, espadon) — « KayKit Adventurers 2.0 » (`models/KayKit_Adventurers_2.0_FREE.zip`) | Kay Lousberg | CC0 |
 | Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
 | Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |
+| Liaison entre deux téléphones — PeerJS 1.5.5 (`vendor/peerjs.min.js`, licence dans `vendor/peerjs.LICENSE`) | Michelle Bu, Eric Zhang et contributeurs | MIT |
