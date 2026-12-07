@@ -8,6 +8,7 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 - Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement
 - Musique générée par le jeu (aucun fichier audio) : un thème pour les menus, cinq morceaux de combat tirés au sort
+- Bruitages générés par le jeu (aucun fichier audio) : impacts selon la matière du coup (tranchant, contondant, perçant, feu, magie, vent) et sa force, sifflement des coups, pas selon le combattant, sauts, réceptions, bouclier, esquives, et une voix par combattant ; réglages « Bruitages » et « Voix »
 
 ## Jouer
 
@@ -39,6 +40,7 @@ node build.js
 | `src/main.js`, `src/template.html` | Menus, entrées, page. L'écran de choix réunit tout : grille de tous les combattants, curseur déplacé au stick (A : choisir, X : choisir pour l'adversaire, L / R : changer de joueur, Start : combattre), tenues, adversaire, niveau, terrain, vies, durée, graphismes, caméra, commandes |
 | `src/thumbs.js` | Vignettes de la grille (généré par `tools/vignettes.js`) : la grille n'a ainsi aucun modèle 3D à charger |
 | `src/music.js` | musique : partitions des morceaux (accords, mélodie, basse, batterie) et séquenceur qui les joue avec le synthétiseur du jeu |
+| `src/sfx.js` | bruitages : briques de synthèse (bruit filtré, oscillateurs, modulation de fréquence, voix à formants), recettes de chaque son, identité sonore des combattants, et le « metteur en son » qui suit l'état des combattants pour déclencher pas, sifflements et voix |
 | `tools/vignettes.js` | Rend les vignettes : à relancer après un nouveau personnage ou un changement de modèle — `node build.js && node tools/vignettes.js && node build.js` (`test/choix.js` échoue s'il en manque une) |
 
 ## Tests
@@ -87,6 +89,7 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/musique.js` | relit les partitions : longueurs, notes tenues qui frotteraient contre l'accord, tirage au sort des morceaux |
 | `test/extras.js [dossier]` | dans un navigateur : niveau sonore de chaque morceau, mode entraînement, ralenti du coup fatal (captures si un dossier est donné) |
 | `test/son.js [index.html]` | dans un navigateur : déblocage du son au toucher, avec les règles de l'iPhone simulées (le son ne démarre qu'à la fin d'un toucher, sur un clic ou une touche) |
+| `test/sons.js [dossier]` | dans un navigateur : rend chaque bruitage hors ligne et le mesure (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone), puis vérifie sur des gestes scriptés et un combat entre ordinateurs que les bons sons partent |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
 | `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |

@@ -86,6 +86,7 @@ function drawSpeech(ctx, g) {
 function consumeEvents(g, snd) {
   speechTriggers(g);
   for (const e of g.events) {
+    if (snd) snd.e = e;
     switch (e.type) {
       case 'hit': {
         const k = e.a || 20, n = Math.min(22, 5 + Math.floor(k / 9));
@@ -116,7 +117,7 @@ function consumeEvents(g, snd) {
       }
       case 'jump': for (let i = 0; i < 5; i++) addPart({ kind: 'dust', x: e.x + rnd(-14, 14), y: e.y, vx: rnd(-1.5, 1.5), vy: rnd(-0.5, 0.6), life: 16, max: 16, col: '#ffffff', size: rnd(5, 10) }); snd && snd.play('jump', e.a); break;
       case 'land': for (let i = 0; i < 4; i++) addPart({ kind: 'dust', x: e.x + rnd(-16, 16), y: e.y, vx: rnd(-2, 2), vy: rnd(-0.8, 0), life: 14, max: 14, col: '#ffffff', size: rnd(4, 9) }); snd && snd.play('land'); break;
-      case 'bounce': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 40 }); snd && snd.play('land'); break;
+      case 'bounce': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 40 }); snd && snd.play('bounce'); break;
       case 'shield': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#9be7ff', size: 34 }); snd && snd.play('shield'); break;
       case 'break':
         for (let i = 0; i < 24; i++) { const a = rnd(TAU), sp = rnd(3, 11); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(18, 34), max: 34, col: '#9be7ff', size: rnd(4, 9) }); }
@@ -128,7 +129,7 @@ function consumeEvents(g, snd) {
       case 'shoot': snd && snd.play('shoot'); break;
       case 'ledge': addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#ffffff', size: 22 }); snd && snd.play('ledge'); break;
       case 'dash': for (let i = 0; i < 4; i++) addPart({ kind: 'dust', x: e.x - (e.a || 0) * rnd(4, 20), y: e.y, vx: -(e.a || 0) * rnd(0.6, 2.6), vy: rnd(-0.7, 0), life: 15, max: 15, col: '#ffffff', size: rnd(4, 9) }); snd && snd.play('dash'); break;
-      case 'ff': addPart({ kind: 'star', x: e.x, y: e.y, life: 9, max: 9, col: '#ffffff', size: 20, rot: 0.39 }); break;
+      case 'ff': addPart({ kind: 'star', x: e.x, y: e.y, life: 9, max: 9, col: '#ffffff', size: 20, rot: 0.39 }); snd && snd.play('ff'); break;
       case 'tech': addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#8cf5b0', size: 36 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 10, max: 10, col: '#8cf5b0', size: 30, rot: 0.2 }); snd && snd.play('tech'); break;
       case 'parry': addPart({ kind: 'ring', x: e.x, y: e.y, life: 20, max: 20, col: '#ffffff', size: 80 }); addPart({ kind: 'star', x: e.x, y: e.y, life: 14, max: 14, col: '#9be7ff', size: 90, rot: 0.4 }); View.shake = Math.max(View.shake, 6); snd && snd.play('parry'); break;
       case 'foot':
@@ -236,7 +237,7 @@ function consumeEvents(g, snd) {
         break;
     }
   }
-  g.events.length = 0;
+  g.events.length = 0; if (snd) snd.e = null;
   for (const f of g.fighters) {
     fighterFx(g, f);
     // traînée de fumée derrière un combattant éjecté

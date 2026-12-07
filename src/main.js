@@ -6,7 +6,7 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, dummy: 'stand', dmg0: 0 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, sfx: 2, voice: 1, dummy: 'stand', dmg0: 0 };
 const DUMMY_NAMES = { stand: 'Immobile', jump: 'Saute', shield: 'Se protège', cpu: 'Attaque (ordi)' };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
@@ -15,7 +15,7 @@ function loadCfg() {
   if (!c.g3) { c.fx = c.fx === 0 ? 0 : 2; c.g3 = 1; }                  // les personnages en volume deviennent le réglage par défaut
   const r = Object.assign({}, DEFAULT_CFG, c);
   if (!r.map) { r.map = cloneMap(null); if (r.layout === 1) { r.map.attack = [0, -1]; r.map.special = [1, -1]; } } else r.map = cloneMap(r.map);
-  if (![0, 1, 2, 3].includes(r.music)) r.music = 2; if (!DUMMY_NAMES[r.dummy]) r.dummy = 'stand';
+  if (![0, 1, 2, 3].includes(r.music)) r.music = 2; if (![0, 1, 2, 3].includes(r.sfx)) r.sfx = 2; if (![0, 1].includes(r.voice)) r.voice = 1; if (!DUMMY_NAMES[r.dummy]) r.dummy = 'stand';
   if (!CHARS[r.p1]) r.p1 = 'kael'; if (r.p2 !== 'random' && !CHARS[r.p2]) r.p2 = 'random';
   return r;
 }
@@ -26,79 +26,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { Music, TRACKS, Snd: () => Snd, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
-
-// ------------------------------------------------ son (synthèse, aucun fichier)
-const Snd = {
-  ac: null, master: null,
-  unlock() {
-    try {
-      if (!this.ac) {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        this.ac = new AC(); this.master = this.ac.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ac.destination);
-      }
-      const ac = this.ac;
-      if (ac.state !== 'running') {                                   // « suspended », ou « interrupted » sur iPhone (appel, retour d'arrière-plan)
-        this.tries++; const p = ac.resume(); if (p && p.catch) p.catch(() => {});
-        const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);   // un échantillon muet joué dans le geste : c'est ce qui réveille le son sur iPhone
-      }
-    } catch (e) { this.err = String((e && e.name) || e).slice(0, 24); }
-  },
-  tries: 0, err: '',
-  diag() { return !(window.AudioContext || window.webkitAudioContext) ? 'son NON' : !this.ac ? 'son en attente du toucher' : this.ac.state === 'running' ? 'son oui' : 'son bloqué (' + this.ac.state + ' ×' + this.tries + (this.err ? ' ' + this.err : '') + ')'; },
-  tone(type, f0, f1, dur, vol, delay) {
-    const ac = this.ac, t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
-  },
-  noise(dur, vol, freq) {
-    const ac = this.ac, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter();
-    fl.type = 'lowpass'; fl.frequency.value = freq || 2000; g.gain.value = vol; s.buffer = buf; s.connect(fl); fl.connect(g); g.connect(this.master); s.start();
-  },
-  play(type, a) {
-    if (!this.ac || this.ac.state !== 'running') return;
-    try {
-      switch (type) {
-        case 'hit': { const k = clamp((a || 20) / 160, 0.1, 1); this.noise(0.06 + k * 0.14, 0.25 + k * 0.5, 900 + k * 2600); this.tone('sine', 190 - k * 90, 50, 0.1 + k * 0.16, 0.35 + k * 0.4); break; }
-        case 'ko': this.noise(0.7, 0.8, 3200); this.tone('sawtooth', 900, 60, 0.6, 0.3); this.tone('sine', 120, 30, 0.8, 0.6); break;
-        case 'jump': this.tone('triangle', a ? 420 : 300, a ? 760 : 560, 0.09, 0.12); break;
-        case 'land': this.noise(0.05, 0.12, 500); break;
-        case 'shield': this.tone('square', 1200, 700, 0.07, 0.1); break;
-        case 'break': this.noise(0.4, 0.6, 5000); this.tone('square', 1600, 200, 0.4, 0.2); break;
-        case 'grab': this.tone('square', 240, 180, 0.06, 0.12); break;
-        case 'chew': this.noise(0.05, 0.16, 900); this.tone('square', 170, 90, 0.07, 0.14); break;
-        case 'spit': this.noise(0.12, 0.2, 2600); this.tone('triangle', 300, 700, 0.1, 0.14); break;
-        case 'shoot': this.tone('sawtooth', 900, 300, 0.12, 0.1); break;
-        case 'ledge': this.tone('triangle', 700, 900, 0.05, 0.08); break;
-        case 'dash': this.noise(0.04, 0.07, 1400); break;
-        case 'finisher': this.noise(0.5, 0.7, 700); this.tone('sine', 90, 34, 0.7, 0.8); this.tone('sawtooth', a ? 220 : 330, a ? 1760 : 1320, 0.45, 0.16, 0.04); break;
-        case 'tech': this.tone('triangle', 620, 1240, 0.08, 0.14); break;
-        case 'foot': this.tone('square', 520, 180, 0.09, 0.16); this.noise(0.05, 0.18, 900); break;
-        case 'tip': this.tone('triangle', 2400, 3200, 0.1, 0.16); this.tone('square', 1600, 2000, 0.05, 0.08); break;
-        case 'blast': this.tone('sawtooth', 300, 60, 0.3, 0.2); this.noise(0.25, 0.28, 1400); break;
-        case 'taunt': [523, 659, 784].forEach((f, i) => this.tone('square', f, f, 0.09, 0.1, i * 0.08)); break;
-        case 'clank': this.tone('square', 1900, 1300, 0.07, 0.14); this.tone('triangle', 2600, 2100, 0.12, 0.1, 0.01); this.noise(0.05, 0.2, 6000); break;
-        case 'parry': this.tone('square', 1500, 2400, 0.12, 0.14); this.tone('triangle', 900, 1800, 0.18, 0.16, 0.03); break;
-        case 'curse': this.tone('sawtooth', 220, 110, 0.35, 0.12); this.tone('sine', 660, 330, 0.3, 0.1, 0.03); break;
-        case 'backstab': this.tone('sawtooth', 1400, 500, 0.12, 0.14); this.tone('triangle', 2800, 1900, 0.14, 0.12, 0.02); this.noise(0.08, 0.2, 5000); break;
-        case 'tk': this.tone('sine', 520, 980, 0.16, 0.12); this.tone('triangle', 1560, 1040, 0.12, 0.08, 0.04); break;
-        case 'boost': this.noise(0.22, 0.22, 1400); this.tone('sawtooth', 160, 420, 0.2, 0.12); break;
-        case 'shade': this.noise(0.14, 0.1, 900); this.tone('sine', 300, 140, 0.16, 0.08); break;
-        case 'snap': this.tone('square', 1700, 900, 0.05, 0.16); this.noise(0.06, 0.24, 4200); this.tone('triangle', 240, 160, 0.1, 0.12, 0.02); break;
-        case 'tickc': this.tone('sine', 330, 250, 0.08, 0.06); break;
-        case 'leech': this.tone('triangle', 520, 880, 0.1, 0.1); this.tone('sine', 780, 1180, 0.1, 0.07, 0.05); break;
-        case 'tick': this.tone('square', 660, 660, 0.03, 0.07); break;
-        case 'ok': this.tone('triangle', 520, 1040, 0.12, 0.15); break;
-        case 'count': this.tone('square', 440, 440, 0.12, 0.14); break;
-        case 'go': this.tone('square', 880, 880, 0.3, 0.16); break;
-        case 'end': [392, 494, 587, 784].forEach((f, i) => this.tone('triangle', f, f, 0.5, 0.16, i * 0.09)); break;
-      }
-    } catch (e) { /* ignore */ }
-  },
-};
+window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ entrées
 const Keys = {};
@@ -148,7 +76,7 @@ function pads() {
   return list.filter(p => p && p.connected !== false);
 }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v57' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v58' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -307,6 +235,8 @@ const ROWS = [
   { k: 'dummy', label: 'Mannequin', vals: () => ['stand', 'jump', 'shield', 'cpu'], fmt: v => DUMMY_NAMES[v], show: c => c.opp === 'train' },
   { k: 'dmg0', label: 'Dégâts du mannequin', vals: () => [0, 30, 60, 100, 150], fmt: v => v + ' %', show: c => c.opp === 'train' },
   { k: 'music', label: 'Musique', vals: () => [2, 3, 0, 1], fmt: v => ['Coupée', 'Douce', 'Normale', 'Forte'][v] },
+  { k: 'sfx', label: 'Bruitages', vals: () => [2, 3, 0, 1], fmt: v => ['Coupés', 'Doux', 'Normaux', 'Forts'][v] },
+  { k: 'voice', label: 'Voix', vals: () => [1, 0], fmt: v => (v ? 'Oui' : 'Non') },
   { k: 'p2', label: 'Combattant adverse', vals: () => ['random', ...CHAR_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : CHARS[v].name) },
   { k: 'skin2', label: 'Tenue adverse', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v], show: c => c.p2 !== 'random' },
   { k: 'stage', label: 'Terrain', vals: () => ['random', ...STAGE_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : STAGES[v].name) },
@@ -349,7 +279,7 @@ function startFight(again) {
   if (train) { App.game.intro = again ? 0 : 50; App.game.fighters[1].pct = c.dmg0; }
   View.parts = []; View.shake = 0; View.fin = null; View.slowArm = 0; View.slowF = null; App.slowT = 0; updateCamera(App.game, true);
   if (!again || !App.track) { App.track = Music.pickFight(); App.trackT = 300; }
-  App.screen = 'fight'; App.paused = false; App.lastCount = train ? 0 : 4; Snd.play('ok'); requestWake();
+  App.screen = 'fight'; App.paused = false; App.lastCount = train ? 0 : 4; Snd.play('start'); requestWake();
 }
 // Entraînement : vies infinies, dégâts de départ du mannequin, compteur d'enchaînement (un coup compte tant que le mannequin n'a pas repris la main).
 function tickTraining(g) {
@@ -454,7 +384,7 @@ const Sel = { x: -1, y: -1, slot: 0, kv: 0, b: null };
 function selPick(slot, id) {
   const c = App.cfg;
   if (slot === 0) { let v = id; if (v === 'random') { do v = pick(CHAR_IDS); while (CHAR_IDS.length > 1 && v === c.p1); } c.p1 = v; } else c.p2 = id;
-  saveCfg(); Snd.play('ok');
+  saveCfg(); Snd.play('ok'); { const pc = CHARS[slot === 0 ? c.p1 : id]; if (pc) Snd.emit('voice', 0, { ch: pc, kind: 'pick', gap: 0.15 }); }   // le combattant choisi se fait entendre
 }
 function tickSelect(nav) {
   if (Sel.tick !== App.tick - 1) Sel.slot = 0;                                                                         // on arrive sur l'écran : c'est d'abord à J1 de choisir
@@ -525,7 +455,7 @@ function tickApp() {
         break;
       }
       const t = tapRegions(); void t;
-      if (nav.start && !g.over && g.intro <= 0) { App.paused = true; App.pauseSel = 0; Snd.play('tick'); break; }
+      if (nav.start && !g.over && g.intro <= 0) { App.paused = true; App.pauseSel = 0; Snd.play('pause'); break; }
       if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count'); } }
       else if (App.lastCount !== 0) { App.lastCount = 0; Snd.play('go'); }
       if (App.freeze) break;                 // (tests) arrêt sur image
@@ -538,7 +468,7 @@ function tickApp() {
       if (App.slowT > 0) { App.slowT--; run = App.slowT % 3 === 0; if (App.slowT <= 0 || !View.slowF || View.slowF.state === 'dead') { App.slowT = 0; View.slowF = null; } }
       if (App.trackT > 0) App.trackT--;
       if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
-      consumeEvents(g, Snd); stepParts(); updateCamera(g);
+      Snd.g = g; consumeEvents(g, Snd); if (run) SfxDir.step(g, Snd); stepParts(); updateCamera(g);
       if (g.over && g.overT > 150) { App.screen = 'results'; App.resSel = 0; }
       break;
     }
@@ -561,6 +491,8 @@ function pauseOpts() {
     o.push({ t: 'Dégâts du mannequin : ' + c.dmg0 + ' %', row: ROW.dmg0, after: () => { const d = App.game.fighters[1]; d.pct = c.dmg0; if (App.train) App.train.pct = d.pct; } });
   } else o.push({ t: 'Recommencer', fn: () => startFight() });
   o.push({ t: 'Musique : ' + ROW.music.fmt(c.music), row: ROW.music });
+  o.push({ t: 'Bruitages : ' + ROW.sfx.fmt(c.sfx), row: ROW.sfx });
+  o.push({ t: 'Voix des combattants : ' + ROW.voice.fmt(c.voice), row: ROW.voice });
   o.push({ t: 'Aide des commandes', fn: () => { App.helpFrom = 'fight'; App.screen = 'help'; } });
   o.push({ t: 'Régler les commandes', fn: () => openControls('fight'), quiet: true });
   o.push({ t: 'Quitter le combat', fn: () => { App.screen = 'setup'; App.paused = false; } });
@@ -723,7 +655,7 @@ function drawSetup() {
     const fx = i ? x + 6 * u : x + pz + 2 * u, fw = pw - pz - 8 * u; let fy = py + 9 * u;
     fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', fx + fw / 2, fy + 6 * u, 12.5 * u, fw, '#ffffff', 'center', 900);
     fitText(ch ? ch.title : 'tiré au sort', fx + fw / 2, fy + 18 * u, 8.4 * u, fw, YEL, 'center', 700); fy += 27 * u;
-    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
+    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique'], ['sfx', 'Bruitages']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
     if (!i) (ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
       .forEach((t, k) => { if (fy + (14 + k * 10) * u < py + ph) fitText(t, fx + fw / 2, fy + (8 + k * 10) * u, 8 * u, fw, 'rgba(255,255,255,0.5)', 'center', 500); });
   });
@@ -934,6 +866,7 @@ function loop(ts) {
   while (App.acc >= 1 / 60 - 1e-5 && n < 4) { tickApp(); App.acc = Math.max(0, App.acc - 1 / 60); n++; }
   if (n === 4) App.acc = 0;
   { const sc = App.screen, inFight = !!App.game && (sc === 'fight' || (sc === 'help' && App.helpFrom === 'fight') || (sc === 'controls' && App.ctrlFrom === 'fight'));
+    Snd.level = Snd.LEVELS[App.cfg.sfx]; Snd.voices = !!App.cfg.voice; if (Snd.fx) Snd.fx.gain.value = 0.6 * Snd.level; Snd.panOf = x => (x - View.cam.x) * View.cam.z / (View.W * 0.5);
     Music.set(inFight ? App.track || 'acier' : 'menu'); Music.tick(Snd.ac, Snd.master, Music.LEVELS[App.cfg.music] * (inFight && (App.paused || sc !== 'fight') ? 0.4 : 1)); }
   render();
 }
