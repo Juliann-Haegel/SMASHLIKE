@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const TW = 160, TH = 120, COLS = 5;
-const FRAC = { zig: 0.42, nova: 0.5, kael: 0.54 };      // part de la hauteur montrée (0.66 par défaut) : plus petit = cadré plus serré sur la tête
+const FRAC = { zig: 0.42, nova: 0.5, kael: 0.54, ortie: 0.85, tibur: 0.8, yoru: 0.8 };      // part de la hauteur montrée (0.66 par défaut) : plus petit = cadré plus serré sur la tête
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 900, height: 500 }, deviceScaleFactor: 1 });

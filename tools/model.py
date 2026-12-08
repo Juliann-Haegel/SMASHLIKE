@@ -69,7 +69,9 @@ for ni_, node in enumerate(j['nodes']):
             col = tuple(int(round(255 * (c ** (1 / 2.2)))) for c in (mat['emissiveFactor'] if max(mat.get('emissiveFactor', [0])) > 0 else mat['pbrMetallicRoughness'].get('baseColorFactor', [1, 1, 1, 1]))[:3])
             if col not in palette: palette.append(col)
             u = np.full((len(p), 2), -1 - palette.index(col), np.float32)
-        P.append(p); N.append(n); U.append(u); J.append(jn_); W.append(w); I.append((acc(prim['indices']).astype(np.uint32).reshape(-1) if 'indices' in prim else np.arange(len(p), dtype=np.uint32)) + base); base += len(p)
+        ix = acc(prim['indices']).astype(np.uint32).reshape(-1) if 'indices' in prim else np.arange(len(p), dtype=np.uint32)
+        used, ix = np.unique(ix, return_inverse=True); ix = ix.astype(np.uint32)     # ne garde que les sommets de cette pièce (certains exports partagent un seul tampon entre toutes)
+        P.append(p[used]); N.append(n[used]); U.append(u[used]); J.append(jn_[used]); W.append(w[used]); I.append(ix + base); base += len(used)
 def load(path):                                                            # .glb ou .gltf (+ .bin) : JSON et lecteur d'accesseurs
     raw_ = open(path, 'rb').read()
     if raw_[:4] == b'glTF':

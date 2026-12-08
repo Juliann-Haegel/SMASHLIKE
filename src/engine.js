@@ -88,7 +88,7 @@ class Fighter {
     this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.stale = []; this.staleSeq = -1; this.wallT = 0; this.wallAway = 0; this.wallJumps = 0; this.footCd = 0; this.fxJ = 0;
-    this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
+    this.cloak = 0; this.hex = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
   }
 }
 
@@ -309,6 +309,8 @@ class Game {
     if (f.fxJ > 0) f.fxJ--;
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
     f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
+    if (f.cloak > 0) f.cloak--;                                              // camouflage : presque invisible tant qu'il dure
+    if (f.hex > 0) { f.hex--; if (f.hex % 40 === 0 && f.state !== 'dead' && f.state !== 'respawn') this.ev('curse', f.x, f.y - ch.h * 0.6, 1); }   // maléfice du crapaud : sauts raccourcis
     if (f.curse > 0) {                                                       // malédiction : un point de dégâts toutes les demi-secondes
       f.curse--;
       if (f.curse % 30 === 0 && f.state !== 'dead' && f.state !== 'respawn') { f.pct += K.DMG1V1; const a = this.fighters[f.curseBy]; if (a) a.dealt += K.DMG1V1; this.ev('curse', f.x, f.y - ch.h * 0.6, 1); }
@@ -332,7 +334,7 @@ class Game {
         if (c.buf.jump > 0) { c.buf.jump = 0; f.sh = true; } // deux touches de saut = petit saut
         if (f.t >= ch.squat) {
           const full = !f.sh && (c.d.jump || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.ly < -0.6));
-          f.vy = -(full ? ch.jump : ch.shorthop);
+          f.vy = -(full ? ch.jump : ch.shorthop) * (f.hex > 0 ? 0.62 : 1);
           f.vx = clamp(f.vx, -ch.air * 1.25, ch.air * 1.25);
           this.unground(f); this.setState(f, 'air'); f.jumps = ch.airJumps; f.shortHopped = !full;
           this.ev('jump', f.x, f.y);
@@ -346,6 +348,10 @@ class Game {
       case 'lag': f.vx = approach(f.vx, 0, tr); if (f.t >= f.lag) this.setState(f, 'ground'); break;
       case 'stun': f.vx = approach(f.vx, 0, tr); if (f.snare && c.mash) f.stun -= 4 * c.mash; if (f.t >= f.stun) this.setState(f, 'ground'); break;
       case 'taunt': f.vx = approach(f.vx, 0, tr); if (f.t >= 58) this.setState(f, 'ground'); break;
+      case 'bubble':                                                         // pris dans une bulle : il monte lentement, et se débat pour la crever
+        f.lvx = f.lvy = 0; f.vx = approach(f.vx, 0, 0.4); f.vy = approach(f.vy, -1.5, 0.3); if (c.mash) f.stun -= 4 * c.mash;
+        if (f.t >= f.stun) { f.vy = 0; f.jumps = Math.max(f.jumps, 1); this.setState(f, 'air'); this.ev('puff', f.x, f.y - ch.h * 0.5); }
+        break;
       case 'buried':
         f.vx = 0; if (c.mash) f.stun -= 5 * c.mash;
         if (f.t >= f.stun) { this.unground(f); f.y -= 1; f.vy = -7; this.setState(f, 'air'); f.jumps = ch.airJumps; this.ev('jump', f.x, f.y); }
@@ -645,7 +651,7 @@ class Game {
     if (c.use('special')) { if (this.startSpecial(f)) return true; }
     if (c.use('attack')) { this.airAttack(f, null); return true; }
     if (f.jumps > 0 && (c.use('jump') || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true)))) {
-      f.vy = -ch.djump * Math.pow(ch.djumpDecay || 1, ch.airJumps - f.jumps); f.jumps--; f.ff = false; f.shortHopped = false; f.tumble = false;
+      f.vy = -ch.djump * Math.pow(ch.djumpDecay || 1, ch.airJumps - f.jumps) * (f.hex > 0 ? 0.62 : 1); f.jumps--; f.ff = false; f.shortHopped = false; f.tumble = false;
       if (Math.abs(c.lx) > 0.3) f.vx = c.lx * ch.air * 0.9; else f.vx *= 0.7;
       f.fxJ = f.ch.fxJ || 14;
       this.ev('jump', f.x, f.y, 1);
@@ -782,6 +788,12 @@ class Game {
         if (f.grounded) { if (f.aimY < -0.1) { this.unground(f); f.moveAir = true; f.y -= 1; } else f.vy = 0; }
       }
       if (t === a.at + a.dur) { f.vx *= 0.3; f.vy *= 0.3; }
+    }
+    if (m.cloak && t === m.cloak.at) { f.cloak = m.cloak.dur; this.ev('puff', f.x, f.y - ch.h * 0.5); }                 // camouflage : il s'efface dans un nuage
+    if (m.fly && t >= m.fly.s && t <= m.fly.e) {                                                                        // vol libre : le stick dirige, dans toutes les directions
+      const q = m.fly; if (t === q.s && f.grounded) { this.unground(f); f.moveAir = true; f.y -= 1; }
+      f.vx = approach(f.vx, c.lx * q.speed, q.acc); f.vy = approach(f.vy - ch.grav, (Math.hypot(c.lx, c.ly) > 0.3 ? c.ly * q.speed : -q.speed * 0.55), q.acc);   // la pesanteur de l'image est annulée
+      if (Math.abs(c.lx) > 0.4) f.facing = sgn(c.lx);
     }
     if (m.flip && t === m.flip) f.facing = -f.facing;                          // pas de l'ombre : ressort retourné
     if (m.fxAt) for (const q of m.fxAt) if (t === q[0]) this.ev(q[1], f.x, f.y - ch.h * 0.5, f.facing);
@@ -1122,18 +1134,27 @@ class Game {
       this.ev('hit', hx, hy, 60, dirx); this.ev('bury', v.x, v.y);
       return;
     }
-    if (h.snare && proj && v.grounded && !v.armor && v.state !== 'stun' && v.state !== 'buried') {   // piège à mâchoires : la cible au sol reste prise par la cheville
+    if (h.bubble && !v.armor && v.state !== 'bubble' && v.state !== 'buried' && v.state !== 'held' && v.state !== 'holding') {   // bulle : la cible est enfermée et emportée vers le haut
+      const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8;
+      v.stun = Math.min(h.bubble + 70, h.bubble + Math.floor(v.pct * 0.4)); this.unground(v); v.y -= 2; v.vx *= 0.3; v.vy = -2.5; this.setState(v, 'bubble'); v.tumble = false; v.ff = false;
+      v.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame; if (sKey) this.staleAdd(a, sKey, this.frame);
+      this.ev('hit', hx, hy, 30, dirx); this.ev('snare', v.x, v.y - v.ch.h * 0.5);
+      return;
+    }
+    if (h.hex && !v.armor) { v.hex = Math.max(v.hex, h.hex); this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }
+    if (h.snare && (proj || h.pin) && v.grounded && !v.armor && v.state !== 'stun' && v.state !== 'buried') {   // piège à mâchoires : la cible au sol reste prise par la cheville
       const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8;
       if (v.grabbed) { const q = v.grabbed; q.grabbedBy = null; v.grabbed = null; this.setState(q, q.grounded ? 'ground' : 'air'); }
       v.stun = Math.min(h.snare + 50, h.snare + Math.floor(v.pct * 0.3)); this.setState(v, 'stun'); v.snare = true; v.vx = v.lvx = v.lvy = 0;
-      v.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame;
-      this.staleAdd(a, sKey, this.frame);
+      v.hitlag = hl; if (!proj) a.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame;
+      if (sKey) this.staleAdd(a, sKey, proj ? this.frame : a.moveSeq);
       this.ev('hit', hx, hy, 40, dirx); this.ev('snare', v.x, v.y);
       return;
     }
     if (sKey) this.staleAdd(a, sKey, proj ? this.frame : a.moveSeq);
     const back = !proj && a.ch.backstab && (a.x - v.x) * v.facing < -3;          // coup dans le dos : la cible tourne le dos à l'attaquant
     if (back) dmg *= a.ch.backstab;
+    if (!proj && a.cloak > 0) { dmg *= 1.3; a.cloak = 0; this.ev('backstab', hx, hy, 0, dirx); }             // coup porté depuis l'ombre : plus fort, et il redevient visible
     let ang = h.ang, ldir = dirx;
     if (h.radial && !proj) {                      // coup circulaire : on est éjecté dans le prolongement de la lame, selon l'endroit touché
       const rx = v.x - a.x, ry = (a.y - a.ch.h * 0.5) - (v.y - v.ch.h * 0.5);
@@ -1171,7 +1192,7 @@ class Game {
 
   launch(a, v, d, dirx, hx, hy, isProj, isThrow) {
     const dealt = d.dmg * K.DMG1V1;
-    v.pct += dealt; v.flash = 8; a.dealt += dealt;
+    v.pct += dealt; v.flash = 8; a.dealt += dealt; v.cloak = 0;
     if (a.ch.leech && a !== v) { const hv = dealt * (d.leech || a.ch.leech); a.pct = Math.max(0, a.pct - hv); if (hv >= 0.8) this.ev('leech', a.x, a.y - a.ch.h * 0.5, hv); }   // vol de vie
     if (d.curse) { v.curse = Math.max(v.curse || 0, d.curse); v.curseBy = a.id; this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }
     if (a.ch.heat) a.heat = Math.min(100, a.heat + dealt * a.ch.heat);
@@ -1238,6 +1259,17 @@ class Game {
     if (v.state === 'ground') return v.gm !== 'dash' && v.gm !== 'run' && v.gm !== 'turn';
     return v.state === 'attack' && !!v.move && !!v.move.guard && v.mt >= v.move.guard[0] && v.mt <= v.move.guard[1];
   }
+  // Fil tendu : le lanceur est tiré d'un trait jusqu'à sa cible et enchaîne (s'il est libre de ses mouvements).
+  zipTo(o, v, name) {
+    if (!o || !['ground', 'air', 'attack', 'lag', 'helpless'].includes(o.state) || v.state === 'dead' || v.state === 'respawn') return;
+    const d = sgn(v.x - o.x) || o.facing;
+    this.ev('shade', o.x, o.y - o.ch.h * 0.5, d);
+    o.x = v.x - d * (o.ch.w * 0.5 + v.ch.w * 0.5 + 16); o.facing = d; o.vx = o.vy = o.lvx = o.lvy = 0; o.ff = false;
+    const sf = v.grounded && v.plat && o.x > v.plat.x1 && o.x < v.plat.x2 ? v.plat : null;                // cible au sol : il arrive les pieds sur le même sol ; sinon il surgit en l'air à sa hauteur
+    if (sf) { o.y = v.y; o.grounded = true; o.plat = sf; } else { o.y = v.y - 2; this.unground(o); }
+    this.startMove(o, name); o.moveAir = !sf;
+    this.ev('shade', o.x, o.y - o.ch.h * 0.5, d);
+  }
   spawnProj(f, p, mul) {
     const pr = {
       owner: f.id, x: f.x + p.x * f.facing, y: f.y - p.y * (f.ch.h / 92), vx: p.vx * f.facing * (mul || 1), vy: p.vy || 0,
@@ -1246,6 +1278,7 @@ class Game {
     };
     pr.snare = p.snare || 0; if (p.held) f.heldP = pr; pr.swap = !!p.swap; pr.crash = !!p.crash;
     pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
+    pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
       let best = null; for (const sf of this.surfaces) if (pr.x >= sf.x1 && pr.x <= sf.x2 && sf.y >= f.y - 40 && sf.y <= f.y + 90 && (!best || sf.y < best.y)) best = sf;
@@ -1264,6 +1297,11 @@ class Game {
       if (p.steer) { const o = this.fighters[p.owner]; if (o.state !== 'attack' || o.steerP !== p) p.life = 0; }
       if (p.fin && p.life <= 5) { Object.assign(p, p.fin, { rehit: 0, hit: {}, fin: null }); }      // dernier souffle de la colonne : il éjecte
       if (p.rehit && p.hit && p.t % p.rehit === 0) p.hit = {};
+      if (p.fuse && p.burst && p.life <= 0) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r); }   // mèche consumée : il saute
+      if (p.pulse && p.t > 0 && p.t % p.pulse.every === 0 && p.life > 0) {                           // chaudron : il crache un bouillon à intervalles réguliers
+        const b = p.pulse.burst; this.projs.push(Object.assign({ owner: p.owner, x: p.x, y: p.y - (b.lift || 0), vx: 0, vy: 0, t: 0, g: 0, dir: 'face', grav: 0, stick: false, arm: 0, wind: 0, pierce: true, stuck: null, hit: {}, boom: 0, v0: 0, back: false }, b));
+        this.ev('blast', p.x, p.y - (b.lift || 0), b.r);
+      }
       if (p.life > 0 && p.dmg > 0) for (const v of this.fighters) {              // aimant : absorbe les projectiles adverses et soigne
         const ab = v.state === 'attack' && v.move && v.move.absorb;
         if (!ab || v.id === p.owner || v.mt < ab.s || v.mt > ab.e || Math.hypot(p.x - v.x, p.y - (v.y - v.ch.h * 0.5)) > ab.r + p.r) continue;
@@ -1287,6 +1325,7 @@ class Game {
       } else {
         const py = p.y;
         if (p.grav) p.vy += p.grav;
+        if (p.drag) { p.vx *= p.drag; if (Math.abs(p.vx) < 0.4) p.vx = 0; }       // freiné : il finit par rester sur place
         if (p.home) {                                 // feu follet : dérive vers l'adversaire le plus proche
           let tg = null, bd = 1e9; for (const v of this.fighters) { if (v.id === p.owner || v.state === 'dead' || v.state === 'respawn') continue; const d = Math.hypot(v.x - p.x, v.y - v.ch.h * 0.5 - p.y); if (d < bd) { bd = d; tg = v; } }
           if (tg) { const sp = Math.abs(p.v0); p.vx = approach(p.vx, (tg.x - p.x) / bd * sp, p.home); p.vy = approach(p.vy, (tg.y - tg.ch.h * 0.5 - p.y) / bd * sp, p.home); }
@@ -1299,6 +1338,9 @@ class Game {
         p.x += p.vx; p.y += p.vy;
         if (p.bounce && p.vy > 0) for (const sf of this.surfaces) {   // ricochet : rebondit sur le sol, un peu moins haut à chaque fois
           if (py <= sf.y + 0.01 && p.y >= sf.y - p.r * 0.5 && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y - p.r * 0.5; p.vy = -Math.max(3.2, p.vy * 0.78); p.bounce--; if (p.bounce < 1) p.grav *= 1.6; this.ev('land', p.x, sf.y); break; }
+        }
+        if (p.roll && p.vy >= 0) for (const sf of this.surfaces) {     // roule : il suit le sol, et tombe au bout
+          if (py <= sf.y - p.r * 0.8 + 0.01 + p.vy && p.y >= sf.y - p.r * 0.8 && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y - p.r * 0.8; p.vy = 0; break; }
         }
         if (p.crash && p.burst && p.vy > 0) for (const sf of this.surfaces) {   // se brise au sol : devient son éclat
           if (py <= sf.y + 0.01 && p.y >= sf.y - 4 && p.x >= sf.x1 && p.x <= sf.x2) { const b = p.burst; Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, crash: false }); this.ev('blast', p.x, p.y, p.r); break; }
@@ -1337,6 +1379,7 @@ class Game {
         if (this.overlap(p.x, p.y, p.r, v)) {
           this.applyHit(this.fighters[p.owner], v, p, 1, p.x, p.y, p, null);
           if (p.swap) this.swapPlaces(this.fighters[p.owner], v);
+          if (p.zip) this.zipTo(this.fighters[p.owner], v, p.zip);
           if (p.kind === 'mine') this.ev('blast', p.x, p.y, 40);
           if (p.kind === 'trap') this.ev('snap', p.x, p.y);
           if (p.burst && !(v.noBurst > 0)) { v.noBurst = p.burst.cd || 0; Object.assign(p, p.burst, { vx: 0, vy: 0, grav: 0, hit: { [v.id]: 1 }, t: 0, pierce: true, burst: null }); this.ev('blast', p.x, p.y, p.r); break; }
@@ -1366,7 +1409,7 @@ class Game {
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
     f.pct = 0; f.sips = 0; f.honed = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
-    f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
+    f.cloak = 0; f.hex = 0; f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
   }
   finish(timeout) {
     if (this.over) return;

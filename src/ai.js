@@ -91,6 +91,27 @@ class AI {
       if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
       if (!own('swap') && adx > 110 && adx < 560 && ady < 70 && rnd() < p * (oOff && !off ? 0.02 : 0.1)) return sp(dir * 0.3, 0, 40); // permutation
       if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
+    } else if (id === 'senn') {
+      if (f.grounded && o.grounded && adx > 40 && adx < 78 && ady < 30 && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.07)) return sp(dir, 0, 50);   // retournement, surtout sur un bouclier
+      if (f.grounded && o.grounded && adx < 72 && ady < 30 && o.state !== 'shield' && !o.snare && rnd() < p * 0.1) return sp(dir * 0.3, 0, 40);              // point vital : la cible reste figée
+      if (adx < 110 && ady < 50 && o.state === 'attack' && o.mt < 8 && rnd() < p * 0.12) return sp(0, 1, 50);                                              // garde : il attend le coup
+    } else if (id === 'rivet') {
+      if (adx > 80 && adx < 230 && dy > -50 && dy < 30 && rnd() < p * 0.07) return sp(dir * 0.3, 0, 60);                                                     // rayon de découpe
+      if (f.grounded && o.grounded && !own('saw') && adx > 150 && adx < 520 && ady < 40 && rnd() < p * 0.08) return sp(dir, 0, 50);                          // scie lâchée au sol
+      if (adx < 100 && ady < 70 && (o.state === 'attack' || rnd() < 0.25) && rnd() < p * 0.1) return sp(0, 1, 60);                                           // décharge
+    } else if (id === 'yoru') {
+      if (!f.cloak && f.grounded && (adx > 300 || oOff) && rnd() < p * 0.03) return sp(0, 1, 120);                                                            // camouflage, quand il a le temps
+      if (adx > 120 && adx < 250 && ady < 34 && rnd() < p * (f.cloak ? 0.03 : 0.1)) return sp(dir, 0, 46);                                                   // fil tendu
+      if (!f.cloak && !own('shuriken') && adx > 130 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.08) return sp(dir * 0.3, 0, 40);                   // shuriken laissé sur la route
+    } else if (id === 'tibur') {
+      if (adx < 125 && adx > 30 && dy > -40 && dy < 40 && rnd() < p * (adx < 80 ? 0.11 : 0.05)) return sp(dir * 0.3, 0, 50);                                 // tromblon, de près
+      if (f.grounded && adx > 96 && adx < 152 && dy > -20 && dy < 60 && (o.state === 'shield' || o.state === 'stun' || o.state === 'buried' ? rnd() < p * 0.3 : rnd() < p * 0.06)) return sp(dir, 0, 70);   // ancre
+      if (f.grounded && !own('keg') && adx > 160 && adx < 420 && ady < 60 && rnd() < p * 0.06) return sp(0, 1, 40);                                          // poudrière
+    } else if (id === 'ortie') {
+      const off = f.x < g.main.x1 || f.x > g.main.x2;
+      if (!own('bubble') && adx > 90 && adx < 300 && dy > -40 && dy < 40 && rnd() < p * 0.09) return sp(dir, 0, 46);                                         // bulle
+      if (f.grounded && !off && !own('cauldron') && adx > 150 && rnd() < p * 0.08) return sp(0, 1, 40);                                                      // chaudron
+      if (adx > 50 && adx < 140 && ady < 46 && !o.hex && rnd() < p * 0.1) return sp(dir * 0.3, 0, 44);                                                       // maléfice
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
     }
@@ -111,7 +132,8 @@ class AI {
     if (!o) o = g.fighters.find(q => q !== f) || null;        // adversaire à terre : il faut quand même revenir sur le terrain
     if (!o || g.over || g.intro > 0) { r.lx = 0; return r; }
     const m = g.main, S = f.state, ch = f.ch;
-    const dx = o.x - f.x, dy = o.y - f.y, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
+    const ck = o.cloak > 0 ? Math.sin(g.frame * 0.05 + f.id * 2) * (150 - lv * 8) : 0;                // adversaire camouflé : il ne sait plus très bien où il est
+    const dx = o.x + ck - f.x, dy = o.y - f.y, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
     const p = 0.12 + lv * 0.1;
     const range = ch.range + ch.w * 0.3;
     // Mémoire du match : chaque coup reçu d'en dessous, en l'air, lui apprend à ne plus retomber sur l'adversaire.
@@ -193,6 +215,11 @@ class AI {
       const edge = offX < 0 ? m.x1 : m.x2, far = offX ? Math.abs(f.x - edge) : 0;
       if (S === 'air' && f.mark && f.mark.x > m.x1 + 30 && f.mark.x < m.x2 - 30 && f.mark.y <= 0 && (f.y > 40 || far > 200) && this.cd <= 0) { r.lx = 0; r.ly = 0; r.special = true; this.cd = 14; return r; }   // retour au repère
       if (S === 'air' && f.jumps === 0 && f.used.up && !f.used.down && f.vy > 0 && f.y > -20 && f.y < 200 && this.cd <= 0) { r.lx = 0; r.ly = 1; r.special = true; this.cd = 14; return r; }      // passerelle sous les pieds
+    }
+    if (S === 'attack' && f.move && f.move.fly && !f.grounded) {                 // vol libre : vers le rebord s'il est sorti, sinon vers l'adversaire
+      if (offX !== 0 || f.y > 30) { const ex = (offX < 0 || (!offX && f.x < (m.x1 + m.x2) / 2) ? m.x1 + 30 : m.x2 - 30), ax = ex - f.x, ay = -40 - f.y, d = Math.hypot(ax, ay) || 1; r.lx = ax / d; r.ly = ay / d; }
+      else { r.lx = dir * 0.7; r.ly = dy > 30 ? 0.7 : dy < -60 ? -0.7 : 0.1; }
+      return r;
     }
     if (S === 'attack' && f.move && f.move.aim && !f.grounded && f.mt <= f.move.aim.at && (offX !== 0 || f.y > 30)) {
       // remontée orientable : vise le rebord le plus proche

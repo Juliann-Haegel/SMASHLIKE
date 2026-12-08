@@ -93,6 +93,9 @@ const SKINS_EXTRA = {
   sylve: [{ main: '#b91c1c', dark: '#292524', accent: '#fef3c7', skin: '#f2c9a0', hair: '#1f2937' }, { main: '#6d28d9', dark: '#1e1b4b', accent: '#5eead4', skin: '#e9d5c0', hair: '#e5e7eb' }],
   brom: [{ main: '#3a3230', dark: '#7a1f1f', accent: '#f97316', skin: '#e8b48a', hair: '#e5e7eb' }, { main: '#a8743a', dark: '#3f5a2a', accent: '#a3e635', skin: '#d6c2ad', hair: '#3b2a20' }],
   aldric: [{ main: '#3f8f4f', dark: '#4a3a2a', accent: '#d9b45a', skin: '#f0c8a0', hair: '#b4532a' }, { main: '#7c3aed', dark: '#1f1f24', accent: '#4a4a58', skin: '#d9b08c', hair: '#e7e5e4' }],
+  yoru: [{ main: '#3d3d46', dark: '#16161a', accent: '#f59e0b', skin: '#e3b48f', hair: '#9aa3b2' }, { main: '#e5e7eb', dark: '#64748b', accent: '#38bdf8', skin: '#d9a27a', hair: '#cbd5e1' }],
+  tibur: [{ main: '#3f7d4f', dark: '#3b2a1a', accent: '#f8fafc', skin: '#c58f66', hair: '#fbbf24' }, { main: '#3a3340', dark: '#16131a', accent: '#a78bfa', skin: '#e8c39e', hair: '#e5e7eb' }],
+  ortie: [{ main: '#1f6f6b', dark: '#3a2a1a', accent: '#f472b6', skin: '#c9a7e8', hair: '#fde68a' }, { main: '#e8e4d8', dark: '#57534e', accent: '#22c55e', skin: '#f0c8a0', hair: '#7c2d12' }],
   rivet: [{ main: '#d9a520', dark: '#4a370a', accent: '#1f2937', skin: '#9ca3af', hair: '#e5e7eb' }, { main: '#3b6fd4', dark: '#14244d', accent: '#fbbf24', skin: '#9ca3af', hair: '#e5e7eb' }],
   senn: [{ main: '#a8324a', dark: '#3b1220', accent: '#fde68a', skin: '#e8c39e', hair: '#f1f5f9' }, { main: '#3f6b4f', dark: '#16261c', accent: '#fca5a5', skin: '#e8c39e', hair: '#e7e5e4' }],
   mirel: [{ main: '#b3261e', dark: '#431407', accent: '#fcd34d', skin: '#f0c8a0', hair: '#fde68a' }, { main: '#e7e5e4', dark: '#334155', accent: '#38bdf8', skin: '#e2d4c8', hair: '#7c2d12' }],
@@ -1115,7 +1118,7 @@ defChar('aldric', {
 
 // ---------- SENN : vieux maître — mains nues, coups courts et rapides, onde de souffle, contre ----------
 defChar('senn', {
-  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Souffle : une onde de paume qui traverse le terrain. Paume traversante : il fond sur l\'adversaire, la main en avant. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Esquive du maître : il attend le coup, le laisse passer et répond d\'une paume en pleine poitrine.',
+  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Esquive du maître : il attend le coup, le laisse passer et répond d\'une paume en pleine poitrine.',
   trait: 'Mains nues', ownKit: true,
   weight: 92, walk: 6.4, initDash: 11.6, run: 11.2, dashLen: 11, traction: 0.62,
   air: 6.2, airAdd: 0.42, airFric: 0.07, grav: 0.5, fall: 9.2, jump: 13.2, shorthop: 9.0, djump: 12.8,
@@ -1155,10 +1158,10 @@ defChar('senn', {
   uair: move('uair', 30, [hp(5, 9, thrust('foot', 86, 20, 70, 17, { py: 40 }), 9, 90, 28, 96)], { air: true, landLag: 8, ac: [3, 22] }),
   // Talon plongeant.
   dair: move('dair', 40, [hp(10, 13, thrust('foot', -88, 16, 62, 17, { py: 30 }), 12, 275, 26, 82), hp(14, 20, thrust('foot', -88, 16, 56, 15, { py: 30 }), 7, 60, 30, 60)], { air: true, landLag: 14, ac: [4, 32] }),
-  // Souffle : la paume chasse l'air devant lui, une onde file à travers le terrain.
-  nspecial: move('nspecial', 40, [], { proj: { at: 16, x: 38, y: 46, vx: 9.5, r: 18, life: 46, dmg: 9, ang: 48, bkb: 40, kbg: 60, kind: 'wave' } }),
-  // Paume traversante : il fond tout droit, la main en avant.
-  sspecial: move('sspecial', 48, [hp(12, 19, thrust('hand', 0, 20, 64, 19, { px: 4, py: 44 }), 11, 40, 50, 78)], { vel: { s: 8, e: 18, vx: 14, vy: 0, keep: true }, once: 'side', turn: true }),
+  // Point vital : deux doigts au creux de l'épaule. Une cible au sol reste figée un instant ; en l'air, c'est une simple pichenette.
+  nspecial: move('nspecial', 34, [hp(9, 11, thrust('hand', 0, 14, 54, 14, { py: 48 }), 4, 70, 30, 30, { snare: 18, pin: true })]),
+  // Retournement : il saisit le bras tendu — même derrière un bouclier — pivote et jette derrière lui.
+  sspecial: move('sspecial', 46, [hp(10, 12, thrust('hand', -8, 14, 52, 15, { py: 46 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 66, dir: 'back' } })], { vel: { s: 4, e: 9, vx: 5.5 }, turn: true }),
   // Envol : coup de pied tournoyant qui l'emporte vers le haut.
   uspecial: move('uspecial', 50, [
     hp(7, 9, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, link: [0, 70, 7] }), hp(12, 14, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 1, link: [0, 70, 7] }),
@@ -1171,7 +1174,7 @@ defChar('senn', {
 
 // ---------- Rivet : mécha de chantier (modèle « Animated Mech Pack », Quaternius, CC0) ----------
 defChar('rivet', {
-  name: 'Rivet', title: 'Le mécha de chantier', desc: 'Machine lourde et lente, blindée pendant ses gros coups. Canon : un obus tendu, long à partir mais qui porte loin. Bélier : il charge épaules en avant, sans broncher sous les coups. Propulseurs : il décolle à la verticale, presque sans dévier. Décharge : il se ramasse et relâche un arc électrique tout autour de lui.',
+  name: 'Rivet', title: 'Le mécha de chantier', desc: 'Machine lourde et lente, blindée pendant ses gros coups. Rayon de découpe : un trait continu qui retient puis éjecte. Scie circulaire : une lame qui roule au sol en mordant tout sur son passage. Propulseurs : il décolle à la verticale, presque sans dévier. Décharge : il se ramasse et relâche un arc électrique tout autour de lui.',
   trait: 'Blindé', ownKit: true, blunt: true,
   weight: 124, walk: 5.0, initDash: 9.8, run: 9.8, dashLen: 13, traction: 0.66,
   air: 5.2, airAdd: 0.34, airFric: 0.06, grav: 0.58, fall: 10.4, jump: 12.0, shorthop: 8.2, djump: 11.4,
@@ -1211,11 +1214,12 @@ defChar('rivet', {
   uair: move('uair', 32, [hp(6, 10, arc('hand', 40, 135, 72, 20, { px: 2, py: 62 }), 10, 84, 30, 88)], { air: true, landLag: 9, ac: [4, 24] }),
   // Pilon : les deux pieds tendus sous lui.
   dair: move('dair', 46, [hp(14, 17, zone(0, 2, 30), 14, 270, 24, 80), hp(18, 22, zone(0, 2, 26), 9, 58, 34, 60)], { air: true, landLag: 16, ac: [5, 36] }),
-  // Canon : un obus tendu, lent à partir.
-  nspecial: move('nspecial', 46, [], { proj: { at: 17, x: 52, y: 74, vx: 13, r: 13, life: 40, dmg: 11, ang: 40, bkb: 46, kbg: 60, kind: 'slug' } }),
-  // Bélier : il charge, épaules en avant, blindé pendant la course.
-  sspecial: move('sspecial', 58, [hp(14, 22, zone(36, 52, 34), 14, 45, 62, 80), hp(23, 34, zone(36, 52, 30), 9, 50, 50, 56)],
-    { vel: { s: 12, e: 34, vx: 10.4, vy: 0, keep: true }, armor: [10, 34], once: 'side', turn: true }),
+  // Rayon de découpe : un trait continu devant lui, qui retient puis éjecte.
+  nspecial: move('nspecial', 54, [].concat(...[0, 1, 2, 3, 4].map(i => [70, 128, 186].map(x =>
+    hp(13 + i * 4, 14 + i * 4, zone(x, 72, 24, { nofx: 1 }), i < 4 ? 2.6 : 6, i < 4 ? 20 : 42, i < 4 ? 14 : 52, i < 4 ? 5 : 84, { hl: 0.5, g: i })))), { beam: [13, 33, 36, 72, 212] }),
+  // Scie circulaire : une lame lâchée au sol, qui roule en mordant tout ce qu'elle croise et tombe au bout du terrain.
+  sspecial: move('sspecial', 48, [], { proj: { at: 18, x: 40, y: 22, vx: 7.4, vy: 0, grav: 0.6, roll: true, r: 20, life: 92, dmg: 3.2, ang: 80, bkb: 30, kbg: 8, kind: 'saw', pierce: true, rehit: 9, spin: 0.5, uniq: true,
+    fin: { dmg: 6, ang: 60, bkb: 54, kbg: 76 } }, turn: true }),
   // Propulseurs : la tuyère brûle ce qui est dessous, puis il monte tout droit.
   uspecial: move('uspecial', 56, [
     hp(10, 14, zone(0, -4, 34, { magic: 1 }), 7, 78, 50, 40), hp(15, 34, zone(0, 74, 30), 5, 80, 44, 60, { g: 1 })],
@@ -1225,6 +1229,146 @@ defChar('rivet', {
     hp(14, 16, zone(0, 50, 66, { magic: 1 }), 3, 80, 20, 8, { hl: 0.7, dir: 'away', link: [0, 50, 6] }),
     hp(20, 22, zone(0, 50, 66, { magic: 1 }), 3, 80, 20, 8, { hl: 0.7, dir: 'away', g: 1, link: [0, 50, 6] }),
     hp(26, 30, zone(0, 50, 72, { magic: 1 }), 10, 58, 58, 92, { dir: 'away', g: 2 })], { armor: [10, 26] }),
+}));
+
+// ---------- Yoru : ninja (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
+defChar('yoru', {
+  name: 'Yoru', title: 'L\'ombre', desc: 'Léger, très rapide, saute contre les murs. Shuriken suspendu : il file, puis reste à tourner sur place en entaillant qui s\'en approche. Fil tendu : un kunai au bout d\'un fil — s\'il touche, Yoru est tiré jusqu\'à sa cible et frappe. Envol de fumée : il disparaît et reparaît où pointe le stick. Camouflage : presque invisible quelques secondes ; le premier coup porté depuis l\'ombre frappe 30 % plus fort.',
+  trait: 'Camouflage', ownKit: true,
+  weight: 84, walk: 6.6, initDash: 12.2, run: 12.2, dashLen: 10, traction: 0.6,
+  air: 6.0, airAdd: 0.42, airFric: 0.07, grav: 0.6, fall: 9.8, jump: 14.6, shorthop: 9.8, djump: 14.4,
+  h: 80, w: 34, range: 62, wallJump: true,
+  sk: { hip: [0, 31], sh: [2, 54], headR: 16, headD: 16, armU: 14, armL: 14, legU: 16, legL: 17, th: 9, blade: 30 },
+  look: { kind: 'ninja', pose: 'scarf', main: '#2a3160', dark: '#8f98ad', accent: '#c8324a', skin: '#e3b48f', hair: '#8f98ad',
+    alt: { main: '#7a1f2b', dark: '#d6d3d1', accent: '#fde047', skin: '#e3b48f', hair: '#d6d3d1' } },
+}, Object.assign(common('wpn', 'foot', 58, 14, 6, 9, { py: 38 }), {
+  // Entaille, puis estoc.
+  jab: move('jab', 16, [hp(3, 4, thrust('wpn', 0, 14, 50, 13, { py: 40 }), 3, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 6 }),
+  jab2: move('jab2', 28, [hp(4, 6, thrust('wpn', 0, 18, 60, 15, { py: 38 }), 5, 361, 54, 84)]),
+  ftilt: move('ftilt', 27, [hp(6, 9, arc('wpn', 50, -25, 60, 15, { px: 6, py: 40 }), 8, 361, 36, 90)]),
+  utilt: move('utilt', 25, [hp(5, 10, arc('wpn', 20, 145, 56, 15, { px: 2, py: 44 }), 7, 92, 36, 80)]),
+  // Balayette.
+  dtilt: move('dtilt', 20, [hp(4, 6, thrust('foot', -4, 16, 60, 12, { py: 10 }), 6, 78, 36, 58)], { pose: 'crouch' }),
+  // Glissade, pied en avant.
+  dash: move('dash', 34, [hp(5, 12, zone(28, 18, 22), 8, 70, 60, 50)], { vel: { s: 1, e: 12, vx: 11.5 } }),
+  // Un pas, et la lame s'abat.
+  fsmash: move('fsmash', 44, [hp(13, 16, arc('wpn', 100, -10, 64, 19, { px: 10, py: 36 }), 15.5, 361, 38, 106)], { charge: 5, vel: { s: 8, e: 12, vx: 4 } }),
+  // Coup de pied retourné vers le haut.
+  usmash: move('usmash', 42, [hp(8, 13, arc('foot', 30, 150, 60, 19, { px: 2, py: 40 }), 14, 86, 38, 102)], { charge: 4 }),
+  // Tourbillon bas : devant, puis derrière.
+  dsmash: move('dsmash', 44, [
+    hp(7, 9, thrust('wpn', 0, 18, 62, 16, { py: 20 }), 12.5, 30, 36, 92),
+    hp(12, 14, thrust('wpn', 180, 18, 62, 16, { py: 20 }), 12.5, 30, 36, 92, { dir: 'back', g: 1 })], { charge: 3 }),
+  nair: move('nair', 38, [
+    hp(3, 7, zone(0, 36, 34), 8, 361, 30, 90, { dir: 'away' }),
+    hp(8, 22, zone(0, 36, 28), 5, 361, 20, 60, { dir: 'away' })], { air: true, landLag: 6, ac: [2, 28] }),
+  fair: move('fair', 32, [hp(6, 9, arc('wpn', 80, -40, 58, 17, { px: 6, py: 42 }), 9, 55, 30, 94)], { air: true, landLag: 8, ac: [3, 24] }),
+  bair: move('bair', 30, [hp(5, 7, thrust('foot', 180, 16, 62, 17, { py: 36 }), 11.5, 25, 32, 106, { dir: 'back' })], { air: true, landLag: 8, ac: [2, 22] }),
+  uair: move('uair', 28, [hp(4, 8, arc('foot', 30, 150, 58, 16, { px: 2, py: 44 }), 7.5, 88, 26, 92)], { air: true, landLag: 7, ac: [2, 20] }),
+  // Piqué : il plonge en biais, le talon devant, et rebondit sur ce qu'il touche.
+  dair: move('dair', 42, [hp(10, 30, zone(12, 8, 22), 9, 300, 30, 62)], { air: true, landLag: 14, vel: { s: 10, e: 30, vx: 5.5, vy: 12 }, bounceOnHit: -9.5 }),
+  // Shuriken suspendu : il file, ralentit, puis reste à tourner sur place (un seul à la fois).
+  nspecial: move('nspecial', 34, [], { proj: { at: 12, x: 30, y: 46, vx: 15, drag: 0.9, r: 16, life: 105, dmg: 2, ang: 75, bkb: 26, kbg: 10, kind: 'shuriken', pierce: true, rehit: 11, uniq: true, spin: 0.6,
+    fin: { dmg: 4, ang: 60, bkb: 48, kbg: 60 } } }),
+  // Fil tendu : un kunai au bout d'un fil. S'il touche, Yoru est tiré jusqu'à sa cible et frappe.
+  sspecial: move('sspecial', 44, [], { proj: { at: 14, x: 30, y: 44, vx: 17, r: 11, life: 16, dmg: 4, ang: 80, bkb: 34, kbg: 6, kind: 'kunai', zip: 'zipKick' }, turn: true }),
+  zipKick: move('zipKick', 30, [hp(4, 8, zone(32, 38, 30), 9, 46, 52, 88)]),
+  // Envol de fumée : il disparaît et reparaît où pointe le stick.
+  uspecial: move('uspecial', 44, [], { aim: { at: 10, speed: 22, dur: 9 }, intang: [8, 20], hidden: [10, 18], fxAt: [[10, 'puff'], [19, 'puff']], helpless: true, ledgeFrom: 18, once: 'up' }),
+  // Camouflage : presque invisible quelques secondes ; le premier coup porté depuis l'ombre frappe plus fort, et le dévoile.
+  dspecial: move('dspecial', 34, [], { cloak: { at: 16, dur: 270 } }),
+}));
+
+// ---------- Tibur : pirate (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
+defChar('tibur', {
+  name: 'Tibur', title: 'Le flibustier', desc: 'Sabre d\'abordage et jambe de bois : bonne allonge, coups francs. Tromblon : une décharge en cône, terrible de près, dont le recul le repousse. Ancre : il la fait tournoyer et l\'abat loin devant — elle plante dans le sol qui s\'y trouve. Coup de canon : la poudre explose sous ses pieds et l\'envoie en l\'air. Poudrière : un baril à mèche, qui saute au bout de deux secondes.',
+  trait: 'Poudre', ownKit: true,
+  weight: 104, walk: 5.6, initDash: 10.6, run: 10.2, dashLen: 12, traction: 0.64,
+  air: 5.2, airAdd: 0.38, airFric: 0.06, grav: 0.56, fall: 9.6, jump: 13.0, shorthop: 8.8, djump: 12.4,
+  h: 88, w: 42, range: 78,
+  sk: { hip: [0, 31], sh: [2, 56], headR: 19, headD: 19, armU: 14, armL: 14, legU: 15, legL: 15, th: 11, blade: 44 },
+  look: { kind: 'pirate', pose: 'blade', main: '#27457a', dark: '#6a4426', accent: '#c0392b', skin: '#d9a27a', hair: '#e2b23a',
+    alt: { main: '#8c2f2f', dark: '#3b2a1a', accent: '#1f2937', skin: '#d9a27a', hair: '#e5e7eb' } },
+}, Object.assign(common('wpn', 'foot', 70, 15, 7, 7, { py: 42 }), {
+  // Taille, puis revers.
+  jab: move('jab', 18, [hp(4, 5, thrust('wpn', 0, 16, 62, 14, { py: 44 }), 4, 361, 26, 16, { hl: 0.7 })], { next: 'jab2', nextFrom: 8 }),
+  jab2: move('jab2', 30, [hp(5, 8, arc('wpn', 40, -20, 70, 16, { py: 44 }), 6.5, 361, 55, 84)]),
+  ftilt: move('ftilt', 30, [hp(7, 10, arc('wpn', 60, -20, 76, 17, { px: 6, py: 44 }), 10, 361, 38, 92)]),
+  utilt: move('utilt', 28, [hp(6, 11, arc('wpn', 20, 150, 72, 17, { px: 2, py: 48 }), 8.5, 90, 38, 80)]),
+  // Pique aux chevilles.
+  dtilt: move('dtilt', 24, [hp(6, 8, thrust('wpn', -4, 18, 74, 13, { py: 12 }), 7.5, 70, 38, 58)], { pose: 'crouch' }),
+  // Fente d'abordage.
+  dash: move('dash', 38, [hp(7, 13, thrust('wpn', 0, 22, 80, 16, { py: 40 }), 10, 58, 64, 54)], { vel: { s: 1, e: 14, vx: 9.5 } }),
+  // Grand coup de sabre, de haut en bas.
+  fsmash: move('fsmash', 50, [hp(15, 18, arc('wpn', 105, -15, 82, 22, { px: 10, py: 40 }), 17.5, 361, 36, 104)], { charge: 6, vel: { s: 10, e: 14, vx: 3.5 } }),
+  usmash: move('usmash', 46, [hp(10, 15, arc('wpn', 10, 165, 78, 21, { px: 2, py: 48 }), 15.5, 86, 36, 98)], { charge: 5 }),
+  // Moulinet : devant, puis derrière.
+  dsmash: move('dsmash', 48, [
+    hp(9, 11, thrust('wpn', 0, 20, 78, 18, { py: 18 }), 14, 28, 38, 92),
+    hp(15, 17, thrust('wpn', 180, 20, 78, 18, { py: 18 }), 14, 28, 38, 92, { dir: 'back', g: 1 })], { charge: 4 }),
+  nair: move('nair', 40, [
+    hp(4, 8, zone(0, 44, 42), 9, 361, 32, 88, { dir: 'away' }),
+    hp(9, 22, zone(0, 44, 34), 5.5, 361, 22, 60, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 30] }),
+  fair: move('fair', 36, [hp(8, 11, arc('wpn', 85, -45, 76, 19, { px: 6, py: 46 }), 11, 50, 32, 96)], { air: true, landLag: 10, ac: [3, 28] }),
+  bair: move('bair', 34, [hp(7, 9, thrust('wpn', 180, 18, 78, 19, { py: 42 }), 12.5, 28, 32, 100, { dir: 'back' })], { air: true, landLag: 10, ac: [3, 26] }),
+  uair: move('uair', 30, [hp(6, 10, arc('wpn', 20, 160, 72, 18, { px: 2, py: 50 }), 9.5, 86, 28, 90)], { air: true, landLag: 8, ac: [3, 22] }),
+  // Pointe en bas : le sabre planté sous lui.
+  dair: move('dair', 42, [hp(11, 14, thrust('wpn', -88, 16, 70, 17, { py: 36 }), 12, 270, 26, 80), hp(15, 22, thrust('wpn', -88, 16, 64, 15, { py: 36 }), 7.5, 62, 32, 60)], { air: true, landLag: 15, ac: [4, 34] }),
+  // Tromblon : une décharge en cône. Terrible à bout portant, faible au bout ; le recul le repousse.
+  nspecial: move('nspecial', 46, [hp(14, 16, zone(48, 48, 30, { nofx: 1 }), 13, 42, 58, 86), hp(14, 17, zone(104, 50, 30, { nofx: 1 }), 6.5, 45, 40, 48)], { vel: { s: 14, e: 20, vx: -5.5 }, blastFx: [14, 19, 34, 48], fxAt: [[14, 'shot']], turn: true }),
+  // Ancre : il la fait tournoyer au bout de sa chaîne et l'abat loin devant. Au sol, elle plante sa cible dans le terrain ; en l'air, elle la rabat.
+  sspecial: move('sspecial', 62, [hp(24, 27, zone(124, 16, 30, { nofx: 1 }), 14, 285, 40, 70, { bury: true }), hp(24, 26, zone(74, 40, 20, { nofx: 1 }), 8, 60, 44, 50)], { anchor: [14, 24, 34, 124], turn: true }),
+  // Coup de canon : la poudre explose sous ses pieds et l'envoie en l'air.
+  uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],
+    { vel: [{ s: 6, e: 6, vy: -17 }, { s: 7, e: 40, drift: 4.6 }], jetFx: [5, 13], fxAt: [[6, 'boost']], helpless: true, ledgeFrom: 12, once: 'up' }),
+  // Poudrière : un baril à mèche posé devant lui. Il saute au bout de deux secondes ; un coup suffit à l'éventrer avant.
+  dspecial: move('dspecial', 40, [], { proj: { at: 16, x: 30, y: 34, vx: 3.2, vy: -4, grav: 0.5, stick: true, arm: 9999, r: 17, life: 120, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'keg', uniq: true, fuse: true,
+    burst: { kind: 'blast', r: 72, dmg: 15, ang: 72, bkb: 60, kbg: 84, life: 7, lift: 22 } } }),
+}));
+
+// ---------- Ortie : sorcière (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
+defChar('ortie', {
+  name: 'Ortie', title: 'La sorcière des marais', desc: 'Légère, flottante, longue allonge au bâton. Maléfice du crapaud : un nuage d\'étincelles qui raccourcit les sauts de qui le respire, cinq secondes durant. Bulle : lente et grosse, elle enferme sa cible et l\'emporte vers le haut. Balai : elle vole librement, le stick dirige. Chaudron : posé au sol, il crache un bouillon brûlant à intervalles réguliers.',
+  trait: 'Maléfices', blunt: true, ownKit: true,
+  weight: 88, walk: 5.6, initDash: 9.8, run: 9.6, dashLen: 11, traction: 0.52,
+  air: 5.6, airAdd: 0.36, airFric: 0.06, grav: 0.42, fall: 8.0, jump: 12.6, shorthop: 8.6, djump: 12.8,
+  h: 84, w: 36, range: 84, zoner: 1,
+  sk: { hip: [0, 30], sh: [2, 53], headR: 17, headD: 17, armU: 13, armL: 13, legU: 15, legL: 15, th: 9, blade: 50 },
+  look: { kind: 'witch', pose: 'mage', main: '#3d3560', dark: '#2f2848', accent: '#e07a1f', skin: '#8fc46a', hair: '#ecebf2',
+    alt: { main: '#7a2340', dark: '#3d1020', accent: '#fde047', skin: '#e9c9a8', hair: '#1c1c22' } },
+}, Object.assign(common('wpn', 'wpn', 72, 15, 7, 7, { py: 40 }), {
+  // Petit coup du bout du bâton, puis une claque.
+  jab: move('jab', 18, [hp(4, 5, thrust('wpn', 0, 16, 64, 13, { py: 42 }), 3, 361, 26, 16, { hl: 0.7 })], { next: 'jab2', nextFrom: 8 }),
+  jab2: move('jab2', 30, [hp(5, 8, arc('wpn', 40, -20, 72, 15, { py: 42 }), 5.5, 361, 54, 82)]),
+  ftilt: move('ftilt', 30, [hp(7, 10, arc('wpn', 50, -25, 80, 16, { px: 6, py: 42 }), 8.5, 361, 36, 90)]),
+  utilt: move('utilt', 28, [hp(6, 11, arc('wpn', 30, 150, 74, 16, { px: 2, py: 46 }), 7, 92, 36, 80)]),
+  // Croche-pied au bâton.
+  dtilt: move('dtilt', 24, [hp(6, 8, thrust('wpn', -4, 18, 78, 12, { py: 10 }), 6.5, 76, 36, 56)], { pose: 'crouch' }),
+  // Un petit vol plané, bâton en avant.
+  dash: move('dash', 36, [hp(6, 14, zone(30, 36, 24), 8.5, 60, 60, 52)], { vel: { s: 1, e: 14, vx: 10 } }),
+  fsmash: move('fsmash', 48, [hp(15, 18, arc('wpn', 100, -15, 86, 21, { px: 10, py: 38 }), 16.5, 361, 38, 104)], { charge: 6 }),
+  // Le bâton levé, une gerbe d'étincelles au bout.
+  usmash: move('usmash', 46, [hp(10, 15, arc('wpn', 30, 150, 80, 22, { px: 2, py: 46, magic: 1 }), 14.5, 88, 38, 102)], { charge: 5 }),
+  dsmash: move('dsmash', 46, [
+    hp(9, 11, thrust('wpn', 0, 20, 82, 17, { py: 16 }), 12.5, 30, 36, 90),
+    hp(15, 17, thrust('wpn', 180, 20, 82, 17, { py: 16 }), 12.5, 30, 36, 90, { dir: 'back', g: 1 })], { charge: 4 }),
+  nair: move('nair', 40, [
+    hp(4, 8, zone(0, 42, 44), 8.5, 361, 30, 86, { dir: 'away' }),
+    hp(9, 24, zone(0, 42, 36), 5, 361, 20, 58, { dir: 'away' })], { air: true, landLag: 8, ac: [3, 30] }),
+  fair: move('fair', 36, [hp(8, 11, arc('wpn', 80, -40, 80, 18, { px: 6, py: 44 }), 10.5, 52, 32, 96)], { air: true, landLag: 10, ac: [3, 28] }),
+  bair: move('bair', 34, [hp(7, 9, thrust('wpn', 180, 18, 82, 18, { py: 40 }), 12, 26, 32, 104, { dir: 'back' })], { air: true, landLag: 10, ac: [3, 26] }),
+  uair: move('uair', 30, [hp(6, 10, arc('wpn', 30, 150, 76, 17, { px: 2, py: 48 }), 8, 86, 26, 90)], { air: true, landLag: 8, ac: [3, 22] }),
+  // Le bâton planté sous elle.
+  dair: move('dair', 42, [hp(12, 15, thrust('wpn', -88, 16, 72, 16, { py: 34 }), 10, 275, 24, 78), hp(16, 22, thrust('wpn', -88, 16, 66, 14, { py: 34 }), 6.5, 64, 30, 58)], { air: true, landLag: 14, ac: [4, 34] }),
+  // Maléfice du crapaud : un nuage d'étincelles. Qui le respire saute court pendant cinq secondes.
+  nspecial: move('nspecial', 40, [hp(12, 18, zone(62, 46, 34, { magic: 1 }), 4, 70, 30, 20, { hex: 300 }), hp(13, 19, zone(112, 48, 28, { magic: 1 }), 3, 70, 26, 16, { hex: 300 })], { turn: true }),
+  // Bulle : lente et grosse. Elle enferme sa cible et l'emporte vers le haut ; se débattre la crève plus vite.
+  sspecial: move('sspecial', 44, [], { proj: { at: 16, x: 38, y: 48, vx: 3.6, vy: -0.4, r: 24, life: 110, dmg: 5, ang: 90, bkb: 0, kbg: 0, kind: 'bubble', bubble: 70, uniq: true }, turn: true }),
+  // Balai : elle enfourche son bâton et vole librement, le stick dirige.
+  uspecial: move('uspecial', 64, [hp(10, 54, zone(14, 30, 24), 5, 50, 40, 50)], { fly: { s: 8, e: 54, speed: 8.2, acc: 0.8 }, helpless: true, ledgeFrom: 14, once: 'up' }),
+  // Chaudron : posé au sol devant elle, il crache un bouillon brûlant à intervalles réguliers (un seul à la fois).
+  dspecial: move('dspecial', 44, [], { proj: { at: 18, x: 40, y: 4, ground: true, vx: 0, r: 20, life: 400, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'cauldron', arm: 9999, uniq: true,
+    pulse: { every: 48, burst: { kind: 'pillar', r: 32, dmg: 7, ang: 86, bkb: 58, kbg: 46, life: 8, lift: 36 } } } }),
 }));
 
 // ---------- CARACTÈRES : qui ils sont, ce qu'ils disent, comment ils réagissent ----------
@@ -1281,6 +1425,15 @@ const PERSO = {
   brom: { bio: 'Bûcheron du Nord devenu bagarreur de taverne. Rit fort, tape fort, et se bat mieux une chope à la main.',
     intro: ['Ha ! Enfin de la bagarre !', 'Tiens ma chope. Non, attends, je la garde.'], ko: ['HA HA !', 'À la tienne !', 'Du petit bois.'], ouch: ['Ça chatouille !', 'Encore ! Ça me réveille.'], taunt: ['Santé !'],
     win: 'Tournée générale !', onKo: 'happy', onHit: 'angry', fear: 0 },
+  yoru: { bio: 'Ninja sans clan, payé à la mission. Ne dit presque rien, s\'excuse quand il gagne et disparaît avant qu\'on réponde.',
+    intro: ['…', 'Tu ne me verras pas venir.'], ko: ['Pardon.', 'C\'est fait.', 'Sans rancune.'], ouch: ['Tss.', 'Bien vu.'], taunt: ['Où suis-je ?'],
+    win: 'Mission accomplie. Pardon pour le dérangement.', onKo: 'smug', onHit: 'angry', fear: 0 },
+  tibur: { bio: 'Flibustier à la jambe de bois, capitaine d\'un navire qu\'il a perdu aux cartes. Fort en gueule, généreux, sent la poudre.',
+    intro: ['À l\'abordage !', 'Tu sens la terre ferme, toi.'], ko: ['Par-dessus bord !', 'Aux requins !', 'Et un de moins !'], ouch: ['Mille sabords !', 'Ma bonne jambe !'], taunt: ['Qui a pris mon rhum ?'],
+    win: 'Hissez les couleurs — et servez à boire !', onKo: 'happy', onHit: 'angry', fear: 0 },
+  ortie: { bio: 'Sorcière des marais, herboriste le jour. Ricane pour un rien, collectionne les crapauds et jure que ce sont d\'anciens clients.',
+    intro: ['Hi hi hi… un nouveau crapaud ?', 'Approche, j\'ai du bouillon.'], ko: ['Coâ !', 'Hi hi hi !', 'Au bocal !'], ouch: ['Mon chapeau !', 'Malappris !'], taunt: ['Ça mijote, ça mijote…'],
+    win: 'Encore un pour la mare. Hi hi hi !', onKo: 'happy', onHit: 'angry', fear: 0 },
   rivet: { bio: 'Mécha de chantier reconverti. Parle peu, par bips ; prend tout au pied de la lettre et déteste qu\'on raye sa peinture.',
     intro: ['Bip. Cible acquise.', 'Chantier ouvert.'], ko: ['Démolition terminée.', 'Bip bip.', 'Obstacle retiré.'], ouch: ['Alerte : carrosserie.', 'Bip ?!'], taunt: ['Niveau d\'huile : parfait.'],
     win: 'Chantier livré dans les délais.', onKo: 'proud', onHit: 'angry', fear: 0 },

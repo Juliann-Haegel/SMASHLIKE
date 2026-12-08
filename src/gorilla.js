@@ -131,7 +131,7 @@ function gorPose(P, f, U, fr) {
     case 'ledgeup': { const k = clamp(t / 30, 0, 1); A = an('Upside_Down_Rope_Hang_2', lerp(17, 30, k), { blend: 5 }); break; }
     case 'ledgeroll': { const k = clamp(t / 36, 0, 1); A = an('slide_right', lerp(10, 40, k), { ramp: 3, blend: 4, floor: 0 }); break; }
     case 'holding': A = an('Punch_Combo_1', 18.5, { blend: 4 }); break;
-    case 'held': A = an('Fall2', fr * 0.5, { loop: true, pitch: -0.5, py: h * 0.4, blend: 4 }); break;
+    case 'bubble': case 'held': A = an('Fall2', fr * 0.5, { loop: true, pitch: -0.5, py: h * 0.4, blend: 4 }); break;
     case 'throw': {
       const k = clamp(t / 14, 0, 1), d = f.throwDir;
       A = d === 'b' ? an('Double_Combo_Attack', lerp(54, 66, k)) : d === 'u' ? an('Double_Combo_Attack', lerp(31, 40, k)) : d === 'd' ? an('Attack', lerp(26, 35, k)) : an('Left_Hook_from_Guard', lerp(5, 13, k));

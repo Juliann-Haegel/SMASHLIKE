@@ -24,6 +24,9 @@ const SOUND = {
   brom:    { v: 'man',    p: 104,  step: 'boot', rough: 1, vw: 'a', sh: 0.86, vs: 'H', r: 0.9 },
   mirel:   { v: 'woman',  p: 245,  step: 'soft', vw: 'i', sh: 1.1, vs: 'F3', r: 1 },
   aldric:  { v: 'man',    p: 124,  step: 'boot', clink: 1, vw: 'o', sh: 0.96, vs: 'S', r: 0.95 },
+  yoru:    { v: 'man',    p: 170,  step: 'soft', vw: 'i', sh: 1.12, vs: 'A', r: 1.12 },
+  tibur:   { v: 'man',    p: 96,   step: 'boot', rough: 1, vw: 'a', sh: 0.9, vs: 'H', r: 1.0 },
+  ortie:   { v: 'woman',  p: 330,  step: 'soft', vw: 'i', sh: 1.25, vs: 'F1', r: 1.18 },
   rivet:   { v: 'robot',  p: 92,   step: 'metal', clink: 1, vs: 'R', r: 0.6 },
   senn:    { v: 'man',    p: 108,  step: 'soft', vw: 'o', sh: 1.0, vs: 'A', r: 0.82 },
 };
@@ -32,7 +35,7 @@ const soundOf = ch => (ch && SOUND[ch.id]) || { v: 'man', p: 140, step: 'boot' }
 const VOWEL = { a: [800, 1250], e: [520, 1850], i: [310, 2350], o: [460, 860], u: [340, 720] };
 // Élément d'un projectile → famille de bruit d'impact.
 const PROJ_EL = { arrow: 'pierce', dagger: 'pierce', dart: 'pierce', axe: 'slash', blade: 'slash', wave: 'slash', shard: 'slash', comet: 'fire', meteor: 'fire', ember: 'fire', gust: 'wind', roar: 'wind', foam: 'wind',
-  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire' };
+  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire', shuriken: 'slash', kunai: 'pierce', saw: 'slash', keg: 'blunt' };
 const elFamily = el => (!el ? 'blunt' : el === 'slash' || el === 'blunt' || el === 'fire' || el === 'wind' || el === 'magic' || el === 'pierce' ? el : PROJ_EL[el] || 'magic');
 
 // --- briques : chacune pose quelques nœuds sur le contexte audio `ac`, branchés sur `out`, à partir de l'instant t0.

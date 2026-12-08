@@ -829,5 +829,63 @@ console.log('Bousculade, Diablerie de Zig');
   // l'ancien crachat n'existe plus : le spécial neutre est la gueule
   ok('zig : spécial neutre = gueule (saisie), spécial bas = diablerie', CHARS.zig.moves.nspecial.parts.some(h => h.grab) && !!CHARS.zig.moves.dspecial.blink && !CHARS.zig.moves.nspecial.proj);
 }
+console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
+{ const duo = (a, b, dx) => { const g = mk(a, b, 'socle'), [f, v] = g.fighters; f.x = -dx / 2; v.x = dx / 2; f.facing = 1; v.facing = -1; return [g, f, v]; };
+  const sp = (lx, ly) => i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? lx : 0, ly: i < 2 ? ly : 0 });
+  // --- Yoru
+  let [g, f, v] = duo('yoru', 'kael', 900); run(g, 60, sp(0, 0)); let p = g.projs.find(q => q.kind === 'shuriken');
+  ok('yoru : le shuriken file puis reste sur place', p && p.vx === 0 && p.x - f.x > 110 && p.x - f.x < 220, p ? `à ${(p.x - f.x).toFixed(0)} px, vitesse ${p.vx}` : 'aucun');
+  v.x = p.x + 6; run(g, 40); ok('yoru : le shuriken suspendu touche plusieurs fois', v.pct > 5.9, v.pct.toFixed(1) + ' %');
+  [g, f, v] = duo('yoru', 'kael', 190); let zipped = false; for (let i = 0; i < 60; i++) { run(g, 1, sp(1, 0)); if (f.move && f.move.name === 'zipKick') zipped = true; }
+  ok('yoru : le fil tendu le tire jusqu’à sa cible et il frappe', zipped && v.pct > 11, `${v.pct.toFixed(1)} %`);
+  [g, f, v] = duo('yoru', 'kael', 190); v.x = 2000; const x0 = f.x; run(g, 60, sp(1, 0)); ok('yoru : fil tendu dans le vide, il reste où il est', f.x - x0 < 130 && f.state === 'ground' && v.pct === 0, (f.x - x0).toFixed(0));
+  [g, f, v] = duo('yoru', 'tonk', 60); run(g, 40, sp(0, 1)); const ck = f.cloak; g.startMove(f, 'ftilt'); run(g, 30); const dC = v.pct;
+  [g, f, v] = duo('yoru', 'tonk', 60); g.startMove(f, 'ftilt'); run(g, 30);
+  ok('yoru : camouflage, puis coup 30 % plus fort qui le dévoile', ck > 200 && Math.abs(dC / v.pct - 1.3) < 0.02, `${v.pct.toFixed(1)} → ${dC.toFixed(1)} %`);
+  [g, f, v] = duo('yoru', 'kael', 60); run(g, 40, sp(0, 1)); g.startMove(v, 'jab'); run(g, 12); ok('yoru : un coup reçu met fin au camouflage', f.cloak === 0 && f.pct > 0, 'cloak ' + f.cloak);
+  [g, f, v] = duo('yoru', 'kael', 900); air(f, 0, -200); f.jumps = 0; run(g, 30, i => ({ special: i < 2 ? 1 : 0, ly: -1, lx: 0.2 })); ok('yoru : envol de fumée vers le haut', f.y < -330, 'y ' + f.y.toFixed(0));
+  // --- Tibur
+  const blast = dx => { const [g, f, v] = duo('tibur', 'kael', dx); const x0 = f.x; run(g, 40, sp(0, 0)); return [v.pct, f.x - x0]; };
+  const near = blast(70), far = blast(128);
+  ok('tibur : tromblon fort de près, faible de loin, et le recul le repousse', near[0] > 12 && far[0] > 4 && far[0] < near[0] * 0.6 && near[1] < -20, `${near[0].toFixed(1)} % / ${far[0].toFixed(1)} %, recul ${near[1].toFixed(0)}`);
+  [g, f, v] = duo('tibur', 'kael', 125); run(g, 40, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 0.7 : 0 })); ok('tibur : l’ancre plante une cible au sol', v.state === 'buried' && v.pct > 12, v.state + ' ' + v.pct.toFixed(1) + ' %');
+  [g, f, v] = duo('tibur', 'kael', 125); air(f, f.x, -300); air(v, v.x, -300); run(g, 27, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 0.7 : 0 })); ok('tibur : en l’air, l’ancre rabat vers le bas', v.pct > 12 && v.state !== 'buried' && v.lvy >= 0, v.state + ' vy ' + v.lvy.toFixed(1));
+  [g, f, v] = duo('tibur', 'kael', 900); run(g, 60, sp(0, 1)); p = g.projs.find(q => q.kind === 'keg'); const kx = p ? p.x : 0;
+  ok('tibur : le baril se pose devant lui', p && p.stuck && kx - f.x > 40 && kx - f.x < 200, p ? `à ${(kx - f.x).toFixed(0)} px` : 'aucun');
+  v.x = kx + 20; run(g, 50); const before = v.pct; run(g, 60);
+  ok('tibur : le baril saute au bout de sa mèche, pas avant', before === 0 && v.pct > 13, `${before} → ${v.pct.toFixed(1)} %`);
+  [g, f, v] = duo('tibur', 'kael', 900); air(f, 0, -100); f.jumps = 0; let top = 0; for (let i = 0; i < 50; i++) { run(g, 1, sp(0, -1)); top = Math.min(top, f.y); }
+  ok('tibur : le coup de canon l’envoie en l’air', top < -300, 'monte à ' + (-top).toFixed(0));
+  // --- Ortie
+  const hop = hex => { const [g, f, v] = duo('kael', 'ortie', 900); f.hex = hex; let top = 0; for (let i = 0; i < 60; i++) { run(g, 1, () => ({ jump: i < 20 ? 1 : 0 })); top = Math.min(top, f.y); } return -top; };
+  [g, f, v] = duo('ortie', 'kael', 120); run(g, 40, sp(0, 0)); const h1 = hop(0), h2 = hop(300);
+  ok('ortie : le maléfice touche et raccourcit les sauts', v.hex > 200 && v.pct > 2 && h2 < h1 * 0.5, `maléfice ${v.hex}, saut ${h1.toFixed(0)} → ${h2.toFixed(0)}`);
+  [g, f, v] = duo('ortie', 'kael', 200); let bub = 0, y0 = 0; for (let i = 0; i < 150; i++) { run(g, 1, sp(1, 0)); if (v.state === 'bubble') { bub++; y0 = Math.min(y0, v.y); } }
+  ok('ortie : la bulle enferme sa cible et l’emporte vers le haut', bub > 50 && y0 < -60 && v.state !== 'bubble', `${bub} images, monte de ${(-y0).toFixed(0)}`);
+  [g, f, v] = duo('ortie', 'kael', 200); let bub2 = 0; for (let i = 0; i < 150; i++) { run(g, 1, sp(1, 0), () => ({ lx: i % 4 < 2 ? 1 : -1, attack: i % 4 < 2 ? 1 : 0 })); if (v.state === 'bubble') bub2++; }
+  ok('ortie : se débattre crève la bulle plus vite', bub2 > 5 && bub2 < bub * 0.75, `${bub} → ${bub2} images`);
+  [g, f, v] = duo('ortie', 'kael', 900); air(f, 0, -100); f.jumps = 0; const fx0 = f.x; run(g, 44, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? -1 : -0.7, lx: 0.7 }));
+  ok('ortie : le balai vole où pointe le stick', f.y < -200 && f.x - fx0 > 150, `x +${(f.x - fx0).toFixed(0)}, y ${f.y.toFixed(0)}`);
+  [g, f, v] = duo('ortie', 'kael', 900); run(g, 30, sp(0, 1)); p = g.projs.find(q => q.kind === 'cauldron'); v.x = p ? p.x : 0; run(g, 120);
+  ok('ortie : le chaudron crache à intervalles réguliers', p && v.pct >= 11, p ? v.pct.toFixed(1) + ' % en deux secondes' : 'aucun');
+  run(g, 20, sp(0, 1)); ok('ortie : un seul chaudron à la fois', g.projs.filter(q => q.kind === 'cauldron').length === 1);
+  // --- Senn
+  [g, f, v] = duo('senn', 'kael', 56); run(g, 16, sp(0, 0)); const st = v.state; let fr = 0; for (let i = 0; i < 80 && v.state === 'stun'; i++) { run(g, 1); fr++; }
+  ok('senn : le point vital fige une cible au sol', st === 'stun' && fr > 10 && fr < 50, st + ', ' + fr + ' images');
+  [g, f, v] = duo('senn', 'kael', 56); air(f, f.x, -300); air(v, v.x, -300); run(g, 16, sp(0, 0)); ok('senn : en l’air, le point vital ne fige pas', v.state !== 'stun' && v.pct > 3, v.state);
+  [g, f, v] = duo('senn', 'kael', 60); const sx = v.x; let held = false; for (let i = 0; i < 70; i++) { run(g, 1, sp(1, 0), () => ({ shield: i < 40 ? 1 : 0 })); if (v.state === 'held') held = true; }
+  ok('senn : le retournement saisit à travers le bouclier et jette derrière lui', held && v.pct > 10 && v.x < f.x, `${v.pct.toFixed(1)} %, cible à ${(v.x - f.x).toFixed(0)}`);
+  ok('senn, rivet : plus de course en spécial côté', !CHARS.senn.moves.sspecial.vel.vx || CHARS.senn.moves.sspecial.vel.vx < 7 && !CHARS.rivet.moves.sspecial.vel, '');
+  // --- Rivet
+  [g, f, v] = duo('rivet', 'tonk', 180); run(g, 60, sp(0, 0)); ok('rivet : le rayon touche plusieurs fois à distance puis éjecte', v.pct > 11 && Math.abs(v.x - 90) > 30, `${v.pct.toFixed(1)} %, déplacé de ${(v.x - 90).toFixed(0)}`);
+  ok('rivet : le rayon n’est pas un projectile', !CHARS.rivet.moves.nspecial.proj && g.projs.length === 0);
+  [g, f, v] = duo('rivet', 'kael', 900); v.x = 2000; run(g, 50, sp(1, 0)); p = g.projs.find(q => q.kind === 'saw'); const sy = p ? p.y : 0; run(g, 20);
+  ok('rivet : la scie roule au sol', p && Math.abs(p.y - sy) < 1 && p.x - f.x > 200 && Math.abs(p.vx) > 5, p ? `x +${(p.x - f.x).toFixed(0)}, y ${p.y.toFixed(0)}` : 'aucune');
+  [g, f, v] = duo('rivet', 'kael', 300); run(g, 90, sp(1, 0)); ok('rivet : la scie mord plusieurs fois au passage', v.pct > 5, v.pct.toFixed(1) + ' %');
+  // variété : parmi tous les combattants, moins de la moitié des spéciaux côté sont des courses
+  const dashers = CHAR_IDS.filter(id => { const m = CHARS[id].moves.sspecial, vs = [].concat(m.vel || []); return vs.some(q => Math.abs(q.vx || 0) >= 9) && !m.proj; });
+  ok('aucun des cinq n’a de course en spécial côté', !['yoru', 'tibur', 'ortie', 'senn', 'rivet'].some(id => dashers.includes(id)), dashers.join(' '));
+  ok('aucun des trois nouveaux n’a de contre', !['yoru', 'tibur', 'ortie'].some(id => Object.values(CHARS[id].moves).some(m => m.counter)));
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
