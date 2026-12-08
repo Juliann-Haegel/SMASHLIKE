@@ -75,9 +75,8 @@ GOR.moves = {
   bair: { clip: 'Double_Combo_Attack', ramp: 3, legs: 1, out: 10, k: [[0, 53], [8, 58], [14, 64], [22, 70], [38, 80]] },
   uair: { clip: 'slide_right', ramp: 3, out: 10, k: [[0, 1], [6, 5], [10, 8], [14, 9], [34, 2]] },
   dair: { clip: 'Attack', legs: 1, out: 12, k: [[0, 6], [7, 19], [11, 31.4], [13, 33], [18, 34.5], [28, 38], [48, 44]] },
-  nspecial: { clip: 'Punch_Combo_1', k: [[0, 14], [10, 22], [15, 26], [22, 28], [46, 21]] },
-  dspecial: { clip: 'Block1', blend: 3, k: [[0, 26], [4, 31], [27, 33], [50, 52]] },
-  counterAtk: { clip: 'Left_Hook_from_Guard', blend: 3, k: [[0, 5.5], [4, 7.5], [10, 10], [18, 14], [38, 25]] },
+  nspecial: { clip: 'Attack', out: 10, k: [[0, 8], [12, 22], [18, 30.5], [21, 34], [32, 40], [50, 60]] },                 // secousse : le poing s'abat au sol
+  dspecial: { clip: 'Block1', blend: 3, out: 8, rise: [[0, 0], [5, 20], [10, 0], [15, 22], [21, 0], [38, 0]], k: [[0, 26], [6, 31], [14, 33], [24, 40], [38, 52]] },   // jeu de jambes : deux sautillements en garde
   grab: { clip: 'Punch_Combo_1', blend: 4, k: [[0, 12], [8, 18.5], [12, 20], [36, 12]] },
   dashGrab: { clip: 'Punch_Combo_1', blend: 4, k: [[0, 12], [11, 18.5], [14, 20], [44, 12]] },
   ledgeAtk: { clip: 'Punch_Combo_1', k: [[0, 21.5], [24, 25.5], [27, 28], [54, 21.5]] },
@@ -154,6 +153,7 @@ function gorPose(P, f, U, fr) {
         if (tb.pitch) { const s0 = m.parts[0].s, e1 = m.parts[m.parts.length - 1].e; A.pitch = tb.pitch * (mt < s0 ? easeIO(mt / s0) : mt <= e1 ? 1 : 1 - easeIO((mt - e1) / Math.max(1, m.total - e1))); A.py = h * 0.55; }
         if (tb.legs && air) A.legs = 1;
         if (tb.dy) th = Y + tb.dy;
+        if (tb.rise) A.oy = gorTime({ k: tb.rise }, m, mt);
         if (tb.arms) A.arms = { clip: tb.arms, f: gorTime({ k: tb.ka }, m, mt) };
         if (tb.out && mt > m.total - tb.out) { A = air ? fall() : idle(); A.blend = tb.out; key = 'out' + m.name; if (!air) th = 0.8; }
       } else A = idle();

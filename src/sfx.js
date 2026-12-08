@@ -35,7 +35,7 @@ const soundOf = ch => (ch && SOUND[ch.id]) || { v: 'man', p: 140, step: 'boot' }
 const VOWEL = { a: [800, 1250], e: [520, 1850], i: [310, 2350], o: [460, 860], u: [340, 720] };
 // Élément d'un projectile → famille de bruit d'impact.
 const PROJ_EL = { arrow: 'pierce', dagger: 'pierce', dart: 'pierce', axe: 'slash', blade: 'slash', wave: 'slash', shard: 'slash', comet: 'fire', meteor: 'fire', ember: 'fire', gust: 'wind', roar: 'wind', foam: 'wind',
-  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire', shuriken: 'slash', kunai: 'pierce', saw: 'slash', keg: 'blunt' };
+  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire', shuriken: 'slash', kunai: 'pierce', saw: 'slash', keg: 'blunt', quake: 'blunt', clod: 'blunt' };
 const elFamily = el => (!el ? 'blunt' : el === 'slash' || el === 'blunt' || el === 'fire' || el === 'wind' || el === 'magic' || el === 'pierce' ? el : PROJ_EL[el] || 'magic');
 
 // --- briques : chacune pose quelques nœuds sur le contexte audio `ac`, branchés sur `out`, à partir de l'instant t0.

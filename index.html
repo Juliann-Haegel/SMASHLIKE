@@ -467,8 +467,8 @@ defChar('plume', {
 // ---------- GAROK : gorille cuirassé — boxeur lourd. Tout son kit suit les animations de son modèle 3D (src/gorilla.js). ----------
 // Les zones de frappe sont relevées sur la trajectoire des poings et des pieds du modèle (test/track.js).
 defChar('garok', {
-  name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Onde de choc à distance, charge blindée tête baissée, garde qui renvoie les coups, uppercut vrillé.',
-  trait: 'Garde-contre',
+  name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Secousse qui court au sol et soulève (on la saute), charge blindée tête baissée, jeu de jambes qui le rend vif quelques secondes, uppercut vrillé.',
+  trait: 'Jeu de jambes',
   weight: 138, walk: 5.5, initDash: 10.4, run: 10.4, dashLen: 12, traction: 0.58,
   air: 5.6, airAdd: 0.34, airFric: 0.06, grav: 0.53, fall: 9.2, jump: 13.4, shorthop: 9.0, djump: 12.4,
   h: 116, w: 62, range: 92, pow: 1.26,
@@ -514,8 +514,8 @@ defChar('garok', {
   uair: move('uair', 34, [hp(6, 10, thrust('hand', 90, 34, 82, 26, { px: 5, py: 88 }), 12.5, 88, 30, 92)], { air: true, landLag: 9, ac: [3, 26] }),
   // Coup de pied plongeant.
   dair: move('dair', 48, [hp(12, 18, thrust('hand', -130, 6, 62, 28, { px: 96, py: 66 }), 15, 285, 30, 86)], { air: true, landLag: 16, ac: [5, 40] }),
-  // Onde de choc : un direct qui part devant lui.
-  nspecial: move('nspecial', 46, [], { proj: { at: 15, x: 88, y: 92, vx: 10.5, r: 24, life: 32, dmg: 10.5, ang: 42, bkb: 42, kbg: 62, kind: 'wave' } }),
+  // Secousse : il cogne le sol ; l'onde court par terre, soulève qui s'y tient et s'arrête au bord. On la saute.
+  nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 66, y: 18, vx: 10.5, vy: 0, grav: 0.7, roll: true, groundOnly: true, r: 22, life: 44, dmg: 10.5, ang: 80, bkb: 60, kbg: 60, kind: 'quake' } }),
   // Charge blindée, tête baissée.
   sspecial: move('sspecial', 56, [hp(10, 34, zone(42, 66, 36), 14.5, 42, 62, 80)], { armor: [5, 34], vel: { s: 8, e: 34, vx: 9.4 } }),
   // Uppercut vrillé : monte en tournant, poing levé.
@@ -525,9 +525,8 @@ defChar('garok', {
     hp(24, 25, zone(6, 124, 42), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(6, 140, 42), 6, 78, 60, 92, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -16.2 }, { s: 9, e: 36, drift: 4.5 }], armor: [4, 9], helpless: true, ledgeFrom: 18, once: 'up' }),
-  // Garde : s'il est frappé pendant qu'il la tient, il rend le coup d'un crochet.
-  dspecial: move('dspecial', 50, [], { counter: [4, 27] }),
-  counterAtk: move('counterAtk', 38, [hp(4, 10, thrust('hand', 15, 24, 84, 30, { px: 5, py: 80 }), 11, 361, 55, 94)], { noClank: true }),
+  // Jeu de jambes : deux sautillements, et le voilà vif quelques secondes — il court, marche et se déplace en l'air bien plus vite.
+  dspecial: move('dspecial', 38, [], { haste: { at: 14, dur: 330 } }),
 }));
 
 // ---------- BAKO (identifiant « brak ») : mandrill — bras immenses, poing gardé en réserve, coup de boule qui plante, portage ----------
@@ -684,8 +683,8 @@ defChar('tic', {
 // ---------- ROTIN : pantin d'entraînement — bâton long. Tout son kit suit les animations de son modèle (src/pantin.js). ----------
 // Mannequin et animations : « KayKit Character Animations » de Kay Lousberg (CC0). Les zones de frappe suivent le bâton (test/track.js).
 defChar('rotin', {
-  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, bondit pour l\'abattre, s\'envole en hélice. Bâton en travers (spécial bas) : il encaisse sans reculer et renvoie les projectiles.',
-  trait: 'Encaisse et renvoie', tipper: 1.15, blunt: true,
+  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice. Moulinet (spécial bas, à maintenir) : le bâton tourne devant lui, hache ce qui approche et renvoie les projectiles.',
+  trait: 'Moulinet qui renvoie', tipper: 1.15, blunt: true,
   weight: 106, walk: 5.8, initDash: 10.4, run: 9.6, dashLen: 11, traction: 0.6,
   air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
   h: 100, w: 44, range: 104,
@@ -727,8 +726,8 @@ defChar('rotin', {
   dair: move('dair', 46, [hp(12, 18, thrust('wpn', -64, 30, 85, 15, { px: -3, py: 28 }), 13, 280, 30, 82)], { air: true, landLag: 15, ac: [5, 38] }),
   // Javelot : il lance son bâton droit devant, puis en sort un autre de son dos.
   nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 55, y: 55, vx: 13, r: 13, life: 30, dmg: 9, ang: 42, bkb: 42, kbg: 66, kind: 'staff', uniq: true } }),
-  // Bond en avant, le bâton s'abat à la retombée.
-  sspecial: move('sspecial', 56, [hp(24, 29, arc('wpn', 92, -3, 85, 18, { px: 14, py: 31 }), 14.5, 42, 50, 94)], { vel: { s: 8, e: 26, vx: 7.2 } }),
+  // Grande fauche : le bâton tenu par le bout rase le sol très loin devant. Qui a les pieds par terre tombe à la renverse.
+  sspecial: move('sspecial', 50, [hp(16, 20, thrust('wpn', -3, 30, 132, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
   // Hélice : le bâton tournoie au-dessus de sa tête et l'emporte.
   uspecial: move('uspecial', 60, [
     hp(8, 10, zone(0, 78, 44), 3, 88, 70, 10, { dir: 'away' }),
@@ -736,8 +735,10 @@ defChar('rotin', {
     hp(24, 25, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
-  // Bâton en travers : il encaisse sans broncher, renvoie les projectiles, puis repousse d'un coup sec.
-  dspecial: move('dspecial', 44, [hp(16, 19, zone(40, 38, 26), 10, 40, 60, 78)], { armor: [3, 15], deflect: { s: 3, e: 17, x: 18, r: 46 } }),
+  // Moulinet : le bâton tourne devant lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche, renvoie les projectiles, et finit d'un coup sec.
+  dspecial: move('dspecial', 46, [
+    hp(8, 9, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5 }), hp(12, 13, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(16, 17, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
+    hp(23, 26, zone(42, 42, 34), 6, 42, 58, 88, { g: 3 })], { sustain: { s: 8, e: 20, max: 4 }, deflect: { s: 6, e: 22, x: 20, r: 50 } }),
 }));
 
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
@@ -886,7 +887,7 @@ defChar('zig', {
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('groik', {
-  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
+  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Bourbier : une motte de boue qui laisse une flaque où l\'adversaire court et saute mal. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
   trait: 'Terrier', blunt: true,
   weight: 112, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
   air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -922,8 +923,9 @@ defChar('groik', {
   // Caillou : il ricoche trois fois sur le sol. Spécial maintenu : il en ramasse un plus gros.
   nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 },
     charge: 15, chargeMax: 42, projCharge: 0.12, projGrow: { r: 0.8, dmg: 0.9, kbg: 0.3 } }),
-  // Coup de groin : charge tête baissée qui envoie en l'air.
-  sspecial: move('sspecial', 58, [hp(12, 30, zone(30, 26, 26), 12, 82, 72, 70)], { vel: { s: 10, e: 30, vx: 10 }, armor: [8, 20] }),
+  // Bourbier : une motte de boue lancée en cloche. Elle cogne au passage et laisse une flaque où l'adversaire s'englue (une seule à la fois).
+  sspecial: move('sspecial', 46, [], { proj: { at: 18, x: 30, y: 62, vx: 6.6, vy: -6.4, grav: 0.5, r: 14, life: 110, dmg: 7, ang: 62, bkb: 40, kbg: 36, kind: 'clod', pierce: true, spin: 0.3, crash: true,
+    burst: { kind: 'mud', r: 52, dmg: 0, ang: 0, bkb: 0, kbg: 0, life: 330, mud: true, arm: 9999, spin: 0 } }, turn: true }),
   // Bond, le gourdin dressé.
   uspecial: move('uspecial', 56, [
     hp(7, 10, zone(0, 36, 36), 4, 88, 70, 10, { dir: 'away' }),
@@ -1154,7 +1156,7 @@ defChar('aldric', {
 
 // ---------- SENN : vieux maître — mains nues, coups courts et rapides, onde de souffle, contre ----------
 defChar('senn', {
-  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Esquive du maître : il attend le coup, le laisse passer et répond d\'une paume en pleine poitrine.',
+  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
   trait: 'Mains nues', ownKit: true,
   weight: 92, walk: 6.4, initDash: 11.6, run: 11.2, dashLen: 11, traction: 0.62,
   air: 6.2, airAdd: 0.42, airFric: 0.07, grav: 0.5, fall: 9.2, jump: 13.2, shorthop: 9.0, djump: 12.8,
@@ -1195,7 +1197,7 @@ defChar('senn', {
   // Talon plongeant.
   dair: move('dair', 40, [hp(10, 13, thrust('foot', -88, 16, 62, 17, { py: 30 }), 12, 275, 26, 82), hp(14, 20, thrust('foot', -88, 16, 56, 15, { py: 30 }), 7, 60, 30, 60)], { air: true, landLag: 14, ac: [4, 32] }),
   // Point vital : deux doigts au creux de l'épaule. Une cible au sol reste figée un instant ; en l'air, c'est une simple pichenette.
-  nspecial: move('nspecial', 34, [hp(9, 11, thrust('hand', 0, 14, 54, 14, { py: 48 }), 4, 70, 30, 30, { snare: 18, pin: true })]),
+  nspecial: move('nspecial', 34, [hp(9, 12, thrust('hand', 0, 10, 64, 20, { py: 48 }), 4, 70, 30, 30, { snare: 30, pin: true })]),
   // Retournement : il saisit le bras tendu — même derrière un bouclier — pivote et jette derrière lui.
   sspecial: move('sspecial', 46, [hp(10, 12, thrust('hand', -8, 14, 52, 15, { py: 46 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 66, dir: 'back' } })], { vel: { s: 4, e: 9, vx: 5.5 }, turn: true }),
   // Envol : coup de pied tournoyant qui l'emporte vers le haut.
@@ -1203,9 +1205,8 @@ defChar('senn', {
     hp(7, 9, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, link: [0, 70, 7] }), hp(12, 14, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 1, link: [0, 70, 7] }),
     hp(17, 19, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 2, link: [0, 70, 7] }), hp(23, 27, zone(10, 66, 34), 6, 72, 54, 106, { g: 3 })],
     { vel: [{ s: 6, e: 24, vy: -9.6, drift: 4.8 }], helpless: true, ledgeFrom: 12, once: 'up' }),
-  // Esquive du maître : s'il est frappé pendant qu'il attend, il laisse passer le coup et répond d'une paume.
-  dspecial: move('dspecial', 46, [], { counter: [4, 24] }),
-  counterAtk: move('counterAtk', 36, [hp(4, 9, thrust('hand', 0, 20, 72, 24, { px: 4, py: 46 }), 13, 361, 55, 100)], { noClank: true }),
+  // Paume différée : une tape presque sans force ; la marque qu'elle laisse éclate deux secondes plus tard (on peut s'en garder).
+  dspecial: move('dspecial', 36, [hp(11, 13, thrust('hand', 0, 12, 62, 19, { py: 46 }), 2, 60, 18, 8, { doom: { t: 120, burst: { kind: 'blast', r: 44, dmg: 13, ang: 80, bkb: 58, kbg: 94, life: 6 } } })]),
 }));
 
 // ---------- Rivet : mécha de chantier (modèle « Animated Mech Pack », Quaternius, CC0) ----------
@@ -1434,7 +1435,7 @@ const PERSO = {
   mio: { bio: 'Petit squelette médium, une bougie sur le crâne. S\'excuse tout le temps, a peur des esprits qu\'elle invoque… mais ne lâche jamais.',
     intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
     win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
-  garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Sa garde est aussi sa meilleure attaque.',
+  garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Lourd, mais étonnamment vif dès qu\'il se met à sautiller.',
     intro: ['Hmf. Approche.', 'Garok attend.'], ko: ['Hmf.', 'Suivant.', 'Trop léger.'], ouch: ['Grrrh.', 'Rayé mon armure.'], taunt: ['Garok fort.'],
     win: 'Garok debout. Toi, non.', onKo: 'smug', onHit: 'angry', fear: 0 },
   tic: { bio: 'Sentinelle du désert, polie et très littérale. Obsédée par l\'heure, ne comprend pas les blagues et le dit.',
@@ -1602,7 +1603,7 @@ class Fighter {
     this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.stale = []; this.staleSeq = -1; this.wallT = 0; this.wallAway = 0; this.wallJumps = 0; this.footCd = 0; this.fxJ = 0;
-    this.cloak = 0; this.hex = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
+    this.cloak = 0; this.hex = 0; this.haste = 0; this.mud = 0; this.doom = null; this.loops = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
   }
 }
 
@@ -1727,9 +1728,10 @@ class Game {
     a.facing = sgn(v.x - a.x) || a.facing;
   }
 
+  spd(f) { return (f.haste > 0 ? 1.35 : 1) * (f.mud > 0 ? 0.45 : 1); }   // vitesse au sol : jeu de jambes, boue
   startMove(f, name, by) {
     const m = f.ch.moves[name];
-    f.state = 'attack'; f.t = 0; f.move = m; f.mt = 0; f.hitIds = {}; f.charge = 0; f.lying = false;
+    f.state = 'attack'; f.t = 0; f.move = m; f.mt = 0; f.hitIds = {}; f.loops = 0; f.charge = 0; f.lying = false;
     f.chargeBy = by || 'a'; f.dmgMul = 1; f.moveAir = !f.grounded; f.moveSeq++; f.tumble = false; f.steerP = null;
   }
   startSpecial(f) {
@@ -1823,6 +1825,12 @@ class Game {
     if (f.fxJ > 0) f.fxJ--;
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
     f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
+    if (f.haste > 0) f.haste--;                                              // jeu de jambes : il court et saute plus vite
+    if (f.mud > 0) f.mud--;                                                  // englué dans une flaque de boue
+    if (f.doom) {                                                            // paume différée : la marque éclate à retardement
+      if (f.state === 'dead' || f.state === 'respawn') f.doom = null;
+      else if (--f.doom.t <= 0) { const b = f.doom.b; this.projs.push(Object.assign({ owner: f.doom.by, x: f.x, y: f.y - ch.h * 0.5, vx: 0, vy: 0, t: 0, g: 0, dir: 'face', grav: 0, stick: false, arm: 0, wind: 0, pierce: true, stuck: null, hit: {}, boom: 0, v0: 0, back: false }, b)); this.ev('blast', f.x, f.y - ch.h * 0.5, b.r); f.doom = null; }
+    }
     if (f.cloak > 0) f.cloak--;                                              // camouflage : presque invisible tant qu'il dure
     if (f.hex > 0) { f.hex--; if (f.hex % 40 === 0 && f.state !== 'dead' && f.state !== 'respawn') this.ev('curse', f.x, f.y - ch.h * 0.6, 1); }   // maléfice du crapaud : sauts raccourcis
     if (f.curse > 0) {                                                       // malédiction : un point de dégâts toutes les demi-secondes
@@ -1848,7 +1856,7 @@ class Game {
         if (c.buf.jump > 0) { c.buf.jump = 0; f.sh = true; } // deux touches de saut = petit saut
         if (f.t >= ch.squat) {
           const full = !f.sh && (c.d.jump || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.ly < -0.6));
-          f.vy = -(full ? ch.jump : ch.shorthop) * (f.hex > 0 ? 0.62 : 1);
+          f.vy = -(full ? ch.jump : ch.shorthop) * (f.hex > 0 ? 0.62 : 1) * (f.mud > 0 ? 0.78 : 1);
           f.vx = clamp(f.vx, -ch.air * 1.25, ch.air * 1.25);
           this.unground(f); this.setState(f, 'air'); f.jumps = ch.airJumps; f.shortHopped = !full;
           this.ev('jump', f.x, f.y);
@@ -2041,7 +2049,7 @@ class Game {
 
   // Déplacement au sol : marche, élan initial (dash), course, demi-tour, freinage.
   startDash(f, d) {
-    f.facing = d; f.gm = 'dash'; f.gmT = 0; f.vx = d * f.ch.initDash;
+    f.facing = d; f.gm = 'dash'; f.gmT = 0; f.vx = d * f.ch.initDash * this.spd(f);
     this.ev('dash', f.x, f.y, d);
   }
   stepGround(f) {
@@ -2054,11 +2062,11 @@ class Game {
       case 'stand': case 'walk':
         if (c.fxT > 0 && ax > 0.75) { c.fxT = 0; this.startDash(f, c.fx); break; }
         if (c.ly > 0.6 && ax < 0.5) { f.crouch = true; f.gm = 'stand'; f.vx = approach(f.vx, 0, tr); }
-        else if (ax > 0.2) { f.facing = dir; f.gm = 'walk'; f.vx = approach(f.vx, c.lx * ch.walk, sgn(f.vx) === dir ? ch.walk * 0.14 : tr + ch.walk * 0.14); }
+        else if (ax > 0.2) { f.facing = dir; f.gm = 'walk'; f.vx = approach(f.vx, c.lx * ch.walk * this.spd(f), sgn(f.vx) === dir ? ch.walk * 0.14 : tr + ch.walk * 0.14); }
         else { f.gm = 'stand'; f.vx = approach(f.vx, 0, tr); }
         break;
       case 'dash':
-        f.vx = f.facing * ch.initDash;
+        f.vx = f.facing * ch.initDash * this.spd(f);
         if (c.fxT > 0 && c.fx === -f.facing) { c.fxT = 0; this.startDash(f, -f.facing); break; }
         if (f.gmT >= ch.dashLen) {
           if (ax > 0.6 && dir === f.facing) { f.gm = 'run'; f.gmT = 0; }
@@ -2066,7 +2074,7 @@ class Game {
         }
         break;
       case 'run':
-        if (ax > 0.6 && dir === f.facing) f.vx = approach(f.vx, f.facing * ch.run, ch.run * 0.1);
+        if (ax > 0.6 && dir === f.facing) f.vx = approach(f.vx, f.facing * ch.run * this.spd(f), ch.run * 0.1);
         else if (ax > 0.6 && dir === -f.facing) { f.gm = 'turn'; f.gmT = 0; f.facing = -f.facing; }   // se retourne tout de suite : saut + aérienne arrière
         else { f.gm = 'brake'; f.gmT = 0; }
         break;
@@ -2074,7 +2082,7 @@ class Game {
         f.vx = approach(f.vx, 0, tr * 1.8);
         if (f.gmT >= 9) {
           f.gmT = 0;
-          if (ax > 0.6 && dir === f.facing) { f.gm = 'run'; f.vx = f.facing * ch.run * 0.7; } else f.gm = 'stand';
+          if (ax > 0.6 && dir === f.facing) { f.gm = 'run'; f.vx = f.facing * ch.run * 0.7 * this.spd(f); } else f.gm = 'stand';
         }
         break;
       case 'brake':
@@ -2122,7 +2130,7 @@ class Game {
     const c = f.ctl, ch = f.ch, ax = Math.abs(c.lx);
     // vol plané : saut maintenu pendant la chute
     if (ch.glide && f.state === 'air' && c.d.jump && f.vy > 0.4 && f.glideT < 170) { f.glide = true; f.glideT++; f.ff = false; }   // bas maintenu : descente plus franche, mais toujours en planant
-    const cap = f.glide ? ch.air * 1.25 : ch.air;
+    const cap = (f.glide ? ch.air * 1.25 : ch.air) * (f.haste > 0 ? 1.2 : 1);
     if (ax > 0.2) {
       const acc = (ch.airBase + ch.airAdd * ax) * ctrl;
       if (Math.abs(f.vx) <= cap || sgn(f.vx) !== sgn(c.lx)) f.vx = approach(f.vx, c.lx * cap, acc);
@@ -2241,6 +2249,7 @@ class Game {
       }
     }
     f.mt++;
+    if (m.sustain && f.mt === m.sustain.e && c.d.special && f.loops < m.sustain.max) { f.mt = m.sustain.s; f.loops++; f.hitIds = {}; }   // coup tenu : la fenêtre active reprend tant que spécial reste enfoncé
     const t = f.mt;
     if (f.grounded) f.vx = approach(f.vx, 0, ch.traction * 0.9);
     else this.airPhysics(f, 1);
@@ -2303,6 +2312,7 @@ class Game {
       }
       if (t === a.at + a.dur) { f.vx *= 0.3; f.vy *= 0.3; }
     }
+    if (m.haste && t === m.haste.at) { f.haste = m.haste.dur; this.ev('boost', f.x, f.y - ch.h * 0.5, f.facing); }       // jeu de jambes
     if (m.cloak && t === m.cloak.at) { f.cloak = m.cloak.dur; this.ev('puff', f.x, f.y - ch.h * 0.5); }                 // camouflage : il s'efface dans un nuage
     if (m.fly && t >= m.fly.s && t <= m.fly.e) {                                                                        // vol libre : le stick dirige, dans toutes les directions
       const q = m.fly; if (t === q.s && f.grounded) { this.unground(f); f.moveAir = true; f.y -= 1; }
@@ -2656,6 +2666,15 @@ class Game {
       return;
     }
     if (h.hex && !v.armor) { v.hex = Math.max(v.hex, h.hex); this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }
+    if (h.doom && !v.armor && !v.doom) { v.doom = { t: h.doom.t, max: h.doom.t, by: a.id, b: h.doom.burst }; this.ev('curse', v.x, v.y - v.ch.h * 0.6, 3); }   // paume différée : la marque est posée
+    if (h.trip && !proj && v.grounded && !v.armor && v.state !== 'buried' && v.state !== 'down' && v.state !== 'downbound' && v.state !== 'held' && v.state !== 'holding') {   // fauche : la cible au sol tombe à la renverse
+      const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8; v.cloak = 0;
+      if (v.grabbed) { const q = v.grabbed; q.grabbedBy = null; v.grabbed = null; this.setState(q, q.grounded ? 'ground' : 'air'); }
+      this.setState(v, 'downbound'); v.vx = dirx * 3; v.vy = v.lvx = v.lvy = 0; v.tumble = false;
+      v.hitlag = hl; a.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame; if (sKey) this.staleAdd(a, sKey, a.moveSeq);
+      this.ev('hit', hx, hy, 30, dirx); this.ev('bounce', v.x, v.y);
+      return;
+    }
     if (h.snare && (proj || h.pin) && v.grounded && !v.armor && v.state !== 'stun' && v.state !== 'buried') {   // piège à mâchoires : la cible au sol reste prise par la cheville
       const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8;
       if (v.grabbed) { const q = v.grabbed; q.grabbedBy = null; v.grabbed = null; this.setState(q, q.grounded ? 'ground' : 'air'); }
@@ -2792,7 +2811,7 @@ class Game {
     };
     pr.snare = p.snare || 0; if (p.held) f.heldP = pr; pr.swap = !!p.swap; pr.crash = !!p.crash;
     pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
-    pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
+    pr.groundOnly = !!p.groundOnly; pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
       let best = null; for (const sf of this.surfaces) if (pr.x >= sf.x1 && pr.x <= sf.x2 && sf.y >= f.y - 40 && sf.y <= f.y + 90 && (!best || sf.y < best.y)) best = sf;
@@ -2812,6 +2831,7 @@ class Game {
       if (p.fin && p.life <= 5) { Object.assign(p, p.fin, { rehit: 0, hit: {}, fin: null }); }      // dernier souffle de la colonne : il éjecte
       if (p.rehit && p.hit && p.t % p.rehit === 0) p.hit = {};
       if (p.fuse && p.burst && p.life <= 0) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r); }   // mèche consumée : il saute
+      if (p.mud) for (const v of this.fighters) if (v.id !== p.owner && v.grounded && Math.abs(v.x - p.x) < p.r + 8 && Math.abs(v.y - (p.y + p.r * 0.55)) < 16) v.mud = 3;   // flaque de boue : qui marche dedans s'englue
       if (p.pulse && p.t > 0 && p.t % p.pulse.every === 0 && p.life > 0) {                           // chaudron : il crache un bouillon à intervalles réguliers
         const b = p.pulse.burst; this.projs.push(Object.assign({ owner: p.owner, x: p.x, y: p.y - (b.lift || 0), vx: 0, vy: 0, t: 0, g: 0, dir: 'face', grav: 0, stick: false, arm: 0, wind: 0, pierce: true, stuck: null, hit: {}, boom: 0, v0: 0, back: false }, b));
         this.ev('blast', p.x, p.y - (b.lift || 0), b.r);
@@ -2857,7 +2877,8 @@ class Game {
           if (py <= sf.y - p.r * 0.8 + 0.01 + p.vy && p.y >= sf.y - p.r * 0.8 && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y - p.r * 0.8; p.vy = 0; break; }
         }
         if (p.crash && p.burst && p.vy > 0) for (const sf of this.surfaces) {   // se brise au sol : devient son éclat
-          if (py <= sf.y + 0.01 && p.y >= sf.y - 4 && p.x >= sf.x1 && p.x <= sf.x2) { const b = p.burst; Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, crash: false }); this.ev('blast', p.x, p.y, p.r); break; }
+          if (py <= sf.y + 0.01 && p.y >= sf.y - 4 && p.x >= sf.x1 && p.x <= sf.x2) { const b = p.burst; if (b.mud) for (const q of this.projs) if (q !== p && q.mud && q.owner === p.owner) q.life = 0;   // une seule flaque à la fois
+            Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, crash: false }); this.ev(b.mud ? 'splash' : 'blast', p.x, b.mud ? sf.y : p.y, p.r); break; }
         }
         if (p.stick && p.vy > 0) for (const sf of this.surfaces) {
           if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
@@ -2885,7 +2906,7 @@ class Game {
       }
       if (p.life <= 0) continue;
       for (const v of this.fighters) {
-        if (v.id === p.owner || !this.hittable(v) || p.t < p.arm) continue;
+        if (v.id === p.owner || !this.hittable(v) || p.t < p.arm || (p.groundOnly && !v.grounded)) continue;
         if (p.pierce) {
           if (!p.hit[v.id] && this.overlap(p.x, p.y, p.r, v)) { p.hit[v.id] = 1; this.applyHit(this.fighters[p.owner], v, p, 1, v.x, v.y - v.ch.h * 0.5, p, null); }
           continue;
@@ -2923,7 +2944,7 @@ class Game {
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
     f.pct = 0; f.sips = 0; f.honed = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
-    f.cloak = 0; f.hex = 0; f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
+    f.cloak = 0; f.hex = 0; f.haste = 0; f.mud = 0; f.doom = null; f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
   }
   finish(timeout) {
     if (this.over) return;
@@ -2996,14 +3017,14 @@ class AI {
       if (adx < 100 && ady < 40 && o.grounded && rnd() < p * 0.07) return sp(dir, 0, 60);                                            // coup de boule
       if (adx > 50 && adx < 135 && ady < 30 && o.grounded && rnd() < p * 0.05) return sp(0, 1, 50);                                  // tambour
     } else if (id === 'garok') {
-      if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 95 && ady < 50 && rnd() < p * 0.16) return sp(0, 1, 70);              // garde-contre face à une attaque
-      if (adx > 120 && adx < 280 && ady < 44 && rnd() < p * 0.06) return sp(0, 0, 45);                                               // onde de choc
+      if (!f.haste && f.grounded && (adx > 260 || oOff) && rnd() < p * 0.06) return sp(0, 1, 90);                                     // jeu de jambes, quand il a le temps
+      if (o.grounded && adx > 110 && adx < 420 && ady < 40 && rnd() < p * 0.07) return sp(0, 0, 45);                                  // secousse au sol
       if (adx > 110 && adx < 260 && ady < 36 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 80);                               // charge blindée
     } else if (id === 'rotin') {
-      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40);   // bâton en travers : renvoie le projectile
+      if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40, 24);   // moulinet : renvoie le projectile
       if (adx > 170 && adx < 400 && ady < 40 && rnd() < p * 0.06) return sp(0, 0, 50);                                                // javelot
-      if (adx > 110 && adx < 190 && ady < 50 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 70);                               // bond-frappe
-      if (o.state === 'attack' && o.move && o.move.parts.length && o.mt <= o.move.parts[0].s && adx < 100 && ady < 50 && rnd() < p * 0.1) return sp(0, 1, 60);             // encaisse et repousse
+      if (adx > 90 && adx < 165 && ady < 30 && o.grounded && f.grounded && rnd() < p * 0.08) return sp(dir, 0, 60);                   // grande fauche
+      if (adx < 78 && ady < 50 && rnd() < p * 0.06) return sp(0, 1, 60, 20 + Math.floor(rnd(30)));                                     // moulinet tenu au contact
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé
@@ -3029,7 +3050,7 @@ class AI {
     } else if (id === 'groik') {
       if (adx > 110 && adx < 300 && ady < 50 && f.grounded && !oOff && rnd() < p * 0.06) return sp(dir * 0.3, 1, 90);                 // terrier
       if (adx > 190 && adx < 420 && dy > -60 && dy < 70 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 60, adx > 280 ? 16 + Math.floor(rnd(44)) : 0);   // caillou ricochet, plus gros s'il a le temps
-      if (adx > 80 && adx < 200 && ady < 34 && o.grounded && rnd() < p * 0.05) return sp(dir, 0, 60);                                // charge du groin
+      if (o.grounded && !own('mud') && !own('clod') && adx > 170 && adx < 310 && ady < 50 && rnd() < p * 0.08) return sp(dir, 0, 60);  // bourbier sous les pieds de l'adversaire
     } else if (id === 'sylve') {
       if (adx > 190 && adx < 620 && ady < 150 && rnd() < p * 0.12) { const ok = sp(dir * 0.3, 0, 50, adx > 320 ? 12 + Math.floor(rnd(30)) : 0); this.aimLy = clamp(dy / Math.max(120, adx) * 1.6, -1, 1); return ok; }   // tir visé, incliné vers la cible
       if (adx > 60 && adx < 170 && dy > -90 && dy < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                    // volée
@@ -3049,8 +3070,8 @@ class AI {
       if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
     } else if (id === 'senn') {
       if (f.grounded && o.grounded && adx > 40 && adx < 78 && ady < 30 && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.07)) return sp(dir, 0, 50);   // retournement, surtout sur un bouclier
-      if (f.grounded && o.grounded && adx < 72 && ady < 30 && o.state !== 'shield' && !o.snare && rnd() < p * 0.1) return sp(dir * 0.3, 0, 40);              // point vital : la cible reste figée
-      if (adx < 110 && ady < 50 && o.state === 'attack' && o.mt < 8 && rnd() < p * 0.12) return sp(0, 1, 50);                                              // garde : il attend le coup
+      if (f.grounded && o.grounded && adx < 82 && ady < 30 && o.state !== 'shield' && !o.snare && rnd() < p * 0.22) return sp(dir * 0.3, 0, 40);              // point vital : la cible reste figée
+      if (!o.doom && adx < 78 && ady < 36 && o.state !== 'shield' && rnd() < p * (o.snare ? 0.5 : 0.2)) return sp(0, 1, 44);                                                                         // paume différée
     } else if (id === 'rivet') {
       if (adx > 80 && adx < 230 && dy > -50 && dy < 30 && rnd() < p * 0.07) return sp(dir * 0.3, 0, 60);                                                     // rayon de découpe
       if (f.grounded && o.grounded && !own('saw') && adx > 150 && adx < 520 && ady < 40 && rnd() < p * 0.08) return sp(dir, 0, 50);                          // scie lâchée au sol
@@ -3607,7 +3628,11 @@ function consumeEvents(g, snd) {
         addPart({ kind: 'star', x: e.x, y: e.y, life: 12, max: 12, col: '#bfe3ff', size: 70, rot: rnd(TAU) }); addPart({ kind: 'ring', x: e.x, y: e.y, life: 12, max: 12, col: '#ffffff', size: 30 });
         for (let i = 0; i < 8; i++) { const a = rnd(-0.7, 0.7) + ((e.b || 1) > 0 ? 0 : Math.PI), sp = rnd(5, 13); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 16), max: 16, col: '#dbeafe', size: rnd(2, 5) }); }
         snd && snd.play('tip'); break;
-      case 'shot': snd && snd.play('blast'); break;      // tromblon : la détonation (la gerbe est dessinée avec le coup)
+      case 'shot': snd && snd.play('blast'); break;
+      case 'splash':                                    // la motte s'écrase : gerbe de boue
+        for (let i = 0; i < 12; i++) { const a = rnd(-Math.PI, 0), v = rnd(2, 7); addPart({ kind: 'spark', x: e.x, y: e.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(10, 18), max: 18, col: i % 3 ? '#6b4a2b' : '#8b6b47', size: rnd(3, 6) }); }
+        for (let i = 0; i < 4; i++) addPart({ kind: 'dust', x: e.x + rnd(-24, 24), y: e.y - 3, vx: rnd(-1.5, 1.5), vy: rnd(-1, -0.2), life: 16, max: 16, col: '#8b6b47', size: rnd(7, 12) });
+        snd && snd.play('land'); break;      // tromblon : la détonation (la gerbe est dessinée avec le coup)
       case 'blast': {
         const r = e.a || 50;
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 16, max: 16, col: '#ffffff', size: r * 0.7 }); addPart({ kind: 'ring', x: e.x, y: e.y, life: 22, max: 22, col: '#a5f3fc', size: r });
@@ -3696,6 +3721,9 @@ function fighterFx(g, f) {
   if (f.state === 'dead' || f.hidden) return;
   if (f.curse > 0 && g.frame % 7 === 0) addPart({ kind: 'flame', x: f.x + rnd(-16, 16), y: f.y - f.ch.h * rnd(0.15, 0.95), vx: rnd(-0.3, 0.3), vy: rnd(-1.2, -0.5), life: 18, max: 18, col: g.frame % 14 ? '#c084fc' : '#86efac', size: rnd(2.5, 5) });
   const ch = f.ch, kind = ch.look.kind, L = colorsOf(f), fr = g.frame;
+  if (f.haste > 0 && Math.abs(f.vx) > 2 && fr % 2 === 0) addPart({ kind: 'spark', x: f.x - f.facing * rnd(8, 24), y: f.y - ch.h * rnd(0.15, 0.85), vx: -sgn(f.vx) * rnd(3, 7), vy: 0, life: 8, max: 8, col: fr % 4 ? L.accent : '#ffffff', size: rnd(2, 4) });   // jeu de jambes : des traits de vitesse derrière lui
+  if (f.haste > 0 && fr % 12 === 0) addPart({ kind: 'sparkle', x: f.x + rnd(-14, 14), y: f.y - rnd(0, 10), vy: rnd(-1.4, -0.6), life: 14, max: 14, col: L.accent, size: rnd(4, 7), rot: rnd(TAU) });
+  if (f.mud > 0 && Math.abs(f.vx) > 0.6 && fr % 4 === 0) addPart({ kind: 'spark', x: f.x + rnd(-10, 10), y: f.y - 2, vx: rnd(-1.5, 1.5), vy: rnd(-3, -1), life: 10, max: 10, col: '#6b4a2b', size: rnd(3, 5) });   // englué : la boue gicle sous ses pas
   if (f.hex > 0 && fr % 8 === 0) addPart({ kind: 'sparkle', x: f.x + rnd(-18, 18), y: f.y - rnd(0, 14), vx: rnd(-0.4, 0.4), vy: rnd(-0.3, 0.6), life: 16, max: 16, col: fr % 16 ? '#86efac' : '#bef264', size: rnd(4, 7), rot: rnd(TAU) });   // maléfice du crapaud : les pieds collent
   if (f.state === 'attack' && f.move) {
     const m = f.move;
@@ -4055,6 +4083,22 @@ function drawOver(ctx, f, g) {
     ctx.fillStyle = 'rgba(170,230,255,0.2)'; ctx.strokeStyle = k > 0.75 && g.frame % 6 < 3 ? '#ffffff' : 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.ellipse(-r * 0.42, -r * 0.48, r * 0.2, r * 0.1, -0.6, 0, TAU); ctx.fill(); ctx.restore();
   }
+  if (f.haste > 0 && (f.haste > 60 || g.frame % 8 < 5)) {                        // jeu de jambes : deux chevrons aux pieds tant que l'élan dure (ils clignotent à la fin)
+    ctx.save(); ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = 0.85;
+    for (let i = 0; i < 2; i++) { const x = f.x - d * (f.ch.w * 0.5 + 6 + i * 11 + (g.frame % 12) * 0.5), y = f.y - 9; ctx.globalAlpha = 0.85 - i * 0.35; ctx.beginPath(); ctx.moveTo(x - d * 6, y - 7); ctx.lineTo(x, y); ctx.lineTo(x - d * 6, y + 7); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (m && m.parts && m.parts[0] && m.parts[0].doom && f.mt >= 9 && f.mt <= 18) {   // la paume qui pose le sceau : un anneau dans la main, de la couleur du sceau
+    const k = (f.mt - 9) / 9, x = f.x + d * 62, y = f.y - 46; ctx.save(); ctx.strokeStyle = L.accent; ctx.globalAlpha = 0.9 * (1 - k * 0.7); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, 8 + 18 * k, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 4 + 8 * k, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+  if (f.doom) {                                                                // paume différée : un sceau sur la poitrine, dont l'anneau se referme jusqu'à l'éclat
+    const k = clamp(f.doom.t / f.doom.max, 0, 1), x = f.x, y = f.y - h * 0.55, hot = f.doom.t < 30 && g.frame % 6 < 3, col = hot ? '#ffffff' : colorsOf(g.fighters[f.doom.by]).accent;
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(x, y, 9 + 26 * k, 0, TAU); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 5 + 2 * Math.sin(g.frame * 0.4), 0, TAU); ctx.fill();
+    ctx.lineWidth = 2; ctx.globalAlpha = 0.6; for (let i = 0; i < 4; i++) { const a = g.frame * 0.06 + i * TAU / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9); ctx.lineTo(x + Math.cos(a) * 15, y + Math.sin(a) * 15); ctx.stroke(); }
+    ctx.restore();
+  }
   if (m && m.beam && f.mt >= m.beam[0] && f.mt <= m.beam[1]) {                 // rayon : un trait blanc gainé de couleur, qui vibre
     const x0 = f.x + d * m.beam[2], x1 = f.x + d * m.beam[4], y = f.y - m.beam[3], last = f.mt >= m.beam[1] - 4, wd = (last ? 15 : 8) + Math.sin(g.frame * 1.7) * 2.5;
     ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.35; ctx.strokeStyle = L.accent; ctx.lineWidth = wd * 2.2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
@@ -4096,6 +4140,25 @@ function drawProj(ctx, p, g) {
     ctx.strokeStyle = '#c9a26b'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-len * 0.6, 0); ctx.lineTo(len * 0.4, 0); ctx.stroke();
     ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(len * 0.62, 0); ctx.lineTo(len * 0.3, -5); ctx.lineTo(len * 0.3, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = L.main; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-len * 0.6, 0); ctx.lineTo(-len * 0.72, s * 5.5); ctx.lineTo(-len * 0.42, s * 5.5); ctx.lineTo(-len * 0.36, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  } else if (p.kind === 'quake') {              // secousse : une vague de terre soulevée qui court au ras du sol, des éclats de pierre devant
+    const gy = p.r * 0.8, fade = clamp(p.life / 10, 0, 1), k = 1 + 0.12 * Math.sin(p.t * 0.9);
+    ctx.globalAlpha = fade; ctx.fillStyle = '#8b7355'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-46, gy); ctx.quadraticCurveTo(-24, gy - 8 * k, -10, gy - 20 * k); ctx.lineTo(2, gy - 40 * k); ctx.lineTo(9, gy - 22 * k); ctx.lineTo(18, gy - 30 * k); ctx.lineTo(24, gy - 12); ctx.lineTo(30, gy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9b48f'; ctx.beginPath(); ctx.moveTo(-8, gy); ctx.lineTo(1, gy - 30 * k); ctx.lineTo(7, gy - 14 * k); ctx.lineTo(13, gy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = L.accent; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(30, gy - 2); ctx.lineTo(44, gy - 2); ctx.stroke(); ctx.globalAlpha = 1;
+    if (p.t % 2 === 0 && !p.vy) addPart({ kind: 'dust', x: p.x - d * rnd(10, 40), y: p.y + gy - 3, vx: -d * rnd(0.3, 1.5), vy: rnd(-1.6, -0.4), life: 14, max: 14, col: '#d6c7ad', size: rnd(6, 11) });
+  } else if (p.kind === 'clod') {               // motte de boue : une boule molle qui goutte
+    ctx.rotate(p.t * 0.3); ctx.fillStyle = '#6b4a2b'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = p.r * (0.82 + 0.22 * Math.sin(i * 2.3)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8b6b47'; ctx.beginPath(); ctx.arc(-p.r * 0.25, -p.r * 0.3, p.r * 0.3, 0, TAU); ctx.fill();
+    if (p.t % 4 === 0) addPart({ kind: 'spark', x: p.x, y: p.y, vx: rnd(-1, 1), vy: rnd(0.5, 2), life: 10, max: 10, col: '#6b4a2b', size: rnd(3, 5) });
+  } else if (p.kind === 'mud') {                // flaque de boue : étalée sur le sol, des bulles crèvent à la surface ; elle clignote avant de sécher
+    const gy = p.r * 0.55, grow = clamp(p.t / 10, 0.15, 1), rx = p.r * grow, ry = 9 * grow;
+    if (p.life < 70 && p.life % 12 < 6) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = '#5a3d22'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, gy, rx, ry, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a5a36'; ctx.beginPath(); ctx.ellipse(-rx * 0.2, gy - 2, rx * 0.62, ry * 0.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#a58560'; for (let i = 0; i < 3; i++) { const ph = (p.t * 0.03 + i * 0.37) % 1, bx = (i - 1) * rx * 0.5 + Math.sin(i * 5 + Math.floor(p.t * 0.03 + i * 0.37)) * 8; ctx.beginPath(); ctx.arc(bx, gy - 3 - ph * 4, 1.5 + 3 * ph, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
   } else if (p.kind === 'shuriken') {           // shuriken : étoile à quatre branches qui tourne ; elle clignote avant de tomber
     if (p.life < 30 && p.life % 8 < 4) ctx.globalAlpha = 0.45;
     if (!p.vx) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, p.r * 1.25, p.t * 0.3, p.t * 0.3 + 2.2); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, p.r * 1.25, p.t * 0.3 + 3.1, p.t * 0.3 + 5.3); ctx.stroke(); }
@@ -7614,9 +7677,8 @@ GOR.moves = {
   bair: { clip: 'Double_Combo_Attack', ramp: 3, legs: 1, out: 10, k: [[0, 53], [8, 58], [14, 64], [22, 70], [38, 80]] },
   uair: { clip: 'slide_right', ramp: 3, out: 10, k: [[0, 1], [6, 5], [10, 8], [14, 9], [34, 2]] },
   dair: { clip: 'Attack', legs: 1, out: 12, k: [[0, 6], [7, 19], [11, 31.4], [13, 33], [18, 34.5], [28, 38], [48, 44]] },
-  nspecial: { clip: 'Punch_Combo_1', k: [[0, 14], [10, 22], [15, 26], [22, 28], [46, 21]] },
-  dspecial: { clip: 'Block1', blend: 3, k: [[0, 26], [4, 31], [27, 33], [50, 52]] },
-  counterAtk: { clip: 'Left_Hook_from_Guard', blend: 3, k: [[0, 5.5], [4, 7.5], [10, 10], [18, 14], [38, 25]] },
+  nspecial: { clip: 'Attack', out: 10, k: [[0, 8], [12, 22], [18, 30.5], [21, 34], [32, 40], [50, 60]] },                 // secousse : le poing s'abat au sol
+  dspecial: { clip: 'Block1', blend: 3, out: 8, rise: [[0, 0], [5, 20], [10, 0], [15, 22], [21, 0], [38, 0]], k: [[0, 26], [6, 31], [14, 33], [24, 40], [38, 52]] },   // jeu de jambes : deux sautillements en garde
   grab: { clip: 'Punch_Combo_1', blend: 4, k: [[0, 12], [8, 18.5], [12, 20], [36, 12]] },
   dashGrab: { clip: 'Punch_Combo_1', blend: 4, k: [[0, 12], [11, 18.5], [14, 20], [44, 12]] },
   ledgeAtk: { clip: 'Punch_Combo_1', k: [[0, 21.5], [24, 25.5], [27, 28], [54, 21.5]] },
@@ -7693,6 +7755,7 @@ function gorPose(P, f, U, fr) {
         if (tb.pitch) { const s0 = m.parts[0].s, e1 = m.parts[m.parts.length - 1].e; A.pitch = tb.pitch * (mt < s0 ? easeIO(mt / s0) : mt <= e1 ? 1 : 1 - easeIO((mt - e1) / Math.max(1, m.total - e1))); A.py = h * 0.55; }
         if (tb.legs && air) A.legs = 1;
         if (tb.dy) th = Y + tb.dy;
+        if (tb.rise) A.oy = gorTime({ k: tb.rise }, m, mt);
         if (tb.arms) A.arms = { clip: tb.arms, f: gorTime({ k: tb.ka }, m, mt) };
         if (tb.out && mt > m.total - tb.out) { A = air ? fall() : idle(); A.blend = tb.out; key = 'out' + m.name; if (!air) th = 0.8; }
       } else A = idle();
@@ -7769,8 +7832,8 @@ PAN.moves = {
   uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 8], [6, 15], [10, 19], [20, 30], [32, 48]] },
   dair: { clip: 'Melee_2H_Attack_Chop', legs: 1, out: 12, pitch: -0.55, k: [[0, 12], [10, 21], [13, 27], [18, 28.5], [30, 32], [46, 40]] },
   nspecial: { clip: 'Throw', k: [[0, 4], [10, 16], [18, 24], [26, 30], [50, 41]] },
-  sspecial: { clip: 'Melee_1H_Attack_Jump_Chop', ramp: 3, out: 10, k: [[0, 2], [6, 7], [14, 13], [20, 17], [24, 20], [29, 27], [40, 31], [56, 40]] },
-  dspecial: { clip: 'Melee_Block_Attack', blend: 3, k: [[0, 0], [4, 5], [13, 10], [17, 14.5], [24, 18], [44, 32]] },
+  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [12, 9], [16, 11.2], [20, 14.5], [30, 19], [50, 33]] },          // grande fauche : penché, le bâton rase le sol
+  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [8, 4], [20, 25], [27, 37], [46, 42]] },                    // moulinet tenu : un tour par reprise
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },
   ledgeAtk: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [20, 10], [25, 14], [54, 46]] },
@@ -8224,7 +8287,7 @@ PUG.moves = {
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [6, 7], [10, 9.4], [18, 12], [30, 13]] },
   dair: { clip: 'Slide_Loop', loop: true, out: 8, k: [[0, 0], [44, 20]] },
   nspecial: { clip: 'OverhandThrow', ramp: 3, out: 8, k: [[0, 2], [14, 7], [20, 12], [30, 22], [50, 38]] },
-  sspecial: { clip: 'Shield_Dash', ramp: 3, out: 10, k: [[0, 0], [10, 3], [30, 10], [44, 20], [58, 32]] },
+  sspecial: { clip: 'OverhandThrow', ramp: 3, out: 8, k: [[0, 2], [12, 7], [18, 12], [28, 22], [46, 38]] },                         // bourbier : la motte lancée par-dessus l'épaule
   dspecialAir: { clip: 'Slide_Loop', loop: true, pitch: 0.3, k: [[0, 0], [60, 30]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [7, 6], [10, 9], [35, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [10, 6], [14, 9], [43, 14]] },
@@ -8483,8 +8546,7 @@ MNK.moves = {
   nspecial: { clip: 'Attack', blend: 3, out: 8, lunge: [[0, 0], [9, 6], [12, 8], [34, 0]], k: [[0, 6], [9, 14.5], [12, 16], [22, 20], [34, 23]] },               // point vital : deux doigts, bras tendu
   sspecial: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, out: 8, k: [[0, 6], [10, 16], [13, 18], [46, 34]] },                                     // retournement : la saisie
   uspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [5, 24, 3], out: 10, k: [[0, 5], [6, 12], [24, 15.5], [36, 20], [50, 26]] },
-  dspecial: { clip: 'Melee_Blocking', loop: true, out: 8, k: [[0, 0], [46, 23]] },
-  counterAtk: { clip: 'Attack2', blend: 2, out: 8, k: [[0, 10], [4, 14.5], [9, 16.5], [20, 20], [36, 25]] },
+  dspecial: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 3], [8, 9], [11, 13], [14, 16], [24, 22], [36, 31]] },                                 // paume différée : la main levée s'abat à plat
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [6, 16], [9, 18], [34, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [9, 16], [13, 18], [42, 34]] },
   ledgeAtk: { clip: 'Melee_Unarmed_Attack_Kick', k: [[0, 3], [22, 11], [26, 15.5], [54, 28]] },
@@ -8989,7 +9051,7 @@ const soundOf = ch => (ch && SOUND[ch.id]) || { v: 'man', p: 140, step: 'boot' }
 const VOWEL = { a: [800, 1250], e: [520, 1850], i: [310, 2350], o: [460, 860], u: [340, 720] };
 // Élément d'un projectile → famille de bruit d'impact.
 const PROJ_EL = { arrow: 'pierce', dagger: 'pierce', dart: 'pierce', axe: 'slash', blade: 'slash', wave: 'slash', shard: 'slash', comet: 'fire', meteor: 'fire', ember: 'fire', gust: 'wind', roar: 'wind', foam: 'wind',
-  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire', shuriken: 'slash', kunai: 'pierce', saw: 'slash', keg: 'blunt' };
+  rock: 'blunt', pebble: 'blunt', mug: 'blunt', pillar: 'blunt', trap: 'blunt', mine: 'fire', blast: 'fire', slug: 'fire', shuriken: 'slash', kunai: 'pierce', saw: 'slash', keg: 'blunt', quake: 'blunt', clod: 'blunt' };
 const elFamily = el => (!el ? 'blunt' : el === 'slash' || el === 'blunt' || el === 'fire' || el === 'wind' || el === 'magic' || el === 'pierce' ? el : PROJ_EL[el] || 'magic');
 
 // --- briques : chacune pose quelques nœuds sur le contexte audio `ac`, branchés sur `out`, à partir de l'instant t0.
@@ -9919,7 +9981,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v64' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v65' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;

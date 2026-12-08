@@ -371,7 +371,7 @@ PUG.moves = {
   uair: { clip: 'Sword_Regular_A', legs: 1, out: 8, k: [[0, 4], [6, 7], [10, 9.4], [18, 12], [30, 13]] },
   dair: { clip: 'Slide_Loop', loop: true, out: 8, k: [[0, 0], [44, 20]] },
   nspecial: { clip: 'OverhandThrow', ramp: 3, out: 8, k: [[0, 2], [14, 7], [20, 12], [30, 22], [50, 38]] },
-  sspecial: { clip: 'Shield_Dash', ramp: 3, out: 10, k: [[0, 0], [10, 3], [30, 10], [44, 20], [58, 32]] },
+  sspecial: { clip: 'OverhandThrow', ramp: 3, out: 8, k: [[0, 2], [12, 7], [18, 12], [28, 22], [46, 38]] },                         // bourbier : la motte lancée par-dessus l'épaule
   dspecialAir: { clip: 'Slide_Loop', loop: true, pitch: 0.3, k: [[0, 0], [60, 30]] },
   grab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [7, 6], [10, 9], [35, 14]] },
   dashGrab: { clip: 'Melee_Hook', ramp: 3, blend: 4, out: 10, k: [[0, 2], [10, 6], [14, 9], [43, 14]] },
@@ -630,8 +630,7 @@ MNK.moves = {
   nspecial: { clip: 'Attack', blend: 3, out: 8, lunge: [[0, 0], [9, 6], [12, 8], [34, 0]], k: [[0, 6], [9, 14.5], [12, 16], [22, 20], [34, 23]] },               // point vital : deux doigts, bras tendu
   sspecial: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, out: 8, k: [[0, 6], [10, 16], [13, 18], [46, 34]] },                                     // retournement : la saisie
   uspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [5, 24, 3], out: 10, k: [[0, 5], [6, 12], [24, 15.5], [36, 20], [50, 26]] },
-  dspecial: { clip: 'Melee_Blocking', loop: true, out: 8, k: [[0, 0], [46, 23]] },
-  counterAtk: { clip: 'Attack2', blend: 2, out: 8, k: [[0, 10], [4, 14.5], [9, 16.5], [20, 20], [36, 25]] },
+  dspecial: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 3], [8, 9], [11, 13], [14, 16], [24, 22], [36, 31]] },                                 // paume différée : la main levée s'abat à plat
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [6, 16], [9, 18], [34, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [9, 16], [13, 18], [42, 34]] },
   ledgeAtk: { clip: 'Melee_Unarmed_Attack_Kick', k: [[0, 3], [22, 11], [26, 15.5], [54, 28]] },

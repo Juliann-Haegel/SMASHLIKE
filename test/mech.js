@@ -490,11 +490,21 @@ console.log('Mio et Tic');
   g = mk('rotin', 'tonk', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 260; f.facing = 1; v.facing = -1; let back = false;
   run(g, 40, null, i => ({ lx: -0.3, special: i < 30 ? 1 : 0 }));
   for (let i = 0; i < 160 && !back; i++) { const near = g.projs.some(q => q.owner === 1 && Math.abs(q.x - f.x) < 110); run(g, 1, () => ({ ly: near && f.state !== 'attack' ? 1 : 0, special: near && f.state !== 'attack' ? 1 : 0 })); back = g.projs.some(q => q.owner === 0 && q.kind === 'rock'); }
-  ok('rotin : le bâton en travers renvoie le projectile', back && f.pct === 0, 'renvoyé ' + back + ', ' + f.pct.toFixed(1) + ' %');
-  // il encaisse un coup sans être éjecté
-  g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 70; f.facing = 1; v.facing = -1;
-  run(g, 14, i => ({ ly: 1, special: i < 2 ? 1 : 0 }), i => ({ attack: i >= 2 && i < 4 ? 1 : 0 }));
-  ok('rotin : encaisse sans reculer pendant la garde', f.pct > 0 && f.state === 'attack', f.state + ' ' + f.pct.toFixed(1));
+  ok('rotin : le moulinet renvoie le projectile', back && f.pct === 0, 'renvoyé ' + back + ', ' + f.pct.toFixed(1) + ' %');
+  // moulinet : tenu, il tourne plus longtemps et touche plus de fois ; il ne protège plus des coups
+  { const spin = hold => { const g = mk('rotin', 'tonk', 'socle'), [a, w] = g.fighters; a.x = 0; w.x = 60; a.facing = 1; let n = 0, len = 0; seen = [];
+      for (let i = 0; i < 140; i++) { run(g, 1, () => ({ ly: i < 2 ? 1 : 0, special: i < hold ? 1 : 0 })); if (a.state === 'attack') len = i; w.x = 60; w.vx = 0; if (w.grounded === false) { w.y = 0; w.vy = 0; } }
+      return { len, hits: seen.filter(e => e === 'hit').length, pct: w.pct }; };
+    const tap = spin(2), held = spin(60);
+    ok('rotin : le moulinet tenu dure plus longtemps et touche plus de fois', held.len > tap.len + 30 && held.len < 110 && held.hits > tap.hits + 4, `${tap.len} → ${held.len} images, ${tap.hits} → ${held.hits} touches`);
+    ok('rotin : plus de garde ni de contre', !CHARS.rotin.moves.dspecial.armor && !CHARS.rotin.moves.dspecial.counter); }
+  // grande fauche : au sol la cible tombe à la renverse, en l'air elle est simplement touchée
+  g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; f.x = 0; v.x = 120; f.facing = 1; v.facing = -1; let lay = false;
+  for (let i = 0; i < 60; i++) { run(g, 1, () => ({ lx: i < 2 ? 0.7 : 0, special: i < 2 ? 1 : 0 })); if (v.state === 'downbound' || v.state === 'down') lay = true; }
+  ok('rotin : la grande fauche fait tomber une cible au sol, de loin', lay && v.pct > 8 && Math.abs(f.x) < 30, `${v.pct.toFixed(1)} %, rotin en ${f.x.toFixed(0)}`);
+  g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; v = g.fighters[1]; air(f, 0, -300); air(v, 120, -302); f.facing = 1; lay = false;
+  for (let i = 0; i < 30; i++) { run(g, 1, () => ({ lx: i < 2 ? 0.7 : 0, special: i < 2 ? 1 : 0 })); if (v.state === 'downbound' || v.state === 'down') lay = true; }
+  ok('rotin : en l’air, la fauche touche sans faire tomber', !lay && v.pct > 8, `${v.pct.toFixed(1)} %`);
   // hélice : monte
   g = mk('rotin', 'kael', 'socle'); f = g.fighters[0]; air(f, 0, -100); f.jumps = 0; const y0 = f.y;
   run(g, 30, i => ({ ly: -1, special: i < 2 ? 1 : 0 })); ok('rotin : l’hélice le fait monter', f.y < y0 - 120, (y0 - f.y).toFixed(0));
@@ -882,6 +892,24 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   [g, f, v] = duo('rivet', 'kael', 900); v.x = 2000; run(g, 50, sp(1, 0)); p = g.projs.find(q => q.kind === 'saw'); const sy = p ? p.y : 0; run(g, 20);
   ok('rivet : la scie roule au sol', p && Math.abs(p.y - sy) < 1 && p.x - f.x > 200 && Math.abs(p.vx) > 5, p ? `x +${(p.x - f.x).toFixed(0)}, y ${p.y.toFixed(0)}` : 'aucune');
   [g, f, v] = duo('rivet', 'kael', 300); run(g, 90, sp(1, 0)); ok('rivet : la scie mord plusieurs fois au passage', v.pct > 5, v.pct.toFixed(1) + ' %');
+  // --- v65 : Senn (paume différée), Garok (secousse, jeu de jambes), Groïk (bourbier)
+  [g, f, v] = duo('senn', 'kael', 56); run(g, 30, sp(0, 1)); const d0 = v.pct, marked = !!v.doom; run(g, 80); const d1 = v.pct; run(g, 40);
+  ok('senn : la paume différée marque, puis éclate deux secondes plus tard', marked && d0 > 1 && d0 < 4 && d1 === d0 && v.pct > d0 + 12 && !v.doom, `${d0.toFixed(1)} → ${d1.toFixed(1)} → ${v.pct.toFixed(1)} %`);
+  [g, f, v] = duo('senn', 'kael', 56); run(g, 30, sp(0, 1)); const d2 = v.pct; run(g, 120, null, i => ({ shield: i > 60 ? 1 : 0 }));
+  ok('senn : on peut se garder de l’éclat', v.pct === d2, `${d2.toFixed(1)} → ${v.pct.toFixed(1)} %`);
+  ok('senn : plus de contre', !Object.values(CHARS.senn.moves).some(m => m.counter) && !Object.values(CHARS.garok.moves).some(m => m.counter));
+  [g, f, v] = duo('senn', 'kael', 70); run(g, 16, sp(0, 0)); ok('senn : le point vital porte plus loin', v.state === 'stun', v.state);
+  [g, f, v] = duo('garok', 'kael', 500); run(g, 70, sp(0, 0)); ok('garok : la secousse court au sol et soulève de loin', v.pct > 9 && v.y < -5, `${v.pct.toFixed(1)} %, y ${v.y.toFixed(0)}`);
+  [g, f, v] = duo('garok', 'kael', 400); run(g, 26, sp(0, 0)); run(g, 40, null, i => ({ jump: i < 14 ? 1 : 0 })); ok('garok : on saute par-dessus la secousse', v.pct === 0, v.pct.toFixed(1) + ' %');
+  [g, f, v] = duo('garok', 'kael', 300); f.x = g.main.x2 - 200; v.x = 3000; run(g, 80, sp(0, 0)); ok('garok : la secousse s’arrête au bord du terrain', !g.projs.some(q => q.kind === 'quake' && q.y < 100) || g.projs.length === 0, g.projs.map(q => q.kind + '@' + q.x.toFixed(0) + ',' + q.y.toFixed(0)).join(' '));
+  { const dash = buff => { const [g, f] = duo('garok', 'kael', 1800); f.x = -400; if (buff) run(g, 40, sp(0, 1)); const x0 = f.x; run(g, 40, () => ({ lx: 1 })); return [f.x - x0, f.haste]; };
+    const slow = dash(false), fast = dash(true); ok('garok : le jeu de jambes le fait courir plus vite', fast[0] > slow[0] * 1.25 && fast[1] > 200, `${slow[0].toFixed(0)} → ${fast[0].toFixed(0)} px en 40 images`); }
+  [g, f, v] = duo('groik', 'kael', 290); run(g, 70, sp(1, 0)); const mud = g.projs.find(q => q.kind === 'mud');
+  ok('groik : la motte laisse une flaque au sol', mud && Math.abs(mud.x - v.x) < 60, mud ? `flaque en ${mud.x.toFixed(0)}, cible en ${v.x.toFixed(0)}` : 'aucune');
+  { const walk = inMud => { const [g, f, v] = duo('groik', 'kael', 290); if (inMud) run(g, 70, sp(1, 0)); else run(g, 70); const x0 = v.x; let slowT = 0; for (let i = 0; i < 12; i++) { run(g, 1, null, () => ({ lx: -0.5 })); if (v.mud > 0) slowT++; } return [x0 - v.x, slowT]; };
+    const dry = walk(false), wet = walk(true); ok('groik : dans la flaque, l’adversaire avance mal', wet[1] > 6 && wet[0] < dry[0] * 0.7, `${dry[0].toFixed(0)} → ${wet[0].toFixed(0)} px`); }
+  run(g, 60, sp(1, 0)); ok('groik : une seule flaque à la fois', g.projs.filter(q => q.kind === 'mud' && q.life > 0).length <= 1);
+  ok('rotin, groik : plus de course en spécial côté', !CHARS.rotin.moves.sspecial.vel && !CHARS.groik.moves.sspecial.vel);
   // variété : parmi tous les combattants, moins de la moitié des spéciaux côté sont des courses
   const dashers = CHAR_IDS.filter(id => { const m = CHARS[id].moves.sspecial, vs = [].concat(m.vel || []); return vs.some(q => Math.abs(q.vx || 0) >= 9) && !m.proj; });
   ok('aucun des cinq n’a de course en spécial côté', !['yoru', 'tibur', 'ortie', 'senn', 'rivet'].some(id => dashers.includes(id)), dashers.join(' '));

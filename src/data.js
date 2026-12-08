@@ -431,8 +431,8 @@ defChar('plume', {
 // ---------- GAROK : gorille cuirassé — boxeur lourd. Tout son kit suit les animations de son modèle 3D (src/gorilla.js). ----------
 // Les zones de frappe sont relevées sur la trajectoire des poings et des pieds du modèle (test/track.js).
 defChar('garok', {
-  name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Onde de choc à distance, charge blindée tête baissée, garde qui renvoie les coups, uppercut vrillé.',
-  trait: 'Garde-contre',
+  name: 'Garok', title: 'Le cuirassé', desc: 'Boxe lourde : rafale de directs, marteau, double uppercut. Secousse qui court au sol et soulève (on la saute), charge blindée tête baissée, jeu de jambes qui le rend vif quelques secondes, uppercut vrillé.',
+  trait: 'Jeu de jambes',
   weight: 138, walk: 5.5, initDash: 10.4, run: 10.4, dashLen: 12, traction: 0.58,
   air: 5.6, airAdd: 0.34, airFric: 0.06, grav: 0.53, fall: 9.2, jump: 13.4, shorthop: 9.0, djump: 12.4,
   h: 116, w: 62, range: 92, pow: 1.26,
@@ -478,8 +478,8 @@ defChar('garok', {
   uair: move('uair', 34, [hp(6, 10, thrust('hand', 90, 34, 82, 26, { px: 5, py: 88 }), 12.5, 88, 30, 92)], { air: true, landLag: 9, ac: [3, 26] }),
   // Coup de pied plongeant.
   dair: move('dair', 48, [hp(12, 18, thrust('hand', -130, 6, 62, 28, { px: 96, py: 66 }), 15, 285, 30, 86)], { air: true, landLag: 16, ac: [5, 40] }),
-  // Onde de choc : un direct qui part devant lui.
-  nspecial: move('nspecial', 46, [], { proj: { at: 15, x: 88, y: 92, vx: 10.5, r: 24, life: 32, dmg: 10.5, ang: 42, bkb: 42, kbg: 62, kind: 'wave' } }),
+  // Secousse : il cogne le sol ; l'onde court par terre, soulève qui s'y tient et s'arrête au bord. On la saute.
+  nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 66, y: 18, vx: 10.5, vy: 0, grav: 0.7, roll: true, groundOnly: true, r: 22, life: 44, dmg: 10.5, ang: 80, bkb: 60, kbg: 60, kind: 'quake' } }),
   // Charge blindée, tête baissée.
   sspecial: move('sspecial', 56, [hp(10, 34, zone(42, 66, 36), 14.5, 42, 62, 80)], { armor: [5, 34], vel: { s: 8, e: 34, vx: 9.4 } }),
   // Uppercut vrillé : monte en tournant, poing levé.
@@ -489,9 +489,8 @@ defChar('garok', {
     hp(24, 25, zone(6, 124, 42), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(6, 140, 42), 6, 78, 60, 92, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -16.2 }, { s: 9, e: 36, drift: 4.5 }], armor: [4, 9], helpless: true, ledgeFrom: 18, once: 'up' }),
-  // Garde : s'il est frappé pendant qu'il la tient, il rend le coup d'un crochet.
-  dspecial: move('dspecial', 50, [], { counter: [4, 27] }),
-  counterAtk: move('counterAtk', 38, [hp(4, 10, thrust('hand', 15, 24, 84, 30, { px: 5, py: 80 }), 11, 361, 55, 94)], { noClank: true }),
+  // Jeu de jambes : deux sautillements, et le voilà vif quelques secondes — il court, marche et se déplace en l'air bien plus vite.
+  dspecial: move('dspecial', 38, [], { haste: { at: 14, dur: 330 } }),
 }));
 
 // ---------- BAKO (identifiant « brak ») : mandrill — bras immenses, poing gardé en réserve, coup de boule qui plante, portage ----------
@@ -648,8 +647,8 @@ defChar('tic', {
 // ---------- ROTIN : pantin d'entraînement — bâton long. Tout son kit suit les animations de son modèle (src/pantin.js). ----------
 // Mannequin et animations : « KayKit Character Animations » de Kay Lousberg (CC0). Les zones de frappe suivent le bâton (test/track.js).
 defChar('rotin', {
-  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, bondit pour l\'abattre, s\'envole en hélice. Bâton en travers (spécial bas) : il encaisse sans reculer et renvoie les projectiles.',
-  trait: 'Encaisse et renvoie', tipper: 1.15, blunt: true,
+  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice. Moulinet (spécial bas, à maintenir) : le bâton tourne devant lui, hache ce qui approche et renvoie les projectiles.',
+  trait: 'Moulinet qui renvoie', tipper: 1.15, blunt: true,
   weight: 106, walk: 5.8, initDash: 10.4, run: 9.6, dashLen: 11, traction: 0.6,
   air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
   h: 100, w: 44, range: 104,
@@ -691,8 +690,8 @@ defChar('rotin', {
   dair: move('dair', 46, [hp(12, 18, thrust('wpn', -64, 30, 85, 15, { px: -3, py: 28 }), 13, 280, 30, 82)], { air: true, landLag: 15, ac: [5, 38] }),
   // Javelot : il lance son bâton droit devant, puis en sort un autre de son dos.
   nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 55, y: 55, vx: 13, r: 13, life: 30, dmg: 9, ang: 42, bkb: 42, kbg: 66, kind: 'staff', uniq: true } }),
-  // Bond en avant, le bâton s'abat à la retombée.
-  sspecial: move('sspecial', 56, [hp(24, 29, arc('wpn', 92, -3, 85, 18, { px: 14, py: 31 }), 14.5, 42, 50, 94)], { vel: { s: 8, e: 26, vx: 7.2 } }),
+  // Grande fauche : le bâton tenu par le bout rase le sol très loin devant. Qui a les pieds par terre tombe à la renverse.
+  sspecial: move('sspecial', 50, [hp(16, 20, thrust('wpn', -3, 30, 132, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
   // Hélice : le bâton tournoie au-dessus de sa tête et l'emporte.
   uspecial: move('uspecial', 60, [
     hp(8, 10, zone(0, 78, 44), 3, 88, 70, 10, { dir: 'away' }),
@@ -700,8 +699,10 @@ defChar('rotin', {
     hp(24, 25, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
-  // Bâton en travers : il encaisse sans broncher, renvoie les projectiles, puis repousse d'un coup sec.
-  dspecial: move('dspecial', 44, [hp(16, 19, zone(40, 38, 26), 10, 40, 60, 78)], { armor: [3, 15], deflect: { s: 3, e: 17, x: 18, r: 46 } }),
+  // Moulinet : le bâton tourne devant lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche, renvoie les projectiles, et finit d'un coup sec.
+  dspecial: move('dspecial', 46, [
+    hp(8, 9, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5 }), hp(12, 13, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(16, 17, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
+    hp(23, 26, zone(42, 42, 34), 6, 42, 58, 88, { g: 3 })], { sustain: { s: 8, e: 20, max: 4 }, deflect: { s: 6, e: 22, x: 20, r: 50 } }),
 }));
 
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
@@ -850,7 +851,7 @@ defChar('zig', {
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('groik', {
-  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
+  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Bourbier : une motte de boue qui laisse une flaque où l\'adversaire court et saute mal. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
   trait: 'Terrier', blunt: true,
   weight: 112, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
   air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -886,8 +887,9 @@ defChar('groik', {
   // Caillou : il ricoche trois fois sur le sol. Spécial maintenu : il en ramasse un plus gros.
   nspecial: move('nspecial', 50, [], { proj: { at: 20, x: 32, y: 70, vx: 7.5, vy: -4.6, grav: 0.5, bounce: 3, r: 14, life: 130, dmg: 8, ang: 60, bkb: 40, kbg: 55, kind: 'pebble', spin: 0.3 },
     charge: 15, chargeMax: 42, projCharge: 0.12, projGrow: { r: 0.8, dmg: 0.9, kbg: 0.3 } }),
-  // Coup de groin : charge tête baissée qui envoie en l'air.
-  sspecial: move('sspecial', 58, [hp(12, 30, zone(30, 26, 26), 12, 82, 72, 70)], { vel: { s: 10, e: 30, vx: 10 }, armor: [8, 20] }),
+  // Bourbier : une motte de boue lancée en cloche. Elle cogne au passage et laisse une flaque où l'adversaire s'englue (une seule à la fois).
+  sspecial: move('sspecial', 46, [], { proj: { at: 18, x: 30, y: 62, vx: 6.6, vy: -6.4, grav: 0.5, r: 14, life: 110, dmg: 7, ang: 62, bkb: 40, kbg: 36, kind: 'clod', pierce: true, spin: 0.3, crash: true,
+    burst: { kind: 'mud', r: 52, dmg: 0, ang: 0, bkb: 0, kbg: 0, life: 330, mud: true, arm: 9999, spin: 0 } }, turn: true }),
   // Bond, le gourdin dressé.
   uspecial: move('uspecial', 56, [
     hp(7, 10, zone(0, 36, 36), 4, 88, 70, 10, { dir: 'away' }),
@@ -1118,7 +1120,7 @@ defChar('aldric', {
 
 // ---------- SENN : vieux maître — mains nues, coups courts et rapides, onde de souffle, contre ----------
 defChar('senn', {
-  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Esquive du maître : il attend le coup, le laisse passer et répond d\'une paume en pleine poitrine.',
+  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
   trait: 'Mains nues', ownKit: true,
   weight: 92, walk: 6.4, initDash: 11.6, run: 11.2, dashLen: 11, traction: 0.62,
   air: 6.2, airAdd: 0.42, airFric: 0.07, grav: 0.5, fall: 9.2, jump: 13.2, shorthop: 9.0, djump: 12.8,
@@ -1159,7 +1161,7 @@ defChar('senn', {
   // Talon plongeant.
   dair: move('dair', 40, [hp(10, 13, thrust('foot', -88, 16, 62, 17, { py: 30 }), 12, 275, 26, 82), hp(14, 20, thrust('foot', -88, 16, 56, 15, { py: 30 }), 7, 60, 30, 60)], { air: true, landLag: 14, ac: [4, 32] }),
   // Point vital : deux doigts au creux de l'épaule. Une cible au sol reste figée un instant ; en l'air, c'est une simple pichenette.
-  nspecial: move('nspecial', 34, [hp(9, 11, thrust('hand', 0, 14, 54, 14, { py: 48 }), 4, 70, 30, 30, { snare: 18, pin: true })]),
+  nspecial: move('nspecial', 34, [hp(9, 12, thrust('hand', 0, 10, 64, 20, { py: 48 }), 4, 70, 30, 30, { snare: 30, pin: true })]),
   // Retournement : il saisit le bras tendu — même derrière un bouclier — pivote et jette derrière lui.
   sspecial: move('sspecial', 46, [hp(10, 12, thrust('hand', -8, 14, 52, 15, { py: 46 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 66, dir: 'back' } })], { vel: { s: 4, e: 9, vx: 5.5 }, turn: true }),
   // Envol : coup de pied tournoyant qui l'emporte vers le haut.
@@ -1167,9 +1169,8 @@ defChar('senn', {
     hp(7, 9, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, link: [0, 70, 7] }), hp(12, 14, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 1, link: [0, 70, 7] }),
     hp(17, 19, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 2, link: [0, 70, 7] }), hp(23, 27, zone(10, 66, 34), 6, 72, 54, 106, { g: 3 })],
     { vel: [{ s: 6, e: 24, vy: -9.6, drift: 4.8 }], helpless: true, ledgeFrom: 12, once: 'up' }),
-  // Esquive du maître : s'il est frappé pendant qu'il attend, il laisse passer le coup et répond d'une paume.
-  dspecial: move('dspecial', 46, [], { counter: [4, 24] }),
-  counterAtk: move('counterAtk', 36, [hp(4, 9, thrust('hand', 0, 20, 72, 24, { px: 4, py: 46 }), 13, 361, 55, 100)], { noClank: true }),
+  // Paume différée : une tape presque sans force ; la marque qu'elle laisse éclate deux secondes plus tard (on peut s'en garder).
+  dspecial: move('dspecial', 36, [hp(11, 13, thrust('hand', 0, 12, 62, 19, { py: 46 }), 2, 60, 18, 8, { doom: { t: 120, burst: { kind: 'blast', r: 44, dmg: 13, ang: 80, bkb: 58, kbg: 94, life: 6 } } })]),
 }));
 
 // ---------- Rivet : mécha de chantier (modèle « Animated Mech Pack », Quaternius, CC0) ----------
@@ -1398,7 +1399,7 @@ const PERSO = {
   mio: { bio: 'Petit squelette médium, une bougie sur le crâne. S\'excuse tout le temps, a peur des esprits qu\'elle invoque… mais ne lâche jamais.',
     intro: ['Je… je vais faire de mon mieux.', 'Ils disent que ça ira. Je crois.'], ko: ['Pardon ! …Enfin, non.', 'J\'ai réussi ?', 'Oh !'], ouch: ['Aïe…', 'Pas si fort !'], taunt: ['Euh… bouh ?'],
     win: 'Les esprits disent que j\'ai bien joué.', onKo: 'happy', onHit: 'worried', fear: 70 },
-  garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Sa garde est aussi sa meilleure attaque.',
+  garok: { bio: 'Gorille cuirassé, calme et buté. Parle peu, cogne juste. Lourd, mais étonnamment vif dès qu\'il se met à sautiller.',
     intro: ['Hmf. Approche.', 'Garok attend.'], ko: ['Hmf.', 'Suivant.', 'Trop léger.'], ouch: ['Grrrh.', 'Rayé mon armure.'], taunt: ['Garok fort.'],
     win: 'Garok debout. Toi, non.', onKo: 'smug', onHit: 'angry', fear: 0 },
   tic: { bio: 'Sentinelle du désert, polie et très littérale. Obsédée par l\'heure, ne comprend pas les blagues et le dit.',
