@@ -338,7 +338,7 @@ console.log('Nouveautés');
   ok('Kael : estoc chargé ×2,5 et brise-bouclier à pleine charge', t1[0] > t0[0] * 2.2 && t2[1] && !t3[1], t0[0].toFixed(1) + ' / ' + t1[0].toFixed(1) + ' ' + t2[1] + ' ' + t3[1]);
   // Tonk : étau
   for (const mode of ['bouclier', 'air']) { const g = mk('tonk', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 60; if (mode === 'air') air(v, 40, -40); seen = []; let got = false; for (let i = 0; i < 90; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 }), () => ({ shield: mode === 'bouclier' ? 1 : 0, })); if (v.state === 'held') got = true; if (mode === 'air' && !got) { v.y = -40; v.vy = 0; v.grounded = false; v.plat = null; if (v.state !== 'air') v.state = 'air'; } } ok('Tonk : l’étau saisit (' + mode + ') puis plaque', got && v.pct > 10, v.pct.toFixed(1)); }
-  { const g = mk('tonk', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 70; run(g, 26, i => ({ rx: i < 2 ? 1 : 0 }), i => ({ attack: i > 21 ? 1 : 0 })); run(g, 4, null, () => ({ attack: 1 })); const st = a.state; run(g, 14); ok('Tonk : armure pendant le coup puissant', st === 'attack' && a.pct > 0 && v.pct > 15, st + ' ' + a.pct.toFixed(1) + ' ' + v.pct.toFixed(1)); }
+  { const g = mk('tonk', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 70; run(g, 26, i => ({ rx: i < 2 ? 1 : 0 }), i => ({ attack: i > 23 ? 1 : 0 })); run(g, 4, null, () => ({ attack: 1 })); const st = a.state; run(g, 14); ok('Tonk : armure pendant le coup puissant', st === 'attack' && a.pct > 0 && v.pct > 15, st + ' ' + a.pct.toFixed(1) + ' ' + v.pct.toFixed(1)); }
   // Vif : piège
   { const g = mk('vif', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 300; run(g, 80, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = g.projs[0]; const okm = p && p.kind === 'trap' && p.stuck && p.y === 0; run(g, 100); const still = g.projs.length === 1; v.x = p ? p.x - 60 : 0; seen = []; let held = 0, x0 = null; for (let i = 0; i < 90; i++) { run(g, 1, null, () => ({ lx: 1 })); if (v.state === 'stun' && v.snare) { held++; if (x0 === null) x0 = v.x; } } ok('Vif : le piège se pose, attend, puis retient sur place', okm && still && v.pct > 4 && g.projs.length === 0 && held >= 26 && held <= 46 && seen.includes('snare') && v.state !== 'stun', okm + ' ' + still + ' ' + v.pct.toFixed(1) + ' % · pris ' + held + ' images'); }
   { const g = mk('vif', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 300; run(g, 80, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = g.projs[0]; v.pct = 100; v.x = p.x - 60; let h1 = 0; for (let i = 0; i < 140; i++) { run(g, 1, null, () => ({ lx: 1 })); if (v.snare) h1++; }
@@ -914,6 +914,38 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   const dashers = CHAR_IDS.filter(id => { const m = CHARS[id].moves.sspecial, vs = [].concat(m.vel || []); return vs.some(q => Math.abs(q.vx || 0) >= 9) && !m.proj; });
   ok('aucun des cinq n’a de course en spécial côté', !['yoru', 'tibur', 'ortie', 'senn', 'rivet'].some(id => dashers.includes(id)), dashers.join(' '));
   ok('aucun des trois nouveaux n’a de contre', !['yoru', 'tibur', 'ortie'].some(id => Object.values(CHARS[id].moves).some(m => m.counter)));
+}
+// --- v66 : Kael refait à partir des animations de l'épéiste (volte en quatre coups, saisie pivot, remontées calées sur les animations)
+{
+  console.log('Kael v66');
+  const volte = (dirs, d = 78) => { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = d; const names = [], pcts = [];
+    run(g, 2, () => ({ special: 1, lx: 1 })); names.push(a.move && a.move.name);
+    for (const ly of dirs) { let n = 0; while (a.move && a.mt < a.move.nextFrom + 2 && n++ < 40) run(g, 1, () => ({ ly })); run(g, 2, () => ({ special: 1, ly })); names.push(a.move && a.move.name); }
+    let hits = 0, last = v.pct; for (let i = 0; i < 40; i++) { run(g, 1); if (v.pct > last + 0.01) { hits++; last = v.pct; } }
+    return { names, pct: v.pct, hits, st: a.state }; };
+  const n0 = volte([0, 0, 0]), nu = volte([-1, -1, -1]), nd = volte([0, 1, 1]);
+  ok('Kael : volte en quatre coups (neutre)', n0.names.join() === 'sspecial,sspecial2,sspecial3,sspecial4' && n0.pct > 12, n0.names.join(' ') + ' ' + n0.pct.toFixed(1));
+  ok('Kael : volte vers le haut (stick haut à chaque coup)', nu.names.join() === 'sspecial,sspecial2u,sspecial3u,sspecial4u', nu.names.join(' ') + ' ' + nu.pct.toFixed(1));
+  ok('Kael : volte basse (stick bas) et final en cinq piqûres', nd.names.join() === 'sspecial,sspecial2,sspecial3d,sspecial4d' && nd.hits >= 4, nd.names.join(' ') + ' ' + nd.hits + ' touches ' + nd.pct.toFixed(1));
+  { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 300; run(g, 2, () => ({ special: 1, lx: 1 })); run(g, 60); ok('Kael : sans rappuyer, la volte s’arrête au premier coup', a.state === 'ground' && !a.move, a.state); }
+  { const M = CHARS.kael.moves; ok('Kael : le quatrième coup neutre éjecte, les trois premiers à peine', M.sspecial4.parts[0].kbg >= 90 && M.sspecial.parts[0].kbg < 15 && M.sspecial3.parts[0].kbg < 15); }
+  // saisie pivot : en course, stick ramené en arrière + saisie → il se retourne et attrape derrière lui
+  { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 16, () => ({ lx: 1 })); v.x = a.x - 58; v.facing = 1; const f0 = a.facing;
+    run(g, 2, () => ({ lx: -1, grab: 1 })); const nm = a.move && a.move.name; run(g, 14); ok('Kael : saisie pivot (il se retourne et attrape derrière lui)', nm === 'pivotGrab' && a.facing === -f0 && v.state === 'held', nm + ' ' + a.facing + ' ' + v.state); }
+  { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 16, () => ({ lx: 1 })); run(g, 1, () => ({ lx: 1, grab: 1 })); ok('Kael : en course vers l’avant, la saisie reste la saisie en course', a.move && a.move.name === 'dashGrab', a.move && a.move.name); }
+  { const g = mk('tonk', 'kael', 'socle'), [a] = g.fighters; a.x = -200; run(g, 16, () => ({ lx: 1 })); run(g, 1, () => ({ lx: -1, grab: 1 })); ok('les autres n’ont pas de saisie pivot', a.move && a.move.name !== 'pivotGrab', a.move && a.move.name); }
+  // rebord : remontée et roulade durent le temps de ses animations et l'amènent où elles finissent
+  const ledge = raw => { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; v.x = -300; a.x = g.main.x2 + 22; a.y = 70; a.grounded = false; a.plat = null; a.state = 'air'; a.vx = 0; a.vy = 1; a.facing = -1;
+    run(g, 14); const st = a.state; run(g, 1, () => raw); let n = 1; while (n < 80 && a.state !== 'ground' && a.state !== 'air') { run(g, 1); n++; } return { st, n, dx: g.main.x2 - a.x, s: a.state }; };
+  const up = ledge({ lx: -1 }), rl = ledge({ shield: 1 });
+  ok('Kael : remontée du rebord en 36 images, 28 px à l’intérieur', up.st === 'ledge' && up.s === 'ground' && Math.abs(up.n - 37) <= 2 && Math.abs(up.dx - 28) < 2, up.st + ' ' + up.n + ' ' + up.dx.toFixed(0));
+  ok('Kael : roulade depuis le rebord en 46 images, 150 px à l’intérieur', rl.s === 'ground' && Math.abs(rl.n - 47) <= 2 && Math.abs(rl.dx - 150) < 3, rl.n + ' ' + rl.dx.toFixed(0));
+  // chaque zone de frappe d'épée tient dans l'allonge du modèle (aucune ne dépasse la lame de plus d'un rayon)
+  { let worst = 0, who = ''; for (const [k, m] of Object.entries(CHARS.kael.moves)) for (const p of m.parts) { if (p.sw.limb !== 'wpn') continue; for (let t = p.s; t <= p.e; t++) { const cs = []; partCircles(CHARS.kael, p, t, cs); for (const c of cs) { const d = Math.hypot(c.x, c.y - 50) + c.r; if (d > worst) { worst = d; who = k; } } } }
+    ok('Kael : aucune zone de frappe ne dépasse l’allonge de l’épée', worst < 132, who + ' ' + worst.toFixed(0)); }
+  // contre et estoc toujours là
+  { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 75; run(g, 10, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }), () => ({})); run(g, 1, null, () => ({ attack: 1 })); let c = false; for (let i = 0; i < 30; i++) { run(g, 1); if (a.move && a.move.name === 'counterAtk') c = true; }
+    ok('Kael : le contre riposte', c && v.pct > 0, c + ' ' + v.pct.toFixed(1)); }
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

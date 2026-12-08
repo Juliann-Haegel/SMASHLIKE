@@ -1065,7 +1065,7 @@ function litEnd(ctx, lit, light) {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(LIT.cv, 0, 0, S, S, lit.x0, lit.y0, S, S); ctx.restore();
 }
 
-const BUILD = { ninja: [0.66, 0.5], pirate: [0.72, 0.52], witch: [0.64, 0.5], mech: [0.9, 0.6], monk: [0.72, 0.52], knight: [0.76, 0.54], ranger: [0.64, 0.5], barbar: [0.8, 0.56], arcan: [0.62, 0.5], large: [0.9, 0.6], manqf: [0.62, 0.5], minion: [0.64, 0.5], squel: [0.7, 0.52], necro: [0.66, 0.5], rogue: [0.64, 0.5], imp: [0.62, 0.5], puglin: [0.9, 0.62], pantin: [0.66, 0.5], gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
+const BUILD = { kael: [0.62, 0.5], ninja: [0.66, 0.5], pirate: [0.72, 0.52], witch: [0.64, 0.5], mech: [0.9, 0.6], monk: [0.72, 0.52], knight: [0.76, 0.54], ranger: [0.64, 0.5], barbar: [0.8, 0.56], arcan: [0.62, 0.5], large: [0.9, 0.6], manqf: [0.62, 0.5], minion: [0.64, 0.5], squel: [0.7, 0.52], necro: [0.66, 0.5], rogue: [0.64, 0.5], imp: [0.62, 0.5], puglin: [0.9, 0.62], pantin: [0.66, 0.5], gorilla: [1.06, 0.7], psy: [0.7, 0.5], robot: [0.74, 0.6], ape: [1.06, 0.7], blade: [0.62, 0.5], brute: [1.0, 0.64], scarf: [0.6, 0.46], mage: [0.56, 0.46], ember: [0.64, 0.48], bird: [0.66, 0.7] };
 
 // Humeur du moment : dépend de ce qui vient d'arriver et du caractère de chacun.
 function moodOf(g, f) {
@@ -1120,7 +1120,7 @@ function drawFighter(ctx, f, g, opts) {
   const ch = f.ch, L = colorsOf(f), sk = ch.sk, h = ch.h, w = ch.w, S = f.state, kind = L.kind, fr = g ? g.frame : 0;
   const rs = rstate(f, fr, !!g), P = computePose(f, fr), mood = moodOf(g, f), T = sk.sh[1] - sk.hip[1], th = sk.th, hr = sk.headR, skin = SKIN[kind];
   if (mood && (P.face === 'idle' || (g && g.over && S === 'ground'))) P.face = mood;
-  if (S === 'attack' && f.move && f.move.name === 'ledgeAtk' && f.mt < 17) {           // remontée en attaque : il se hisse d'un salto par-dessus le rebord et retombe sur le terrain
+  if (S === 'attack' && f.move && f.move.name === 'ledgeAtk' && f.mt < 17 && !(View.g3d && CLIPCHAR[kind] && CLIPCHAR[kind].ownLedge)) {           // remontée en attaque : il se hisse d'un salto par-dessus le rebord et retombe sur le terrain
     const k = f.mt / 17;
     P.ox = -(38 + w * 0.3) * (1 - easeOut(k)); P.oy = h * 0.72 * Math.pow(1 - Math.min(1, k * 1.6), 2) - Math.sin(k * Math.PI) * h * 0.5;
     P.rot = easeIO(clamp((f.mt - 1.5) / 15, 0, 1)) * TAU;

@@ -29,8 +29,12 @@ const UA = { hips: 'Body', hand: 'FistR', legs: { clip: 'Jump_Idle', f: 8 }, leg
 const NIN = Object.assign({ model: 'ninja', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Idle', 0] }, UA);
 const PIR = Object.assign({ model: 'pirate', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Idle', 0] }, UA);
 const WIT = Object.assign({ model: 'witch', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Idle', 0] }, UA);
-const CLIPCHAR = { ninja: NIN, pirate: PIR, witch: WIT, mech: MEC, monk: MNK, knight: KNI, squel: SQU, necro: NEC, rogue: ROG, imp: IMP, puglin: PUG, large: LRG, manqf: MQF, minion: MIN, ranger: RNG, barbar: BAR, arcan: ARC };
+// Kael : épéiste « epeiste-fantasy-rig-v22 » (modèle et animations fournis par l'auteur du jeu), une animation par état et par coup.
+const EP = { hips: 'Hips', hand: 'RightHand', legs: { clip: 'Saut', f: 14 }, legRe: /UpLeg|Leg$|Foot|Toe/, armRe: /Clavicle|Arm$|ForeArm|Hand|Weapon/ };
+const KAE = Object.assign({ model: 'kael', look: [1, 1, 1], shade: 0.6, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Garde', 0] }, EP);
+const CLIPCHAR = { kael: KAE, ninja: NIN, pirate: PIR, witch: WIT, mech: MEC, monk: MNK, knight: KNI, squel: SQU, necro: NEC, rogue: ROG, imp: IMP, puglin: PUG, large: LRG, manqf: MQF, minion: MIN, ranger: RNG, barbar: BAR, arcan: ARC };
 for (const k in CLIPCHAR) { const O = CLIPCHAR[k]; SKIN3D[k] = function (c) { const m = g3model(O.model); if (!m) return false; clipSkin(c, m, O); }; SKIN[k] = SKIN.robot; }
+SKIN.kael = SKIN.blade;                                                      // sans la 3D, Kael garde sa silhouette dessinée
 
 // ---------- Animations de chaque état du jeu ----------
 // [animation, image] : pose fixe ; [animation, début, fin] : passage joué au fil de l'état ; walk/run : [animation, pixels par cycle, images du cycle].
@@ -87,9 +91,13 @@ function clipPose(P, f, U, fr, O) {
   P.rot = 0; P.sx = 1; P.sy = 1; if (S === 'down' || S === 'downbound' || S === 'getup') { P.ox = 0; P.oy = 0; }   // couché : l'animation et le calage au sol s'en chargent
   let A, th = Y, key = S;
   const an = (clip, cf, o) => Object.assign({ clip, f: cf }, o), fix = (c, o) => an(c[0], c[1], o), span = (c, k, o) => an(c[0], lerp(c[1], c[2], clamp(k, 0, 1)), o), cyc = (c, o) => an(c[0], fr * c[1] + f.id * 9, Object.assign({ loop: true }, o));
-  const idle = () => cyc(C.idle), fall = () => cyc(C.fall, { blend: 6 });
+  const idle = () => cyc(C.idle), fall = () => (O.fallA ? O.fallA(f, an) : cyc(C.fall, { blend: 6 }));
   const ball = (k, dir) => fix(C.ball, { hy: C.ball[2], pitch: -easeIO(clamp(k, 0, 1)) * TAU * dir, py: h * 0.42, blend: 4 });   // roulé-boulé
-  switch (S) {
+  if (O.over) {                                                            // le personnage a sa propre animation pour cet état
+    const r = O.over(f, { an, fix, span, cyc, idle, fall, Y, h, w, fr, t, S, P });
+    if (r) { A = r.A; if (r.th !== undefined) th = r.th; if (r.key) key = r.key; if (r.snap) P.snap = true; }
+  }
+  if (!A) switch (S) {
     case 'ground':
       if (f.crouch) { A = C.crouch[2] === 0 ? fix(C.crouch) : cyc(C.crouch); key = 'crouch'; }
       else if (f.gm === 'walk') { A = an(C.walk[0], f.x * f.facing / C.walk[1] * C.walk[2], { loop: true }); key = 'walk'; }
@@ -636,6 +644,103 @@ MNK.moves = {
   ledgeAtk: { clip: 'Melee_Unarmed_Attack_Kick', k: [[0, 3], [22, 11], [26, 15.5], [54, 28]] },
   getupAtk: { clip: 'Melee_2H_Attack_Spin', k: [[0, 14], [18, 21.5], [23, 30], [46, 34]] },
 };
+// ---------- Kael : chaque état et chaque coup a sa propre animation (modèle « épéiste v22 », 60 images/s à l'origine) ----------
+// Les animations sont jouées à leur vitesse d'origine : image du jeu = 2 × image de l'animation (rangée à 30 images/s).
+// Elles ne couvrent pas tout : coup reçu, culbute, bouclier, accroupi, étourdi, à terre et salut reprennent une image d'une autre animation.
+const KHY = 0.73;                                                           // hauteur du bassin debout : en l'air, c'est le jeu qui déplace le corps, pas l'animation du saut
+KAE.k = 1.0;
+KAE.S = {
+  idle: ['Garde', 0.5], crouch: ['Roulade_arriere', 2.5, 0], walk: ['Marche', 110, 29], run: ['Course', 170, 20, -0.04], brake: ['Depart_course', 1.5],
+  squat: ['Saut', 1], land: ['Saut', 27, 29.5], rise: ['Saut', 3, 13.5], fall: ['Saut', 0.5],
+  tumble: ['Roulade_arriere', 4], hitAir: ['Roulade_arriere', 2.5], hit: ['Esquive_sur_place', 1, 4.5], shield: ['Contre_posture', 0.5], shieldHit: ['Contre_posture', 3, 5],
+  dodge: ['Esquive_sur_place', 0, 12], airdodge: ['Esquive_air_neutre', 6], down: ['Roulade_avant', 0, 8], getup: ['Roulade_avant', 8, 14.5], ledge: ['Bord_suspendu', 0], ledgeup: ['Bord_remontee', 0, 18],
+  hold: ['Maintien_saisie', 0], held: ['Esquive_sur_place', 3.5], stun: ['Garde', 10], taunt: ['Smash_haut', 3, 12], rebound: ['Esquive_sur_place', 3], helpless: ['Esquive_air_neutre', 6],
+  throwf: ['Projection_avant', 0, 17], throwb: ['Projection_arriere', 0, 22], throwu: ['Projection_haut', 0, 22], throwd: ['Projection_bas', 0, 23],
+};
+KAE.fallA = (f, an) => {                                                    // chute : seconde moitié de l'animation de saut, au rythme de la vitesse verticale
+  const sh = f.shortHopped, ap = sh ? 10.5 : 13.5;
+  return an(sh ? 'Saut_court' : 'Saut', clamp(ap + f.vy / f.ch.fall * (sh ? 8.5 : 10.5), ap, sh ? 19 : 24), { hy: KHY, blend: 6 });
+};
+const KAD = { neutre: 26, avant: 42, arriere: 42, haut: 58, bas: 34, haut_avant: 49, haut_arriere: 49, bas_avant: 40, bas_arriere: 40 };   // longueur des esquives aériennes
+const KTH = { f: ['Projection_avant', 6, 17], b: ['Projection_arriere', 8, 22], u: ['Projection_haut', 6, 22], d: ['Projection_bas', 9, 23] };   // [animation, image du lâcher, fin]
+const KLJ = [[4, -19], [6, -14], [8, -1], [10, 5], [12, 14], [14, 21], [17, 29]];                                                       // saut depuis le rebord : avancée du bassin dans l'animation (px), que le jeu fait déjà
+KAE.ownLedge = true;                                                       // ses animations de rebord portent leur propre déplacement
+KAE.over = function (f, X) {
+  const { an, span, Y, h, w, fr, t, S } = X, k1 = v => clamp(v, 0, 1);
+  const edge = { ax: 0, az: 0, ox: w * 0.3 + 8, oy: h * 0.72, blend: 3 };  // rebord : l'origine de ces animations est le coin du terrain, là où se pose la main
+  switch (S) {
+    case 'ground':
+      if (f.gm === 'dash' && !f.crouch && f.gmT < 11) return { A: an('Depart_course', clamp(f.gmT / 2, 0, 5.5), { blend: 2, pitch: -0.04 }), key: 'dashstart', th: Y + 0.1 };
+      return null;
+    case 'air': {
+      if (f.tumble) return null;
+      if (f.lj > 0) {                                                       // saut depuis le rebord : il se hisse et se détend
+        const cf = lerp(4, 17, 1 - f.lj / 24); let i = 0; while (i < KLJ.length - 2 && cf > KLJ[i + 1][0]) i++;
+        const z = lerp(KLJ[i][1], KLJ[i + 1][1], k1((cf - KLJ[i][0]) / (KLJ[i + 1][0] - KLJ[i][0])));
+        return { A: an('Bord_saut', cf, { hy: KHY, ax: 0, az: z / (h / 1.7), blend: 3 }), key: 'ledgejump' };
+      }
+      if (f.vy >= 0) return { A: X.fall(), key: 'air' };
+      const sh = f.shortHopped, ap = sh ? 10.5 : 13.5;                      // montée : première moitié du saut (court ou plein)
+      return { A: an(sh ? 'Saut_court' : 'Saut', clamp(ap + f.vy / (sh ? f.ch.shorthop : f.ch.jump) * (ap - 2), 2, ap), { hy: KHY, blend: 4 }), key: f.fxJ > 0 ? 'djump' : 'rise' };
+    }
+    case 'helpless': return { A: an('Esquive_air_neutre', 7 + Math.sin(t * 0.3) * 1.5, { pitch: Math.sin(t * 0.3) * 0.12, py: h * 0.45, blend: 8 }) };
+    case 'roll': case 'techroll': case 'getuproll': {                       // vraies roulades, avant ou arrière
+      const fw = S === 'roll' ? f.rollFwd : f.rollDir * f.facing >= 0, tot = S === 'roll' ? (fw ? 30 : 35) : 30;
+      return { A: an(fw ? 'Roulade_avant' : 'Roulade_arriere', (fw ? 14.5 : 17) * k1(t / tot), { blend: 2, floor: 0 }), key: 'roll' + (fw ? 'f' : 'b') };
+    }
+    case 'spotdodge': return { A: an('Esquive_sur_place', 12.5 * k1(t / 26), { blend: 2 }) };
+    case 'airdodge': {                                                      // neuf esquives aériennes : sur place et dans les huit directions
+      const v = f.adDir ? (f.adY < -0.38 ? 'haut' : f.adY > 0.38 ? 'bas' : '') : '', hz = f.adDir ? (f.adX > 0.38 ? 'avant' : f.adX < -0.38 ? 'arriere' : '') : '';
+      const n = [v, hz].filter(Boolean).join('_') || 'neutre';
+      return { A: an('Esquive_air_' + n, KAD[n] * k1(t / (f.adDir ? 62 : 44)), { blend: 3 }), key: 'airdodge' };
+    }
+    case 'shield': case 'shielddrop': return { A: an('Contre_posture', 2.7, { blend: 4 }), key: 'shield' };
+    case 'ledge': return { A: t < 10 ? an('Bord_accrochage', t / 2, edge) : an('Bord_suspendu', (t - 10) / 2, Object.assign({ loop: true }, edge)), key: 'ledge' };
+    // remontées : le déplacement est dans l'animation elle-même, on annule donc le glissement générique du jeu
+    case 'ledgeup': X.P.ox = X.P.oy = 0; return { A: an('Bord_remontee', 18 * k1(t / 36), edge), key: 'ledgeup' };
+    case 'ledgeroll': { const k = k1(t / 46); X.P.ox = X.P.oy = 0; return { A: an('Bord_remontee_roulee', 27 * k, Object.assign({}, edge, { ox: edge.ox + 91 * easeIO(k1((k - 0.33) / 0.36)) })), key: 'ledgeroll' }; }
+    case 'holding': return f.pummelCd > 0 ? { A: an('Coup_en_prise', (16 - f.pummelCd) / 16 * 9.5, { blend: 2 }), key: 'pummel' } : { A: an('Maintien_saisie', fr * 0.5, { loop: true, blend: 4 }), key: 'holding' };
+    case 'throw': { const c = KTH[f.throwDir]; if (!c) return null; return { A: an(c[0], t <= 12 ? c[1] * t / 12 : lerp(c[1], c[2], k1((t - 12) / 20)), { blend: 3 }), key: 'throw' + f.throwDir }; }
+  }
+  return null;
+};
+const kNat = (clip, T, o) => Object.assign({ clip, blend: 2, k: [[0, 0], [T, T / 2]] }, o);
+KAE.moves = {
+  jab: kNat('Jab_1', 25), jab2: kNat('Jab_2', 28), ftilt: kNat('Taille_rapide', 33), utilt: kNat('Taille_haute', 33), dtilt: kNat('Taille_basse', 23), dash: kNat('Attaque_course', 49),
+  // attaques puissantes : seul l'élan est étiré (les 6 images ajoutées à tout le monde), la frappe et le retour gardent la cadence de l'animation
+  fsmash: { clip: 'Smash_avant', blend: 2, k: [[0, 0], [15, 4.5], [57, 25.5]] },
+  usmash: { clip: 'Smash_haut', blend: 2, k: [[0, 0], [15, 4.5], [64, 29]] },
+  dsmash: { clip: 'Smash_bas', blend: 2, k: [[0, 0], [9, 1.5], [61, 27.5]] },
+  nair: kNat('Aerien_neutre', 49), fair: kNat('Coupe_aerienne_avant', 37), bair: kNat('Aerien_arriere', 39), uair: kNat('Aerien_haut', 45), dair: kNat('Aerien_bas', 59),
+  nspecial: kNat('Estoc_special', 55),
+  sspecial: kNat('Danse_1', 39), sspecial2: kNat('Danse_2_neutre', 38), sspecial2u: kNat('Danse_2_haut', 38),
+  sspecial3: kNat('Danse_3_neutre', 43), sspecial3u: kNat('Danse_3_haut', 43), sspecial3d: kNat('Danse_3_bas', 43),
+  sspecial4: kNat('Danse_4_neutre', 55), sspecial4u: kNat('Danse_4_haut', 44), sspecial4d: { clip: 'Danse_4_bas', blend: 2, k: [[0, 0], [74, 74]] },   // cinq estocs très rapides : animation embarquée à 60 images/s
+  dspecial: { clip: 'Contre_posture', blend: 2, k: [[0, 0], [62, 32]] }, counterAtk: kNat('Contre_riposte', 40, { blend: 1 }),
+  grab: kNat('Saisie_sur_place', 34), dashGrab: kNat('Saisie_course', 42),
+  getupAtk: { clip: 'Smash_bas', blend: 4, k: [[0, 0], [14, 2], [18, 4], [21, 9], [24, 11], [46, 27.5]] },   // relevée : il balaie devant puis derrière
+};
+KAE.custom = {
+  uspecial: (f, m, X) => ({ A: X.an(f.moveAir ? 'Dauphin_air' : 'Dauphin_sol', X.mt / 2, { blend: 2 }), key: 'atkuspecial' }),
+  // saisie en pivot : l'animation part dos à sa cible et le retourne ; le recul du bassin est repris petit à petit
+  pivotGrab: (f, m, X) => ({ A: X.an('Saisie_pivot', X.mt / 2, { blend: 2, ox: -18 * clamp(X.mt / 30, 0, 1) }), th: X.Y + Math.PI, snap: true, key: 'atkpivotGrab' }),
+  // attaque depuis le rebord : l'animation part suspendu au coin du terrain, 34 px derrière lui
+  ledgeAtk: (f, m, X) => ({ A: X.an('Bord_attaque', X.mt / 2, { ax: 0, az: 0, ox: -30, oy: 0, blend: 2 }), key: 'atkledgeAtk' }),
+};
+// Tenues : la cape, le tabard et les parements rouges prennent la couleur de la tenue (la bande du bas de la texture, palette de l'épée, n'est pas touchée).
+function kaeTex(c, m) {
+  const n = clipAlt(c.L); if (!n) return m.tex;
+  return clipTex(m, 'kae' + n, (x, S) => {
+    const H = Math.floor(S * 960 / 1024), d = x.getImageData(0, 0, S, H), p = d.data, v = parseInt(c.L.main.slice(1), 16), T = [v >> 16, v >> 8 & 255, v & 255], tm = Math.max(T[0], T[1], T[2], 1);
+    for (let j = 0; j < p.length; j += 4) {
+      const r = p[j], g = p[j + 1], b = p[j + 2]; if (r < 50 || r < g * 1.9 || r < b * 1.7) continue;     // rouge franc seulement : ni la peau, ni le cuir
+      const q = Math.min(1.5, r / 150) * (0.55 + 0.45 * 200 / tm);
+      p[j] = Math.min(255, T[0] * q); p[j + 1] = Math.min(255, T[1] * q); p[j + 2] = Math.min(255, T[2] * q);
+    }
+    x.putImageData(d, 0, 0);
+  });
+}
+KAE.after = (c, m) => { if (G3.model) G3.model.tex = kaeTex(c, m); };
 // ---------- Aldric ----------
 KNI.k = 1.0;
 KNI.moves = {

@@ -16,6 +16,8 @@ const approach = (v, target, step) => (v < target ? Math.min(target, v + step) :
 // thrust : le membre s'étend de l0 à l1 dans la direction a.
 // zone   : zone fixe par rapport aux pieds (x vers l'avant, y vers le haut).
 function arc(limb, a0, a1, len, r, o) { return Object.assign({ limb, a0, a1, l0: len, l1: len, r }, o || {}); }
+// sweep : balayage dont l'allonge change en route (a0→a1 et l0→l1) ; px/py déplacent le pivot.
+function sweep(limb, a0, a1, l0, l1, r, o) { return Object.assign({ limb, a0, a1, l0, l1, r }, o || {}); }
 function thrust(limb, a, l0, l1, r, o) { return Object.assign({ limb, a0: a, a1: a, l0, l1, r }, o || {}); }
 function zone(x, y, r, o) { return Object.assign({ limb: 'fx', x, y, r }, o || {}); }
 // hp : une frappe active des images s à e. dégâts, angle (361 = angle « standard »), éjection de base, croissance.
@@ -76,7 +78,7 @@ function throwsFor(P) {
 
 // Tenues supplémentaires (la 1re tenue alternative est définie avec le personnage).
 const SKINS_EXTRA = {
-  kael: [{ main: '#b91c1c', dark: '#450a0a', accent: '#f8fafc', hair: '#fbbf24' }, { main: '#15803d', dark: '#14342b', accent: '#a78bfa', hair: '#7c2d12' }],
+  kael: [{ main: '#d7dbe4', dark: '#4b5563', accent: '#ef4444', hair: '#111827' }, { main: '#15803d', dark: '#14342b', accent: '#a78bfa', hair: '#7c2d12' }],
   tonk: [{ main: '#1d4ed8', dark: '#172554', accent: '#e2e8f0', hair: '#0f172a', skin: '#d6d3d1' }, { main: '#52525b', dark: '#18181b', accent: '#a3e635', hair: '#27272a', skin: '#78716c' }],
   vif: [{ main: '#7c3aed', dark: '#2e1065', accent: '#fde047', skin: '#e9e2f5', hair: '#a78bfa' }, { main: '#1f2937', dark: '#0b0f17', accent: '#ef4444', skin: '#d6d3d1', hair: '#64748b' }],
   nova: [{ main: '#0d9488', dark: '#134e4a', accent: '#fca5a5', hair: '#fef3c7' }, { main: '#334155', dark: '#030712', accent: '#c084fc', hair: '#e5e7eb' }],
@@ -138,46 +140,98 @@ function defChar(id, o, moves) {
 
 // ---------- KAEL : bretteur — allonge, coups en arc, contre ----------
 defChar('kael', {
-  name: 'Kael', title: 'Le bretteur', desc: 'La pointe de sa lame frappe plus fort. Estoc à charger, volte en trois coups (spécial côté ×3), contre, croissant aérien qui éjecte selon l\'endroit touché.',
+  name: 'Kael', title: 'Le bretteur', desc: 'La pointe de sa lame frappe plus fort. Estoc à charger, volte en quatre coups (spécial côté ×4 ; stick vers le haut ou le bas pour changer la suite), contre, croissant aérien qui éjecte selon l\'endroit touché.',
   trait: 'Pointe de lame', tipper: 1.25, fxJ: 20,
   weight: 98, walk: 6.2, initDash: 10.4, run: 9.2, dashLen: 11, traction: 0.6,
   air: 5.3, airAdd: 0.38, airFric: 0.07, grav: 0.46, fall: 8.6, jump: 12.6, shorthop: 8.8, djump: 12.6,
   h: 92, w: 38, range: 96,
+  ledge: { upT: 36, upX: 28, rollT: 46, rollX: 150 },                      // remontées calées sur ses animations
   sk: { hip: [0, 38], sh: [2, 68], headR: 13.5, headD: 14.5, armU: 17, armL: 17, legU: 20, legL: 20, th: 8, blade: 60 },
-  look: { kind: 'blade', main: '#2f6fe4', dark: '#1b2f6b', accent: '#fbbf24', skin: '#f8d9b8', hair: '#253a8a',
-    alt: { main: '#d7dbe4', dark: '#4b5563', accent: '#ef4444', hair: '#111827' } },
+  look: { kind: 'kael', pose: 'blade', main: '#a3202c', dark: '#3b0d12', accent: '#e8c36a', skin: '#f2c9a5', hair: '#2a1d1a',
+    alt: { main: '#2f6fe4', dark: '#1b2f6b', accent: '#fbbf24', hair: '#253a8a' } },
 }, Object.assign(common('wpn', 'wpn', 96, 16, 7, 7), {
-  jab: move('jab', 20, [hp(4, 6, arc('wpn', 70, -15, 84, 15), 4, 361, 30, 25)], { next: 'jab2', nextFrom: 9 }),
-  jab2: move('jab2', 28, [hp(3, 6, arc('wpn', -35, 60, 86, 15), 5, 361, 50, 70)]),
-  ftilt: move('ftilt', 34, [hp(8, 11, arc('wpn', 115, -35, 90, 16), 9.5, 361, 40, 85)]),
-  utilt: move('utilt', 32, [hp(6, 11, arc('wpn', 5, 165, 90, 16), 7.5, 102, 45, 82)]),
-  dtilt: move('dtilt', 22, [hp(7, 9, thrust('wpn', -4, 45, 96, 13, { py: 22 }), 8, 18, 35, 55)], { pose: 'crouch' }),
-  dash: move('dash', 42, [hp(12, 15, arc('wpn', -55, 60, 90, 16), 10, 60, 60, 55)], { vel: { s: 1, e: 16, vx: 9.5 } }),
-  fsmash: move('fsmash', 50, [hp(13, 16, arc('wpn', 125, -45, 100, 19), 15.5, 361, 38, 87)], { charge: 6 }),
-  usmash: move('usmash', 52, [hp(13, 17, thrust('wpn', 88, 40, 108, 17), 14.5, 88, 40, 98)], { charge: 6 }),
-  dsmash: move('dsmash', 56, [
-    hp(6, 8, arc('wpn', 10, -38, 94, 16), 9, 32, 40, 85),
-    hp(21, 23, arc('wpn', 170, 218, 94, 16), 13, 35, 40, 90, { dir: 'back', g: 1 })], { charge: 3 }),
-  nair: move('nair', 44, [
-    hp(6, 9, arc('wpn', 200, -25, 88, 16), 3.5, 75, 30, 20, { hl: 0.6 }),
-    hp(15, 21, arc('wpn', -30, 330, 88, 15), 7.5, 361, 40, 85, { g: 1, dir: 'away' })], { air: true, landLag: 8, ac: [4, 29] }),
-  fair: move('fair', 36, [hp(6, 9, arc('wpn', 105, -55, 90, 16), 9.5, 38, 35, 85)], { air: true, landLag: 9, ac: [3, 27] }),
-  bair: move('bair', 40, [hp(8, 11, arc('wpn', 85, 225, 90, 15), 10.5, 28, 35, 92, { dir: 'back' })], { air: true, landLag: 11, ac: [4, 30] }),
-  uair: move('uair', 40, [hp(5, 10, arc('wpn', 0, 175, 90, 16), 9, 72, 30, 85)], { air: true, landLag: 8, ac: [3, 27] }),
-  // Croissant : large coup circulaire sous lui ; on est éjecté dans le prolongement de la lame (devant, vers le bas ou derrière selon l'endroit touché).
-  dair: move('dair', 50, [hp(9, 15, arc('wpn', -5, -175, 92, 17), 11, 270, 22, 78, { radial: true })], { air: true, landLag: 15, ac: [5, 40] }),
+  // Chaque coup suit son animation (modèle « épéiste v22 ») : les images actives et l'arc de la lame sont mesurés sur la pointe de l'épée, image par image.
+  jab: move('jab', 25, [hp(3, 6, sweep('wpn', -27, 14, 58, 75, 15, { px: 11, py: 53 }), 4, 361, 30, 25)], { next: 'jab2', nextFrom: 9 }),
+  jab2: move('jab2', 28, [hp(2, 4, sweep('wpn', -4, 1, 81, 77, 15, { px: -3, py: 54 }), 5, 361, 50, 70)]),
+  ftilt: move('ftilt', 33, [hp(6, 10, sweep('wpn', -59, 74, 50, 86, 16, { px: 18, py: 46 }), 9.5, 361, 40, 85)]),
+  utilt: move('utilt', 33, [hp(5, 10, sweep('wpn', -19, 176, 64, 45, 16, { px: 5, py: 79 }), 7.5, 102, 45, 82)]),
+  dtilt: move('dtilt', 23, [hp(5, 7, sweep('wpn', -10, -14, 77, 86, 13, { px: -1, py: 34 }), 8, 18, 35, 55)], { pose: 'crouch' }),
+  dash: move('dash', 49, [hp(10, 16, sweep('wpn', -53, 56, 58, 84, 16, { px: 11, py: 52 }), 10, 60, 60, 55)], { vel: { s: 1, e: 16, vx: 9.5 } }),
+  // Attaques puissantes : images écrites avant l'allongement commun de l'élan (6 images ajoutées à tous les personnages).
+  fsmash: move('fsmash', 51, [
+    hp(9, 10, sweep('wpn', 89, 31, 70, 77, 19, { px: 8, py: 55 }), 15.5, 361, 38, 87),
+    hp(11, 12, sweep('wpn', 13, -13, 80, 80, 19, { px: 8, py: 40 }), 15.5, 361, 38, 87)], { charge: 4 }),
+  usmash: move('usmash', 58, [
+    hp(9, 12, sweep('wpn', -11, 87, 55, 88, 17, { px: -1, py: 50 }), 14.5, 88, 40, 98),
+    hp(13, 18, sweep('wpn', 92, 87, 86, 85, 17, { px: 8, py: 58 }), 14.5, 88, 40, 98)], { charge: 4 }),
+  dsmash: move('dsmash', 55, [
+    hp(3, 6, sweep('wpn', -38, -17, 56, 87, 16, { px: -8, py: 44 }), 9, 32, 40, 85),
+    hp(19, 20, sweep('wpn', -139, -165, 64, 81, 16, { px: -6, py: 44 }), 13, 35, 40, 90, { dir: 'back', g: 1 }),
+    hp(21, 21, sweep('wpn', -163, -163, 64, 64, 16, { px: -21, py: 39 }), 13, 35, 40, 90, { dir: 'back', g: 1 })], { charge: 2 }),
+  // Double moulinet : un premier coup montant devant lui, puis la lame retombe, remonte au-dessus de sa tête et retombe encore.
+  nair: move('nair', 49, [
+    hp(3, 8, sweep('wpn', -47, 87, 29, 58, 16, { px: 21, py: 44 }), 3.5, 75, 30, 20, { hl: 0.6 }),
+    hp(11, 14, sweep('wpn', 46, -9, 55, 55, 15, { px: 17, py: 54 }), 6.5, 361, 38, 82, { g: 1, dir: 'away' }),
+    hp(16, 18, sweep('wpn', 117, 120, 60, 61, 15, { px: 13, py: 66 }), 6.5, 361, 38, 82, { g: 1, dir: 'away' }),
+    hp(19, 20, sweep('wpn', 54, -11, 55, 62, 15, { px: 10, py: 55 }), 6.5, 361, 38, 82, { g: 1, dir: 'away' }),
+    hp(21, 22, sweep('wpn', -25, -41, 64, 59, 15, { px: 3, py: 57 }), 6.5, 361, 38, 82, { g: 1, dir: 'away' })], { air: true, landLag: 8, ac: [3, 32] }),
+  fair: move('fair', 37, [
+    hp(5, 6, sweep('wpn', 82, -4, 37, 76, 16, { px: 3, py: 58 }), 8.5, 38, 32, 82),
+    hp(7, 8, sweep('wpn', -39, -74, 69, 74, 16, { px: 9, py: 56 }), 8.5, 38, 32, 82)], { air: true, landLag: 12, ac: [3, 27] }),
+  bair: move('bair', 39, [
+    hp(5, 6, sweep('wpn', -103, -146, 69, 86, 15, { px: 3, py: 61 }), 10, 28, 35, 88, { dir: 'back' }),
+    hp(7, 9, sweep('wpn', -176, -202, 61, 68, 15, { px: -20, py: 43 }), 10, 28, 35, 88, { dir: 'back' })], { air: true, landLag: 11, ac: [4, 30] }),
+  uair: move('uair', 45, [
+    hp(5, 7, sweep('wpn', 2, 111, 53, 56, 16, { px: 8, py: 79 }), 9, 72, 30, 85),
+    hp(8, 9, sweep('wpn', 152, 157, 85, 76, 16, { px: 30, py: 66 }), 9, 72, 30, 85)], { air: true, landLag: 8, ac: [3, 30] }),
+  // Croissant : large coup circulaire sous lui, de l'arrière vers l'avant ; on est éjecté dans le prolongement de la lame.
+  dair: move('dair', 59, [hp(8, 12, sweep('wpn', -168, -15, 81, 78, 17, { px: 0, py: 59 }), 11, 270, 22, 78, { radial: true })], { air: true, landLag: 15, ac: [5, 44] }),
   // Percée : estoc à charger (spécial maintenu). À pleine charge, il brise un bouclier intact.
-  nspecial: move('nspecial', 52, [hp(17, 20, thrust('wpn', 0, 44, 116, 15), 8, 361, 42, 78, { sd: 44 })],
-    { charge: 12, chargeMax: 70, chargeMul: 1.5, vel: { s: 15, e: 19, vx: 7 } }),
-  // Volte : trois coups enchaînés en rappuyant sur spécial ; le dernier éjecte à l'horizontale.
-  sspecial: move('sspecial', 34, [hp(8, 11, arc('wpn', 100, -30, 88, 16), 4, 60, 26, 6)], { vel: { s: 1, e: 10, vx: 3.2 }, next: 'sspecial2', nextBtn: 'special', nextFrom: 12, nextTo: 30 }),
-  sspecial2: move('sspecial2', 36, [hp(6, 9, arc('wpn', -45, 85, 90, 16), 4, 74, 28, 6)], { vel: { s: 1, e: 8, vx: 2.6 }, next: 'sspecial3', nextBtn: 'special', nextFrom: 10, nextTo: 30 }),
-  sspecial3: move('sspecial3', 50, [hp(10, 14, thrust('wpn', 0, 44, 114, 16), 8, 32, 50, 96)], { vel: { s: 1, e: 12, vx: 3.6 } }),
-  uspecial: move('uspecial', 46, [
-    hp(5, 8, arc('wpn', -40, 95, 96, 20), 8, 82, 75, 60),
-    hp(9, 18, thrust('wpn', 92, 96, 100, 16), 4, 75, 40, 50)], { vel: { s: 5, e: 5, vy: -16.2 }, helpless: true, ledgeFrom: 14, once: 'up' }),
-  dspecial: move('dspecial', 56, [], { counter: [5, 27], pose: 'guard' }),
-  counterAtk: move('counterAtk', 38, [hp(4, 9, arc('wpn', 125, -40, 104, 22), 8, 361, 45, 90)], { noClank: true }),
+  nspecial: move('nspecial', 55, [hp(22, 26, sweep('wpn', 4, -1, 68, 87, 15, { px: 8, py: 50 }), 8, 361, 42, 78, { sd: 44 })], { charge: 14, chargeMax: 70, chargeMul: 1.5, vel: { s: 20, e: 24, vx: 7 } }),
+  // Volte : quatre coups enchaînés en rappuyant sur spécial. À partir du deuxième, le stick choisit la suite :
+  // neutre = devant, haut = vers le haut, bas = au ras du sol. Le quatrième conclut : éjection devant, en l'air, ou série de cinq piqûres.
+  sspecial: move('sspecial', 39, [hp(6, 10, sweep('wpn', -57, 20, 57, 82, 16, { px: 8, py: 54 }), 3.5, 66, 26, 6)], { vel: { s: 1, e: 10, vx: 3.2 }, next: 'sspecial2', nextUp: 'sspecial2u', nextBtn: 'special', nextFrom: 11, nextTo: 32 }),
+  sspecial2: move('sspecial2', 38, [hp(3, 6, sweep('wpn', 30, -9, 71, 85, 16, { px: 5, py: 50 }), 3.5, 60, 28, 6)], { vel: { s: 1, e: 8, vx: 2.8 }, next: 'sspecial3', nextUp: 'sspecial3u', nextDown: 'sspecial3d', nextBtn: 'special', nextFrom: 8, nextTo: 32 }),
+  sspecial2u: move('sspecial2u', 38, [
+    hp(2, 3, sweep('wpn', -6, 21, 62, 71, 16, { px: 5, py: 51 }), 3.5, 84, 30, 6),
+    hp(4, 6, sweep('wpn', 45, 64, 77, 82, 16, { px: 12, py: 53 }), 3.5, 84, 30, 6)], { vel: { s: 1, e: 8, vx: 2 }, next: 'sspecial3', nextUp: 'sspecial3u', nextDown: 'sspecial3d', nextBtn: 'special', nextFrom: 8, nextTo: 32 }),
+  sspecial3: move('sspecial3', 43, [hp(2, 5, sweep('wpn', -22, 26, 61, 85, 16, { px: 9, py: 48 }), 4, 50, 30, 8)], { vel: { s: 1, e: 8, vx: 2.8 }, next: 'sspecial4', nextUp: 'sspecial4u', nextDown: 'sspecial4d', nextBtn: 'special', nextFrom: 8, nextTo: 34 }),
+  sspecial3u: move('sspecial3u', 43, [
+    hp(3, 4, sweep('wpn', 0, 45, 52, 78, 16, { px: 9, py: 53 }), 4, 86, 32, 8),
+    hp(5, 6, sweep('wpn', 62, 80, 67, 73, 16, { px: 17, py: 63 }), 4, 86, 32, 8)], { vel: { s: 1, e: 8, vx: 2 }, next: 'sspecial4', nextUp: 'sspecial4u', nextDown: 'sspecial4d', nextBtn: 'special', nextFrom: 8, nextTo: 34 }),
+  sspecial3d: move('sspecial3d', 43, [
+    hp(2, 3, sweep('wpn', 26, -1, 63, 72, 16, { px: -6, py: 48 }), 4, 22, 30, 8),
+    hp(4, 5, sweep('wpn', -23, -28, 53, 55, 16, { px: 27, py: 35 }), 4, 22, 30, 8)], { vel: { s: 1, e: 8, vx: 2.8 }, next: 'sspecial4', nextUp: 'sspecial4u', nextDown: 'sspecial4d', nextBtn: 'special', nextFrom: 8, nextTo: 34 }),
+  sspecial4: move('sspecial4', 55, [
+    hp(5, 5, sweep('wpn', 42, 42, 50, 50, 18, { px: 18, py: 57 }), 7, 34, 50, 100),
+    hp(6, 8, sweep('wpn', -5, 7, 61, 69, 18, { px: 27, py: 48 }), 7, 34, 50, 100)], { vel: { s: 1, e: 9, vx: 3.6 } }),
+  sspecial4u: move('sspecial4u', 44, [
+    hp(3, 4, sweep('wpn', -4, 35, 60, 76, 17, { px: 1, py: 54 }), 7, 84, 52, 92),
+    hp(5, 7, sweep('wpn', 62, 92, 68, 78, 17, { px: 14, py: 62 }), 7, 84, 52, 92)], { vel: { s: 1, e: 8, vx: 2 } }),
+  sspecial4d: move('sspecial4d', 74, [
+    hp(5, 6, sweep('wpn', -9, -7, 70, 78, 13, { px: 7, py: 40 }), 2, 30, 14, 4, { hl: 0.5 }),
+    hp(8, 9, sweep('wpn', -16, -7, 60, 82, 13, { px: 5, py: 39 }), 2, 30, 14, 4, { hl: 0.5, g: 1 }),
+    hp(11, 12, sweep('wpn', -16, -9, 60, 83, 13, { px: 6, py: 39 }), 2, 30, 14, 4, { hl: 0.5, g: 2 }),
+    hp(14, 15, sweep('wpn', -17, -10, 55, 80, 13, { px: 11, py: 38 }), 2, 30, 14, 4, { hl: 0.5, g: 3 }),
+    hp(17, 19, sweep('wpn', -15, -11, 58, 84, 14, { px: 13, py: 37 }), 5, 40, 46, 82, { g: 4 })], { vel: { s: 1, e: 6, vx: 3 } }),
+  uspecial: move('uspecial', 47, [
+    hp(4, 5, sweep('wpn', -12, 32, 78, 77, 20, { px: 5, py: 46 }), 8, 82, 75, 60),
+    hp(6, 8, sweep('wpn', 72, 107, 75, 87, 20, { px: 12, py: 61 }), 8, 82, 75, 60),
+    hp(9, 18, sweep('wpn', 115, 103, 85, 77, 16, { px: 9, py: 65 }), 4, 75, 40, 50, { g: 1 })], { vel: { s: 5, e: 5, vy: -16.2 }, helpless: true, ledgeFrom: 14, once: 'up' }),
+  dspecial: move('dspecial', 62, [], { counter: [6, 29], pose: 'guard' }),
+  counterAtk: move('counterAtk', 40, [
+    hp(3, 4, sweep('wpn', -23, -3, 31, 63, 22, { px: 21, py: 47 }), 8, 361, 45, 90),
+    hp(5, 6, sweep('wpn', -5, -8, 74, 75, 22, { px: 10, py: 47 }), 8, 361, 45, 90)], { noClank: true }),
+  // Saisies : sur place, en course, et en pivot (en course, stick ramené en arrière : il se retourne en saisissant).
+  grab: move('grab', 34, [hp(7, 9, thrust('hand', -14, 16, 60, 13), 0, 0, 0, 0, { grab: true })]),
+  dashGrab: move('dashGrab', 42, [hp(10, 12, thrust('hand', -14, 16, 68, 14), 0, 0, 0, 0, { grab: true })], { vel: { s: 1, e: 10, vx: 7 } }),
+  pivotGrab: move('pivotGrab', 37, [hp(9, 12, thrust('hand', -10, 20, 74, 14), 0, 0, 0, 0, { grab: true })]),
+  ledgeAtk: move('ledgeAtk', 55, [
+    hp(22, 23, sweep('wpn', 106, 22, 28, 35, 16, { px: 5, py: 38 }), 9, 45, 90, 20),
+    hp(24, 25, sweep('wpn', -7, -9, 55, 60, 16, { px: 13, py: 36 }), 9, 45, 90, 20)], { intang: [1, 22] }),
+  getupAtk: move('getupAtk', 46, [
+    hp(14, 17, sweep('wpn', -27, -19, 69, 87, 16, { px: -7, py: 43 }), 7, 48, 80, 50, { dir: 'away' }),
+    hp(22, 23, sweep('wpn', -149, -163, 72, 80, 16, { px: -6, py: 44 }), 7, 48, 80, 50, { dir: 'away' })], { intang: [1, 22], pose: 'crouch' }),
 }));
 
 // ---------- TONK : colosse — lent, portée de poings, énorme puissance ----------

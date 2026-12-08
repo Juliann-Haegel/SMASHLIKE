@@ -88,7 +88,7 @@ class Fighter {
     this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.stale = []; this.staleSeq = -1; this.wallT = 0; this.wallAway = 0; this.wallJumps = 0; this.footCd = 0; this.fxJ = 0;
-    this.cloak = 0; this.hex = 0; this.haste = 0; this.mud = 0; this.doom = null; this.loops = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
+    this.lj = 0; this.adX = 0; this.adY = 0; this.cloak = 0; this.hex = 0; this.haste = 0; this.mud = 0; this.doom = null; this.loops = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
   }
 }
 
@@ -310,6 +310,7 @@ class Game {
     if (f.fxJ > 0) f.fxJ--;
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
     f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
+    if (f.lj > 0) f.lj--;
     if (f.haste > 0) f.haste--;                                              // jeu de jambes : il court et saute plus vite
     if (f.mud > 0) f.mud--;                                                  // englué dans une flaque de boue
     if (f.doom) {                                                            // paume différée : la marque éclate à retardement
@@ -435,7 +436,7 @@ class Game {
         if (f.t >= 8) {
           const ex = s < 0 ? this.main.x1 : this.main.x2;
           if (c.use('jump')) {
-            f.vy = -ch.jump * 0.97; f.vx = -s * 2.5; f.ledgeCd = 25; f.invuln = Math.max(f.invuln, 6);
+            f.vy = -ch.jump * 0.97; f.vx = -s * 2.5; f.ledgeCd = 25; f.invuln = Math.max(f.invuln, 6); f.lj = 24;
             this.setState(f, 'air'); f.jumps = ch.airJumps; this.ev('jump', f.x, f.y);
           } else if (c.use('attack')) {
             f.x = ex - s * 34; f.y = 0; f.grounded = true; f.plat = this.main; f.facing = -s;
@@ -450,10 +451,10 @@ class Game {
       }
       case 'ledgeup': case 'ledgeroll': {
         f.intang = true;
-        const roll = f.state === 'ledgeroll';
-        if (f.t >= (roll ? 36 : 32)) {
+        const roll = f.state === 'ledgeroll', L = ch.ledge || {};
+        if (f.t >= (roll ? L.rollT || 36 : L.upT || 32)) {
           const s = f.ledgeSide, ex = s < 0 ? this.main.x1 : this.main.x2;
-          f.x = ex - s * (roll ? 150 : 38); f.y = 0; f.grounded = true; f.plat = this.main; f.facing = -s;
+          f.x = ex - s * (roll ? L.rollX || 150 : L.upX || 38); f.y = 0; f.grounded = true; f.plat = this.main; f.facing = -s;
           this.setState(f, 'ground');
         }
         break;
@@ -581,9 +582,13 @@ class Game {
 
   groundActions(f) {
     const c = f.ctl, moving = f.gm === 'dash' || f.gm === 'run';
-    if (c.use('grab')) { this.startMove(f, moving ? 'dashGrab' : 'grab'); return true; }
+    const grab = () => {                                                      // en course, stick ramené en arrière (ou en plein demi-tour) : saisie en pivot, pour qui en a une
+      if (f.ch.moves.pivotGrab && (f.gm === 'turn' || (moving && c.lx * f.facing < -0.5))) { if (f.gm !== 'turn') f.facing = -f.facing; return 'pivotGrab'; }
+      return moving ? 'dashGrab' : 'grab';
+    };
+    if (c.use('grab')) { this.startMove(f, grab()); return true; }
     if (c.d.shield) {
-      if (c.use('attack')) { this.startMove(f, moving ? 'dashGrab' : 'grab'); return true; }
+      if (c.use('attack')) { this.startMove(f, grab()); return true; }
       c.buf.shield = 0; this.setState(f, 'shield'); return true;
     }
     if (c.use('jump') || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true))) { this.startJump(f); return true; }
@@ -636,7 +641,7 @@ class Game {
     if (!f.airdodged && c.use('shield')) {
       f.airdodged = true; f.tumble = false;
       const mag = Math.hypot(c.lx, c.ly);
-      if (mag > 0.4) { f.adDir = true; f.vx = c.lx / mag * 13.5; f.vy = c.ly / mag * 13.5; } else f.adDir = false;
+      if (mag > 0.4) { f.adDir = true; f.vx = c.lx / mag * 13.5; f.vy = c.ly / mag * 13.5; f.adX = c.lx / mag * f.facing; f.adY = c.ly / mag; } else { f.adDir = false; f.adX = f.adY = 0; }
       f.ff = false; this.setState(f, 'airdodge'); return true;
     }
     if (c.buf.jump > 0 && f.footCd <= 0) {              // saut sur la tête d'un adversaire
@@ -838,7 +843,10 @@ class Game {
         v.pullX += dx / d * k; v.pullY += dy / d * k * 0.7;
       }
     }
-    if (m.next && m.nextBtn && t >= m.nextFrom && t <= (m.nextTo || m.total) && c.use(m.nextBtn)) { if (Math.abs(c.lx) > 0.4) f.facing = sgn(c.lx); this.startMove(f, m.next, 's'); return; }
+    if (m.next && m.nextBtn && t >= m.nextFrom && t <= (m.nextTo || m.total) && c.use(m.nextBtn)) {   // enchaînement : stick vers le haut ou le bas = variante de la suite, quand le coup en a une
+      if (Math.abs(c.lx) > 0.4 && !m.nextUp) f.facing = sgn(c.lx);
+      this.startMove(f, (c.ly < -0.5 && m.nextUp) || (c.ly > 0.5 && m.nextDown) || m.next, 's'); return;
+    }
     if (m.next && !m.nextBtn && t >= m.nextFrom && (c.use('attack') || (c.d.attack && t >= m.nextFrom + 2))) { this.startMove(f, m.next); return; }   // attaque maintenue : la série de jabs s'enchaîne
     if (t >= m.total) this.endMove(f);
   }

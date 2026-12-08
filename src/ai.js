@@ -15,6 +15,7 @@ class AI {
     if (id === 'kael') {
       if (o.state === 'shield' && adx > 70 && adx < 135 && ady < 40 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 100, 80);          // estoc à pleine charge sur un bouclier
       if (adx > 110 && adx < 210 && ady < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 60, 8 + Math.floor(rnd(34)));
+      if (f.grounded && o.grounded && adx > 45 && adx < 100 && ady < 36 && o.state !== 'shield' && rnd() < p * 0.09) return sp(dir, 0, 14);        // volte : premier coup, la suite s'enchaîne d'elle-même
     } else if (id === 'tonk') {
       if (adx > 60 && adx < 230 && ady < 50 && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * 0.05)) return sp(dir, 0, 50);   // étau
       if (adx > 190 && adx < 470 && dy > -90 && dy < 60 && rnd() < p * 0.06) return sp(dir * 0.3, 0, 50, 22 + Math.round(clamp((adx - 225) / 250, 0, 1) * 45));                           // rocher en cloche
@@ -149,7 +150,11 @@ class AI {
     if (S === 'attack' && f.move && f.move.proj && f.move.proj.tilt && f.mt <= f.move.proj.at) r.ly = this.aimLy || 0;   // tir visé : garde l'inclinaison jusqu'au départ de la flèche
     if (S === 'attack' && f.move && f.move.burrow) { r.lx = adx > 16 ? dir : 0; return r; }                    // terrier : file sous l'adversaire
     if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
-    if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) { r.lx = dir * 0.5; r.special = rnd() < 0.3 + lv * 0.05; return r; }   // enchaînement au bouton spécial
+    if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) {
+      r.lx = dir * 0.5; r.special = rnd() < 0.3 + lv * 0.05;
+      // suite au choix (volte) : vers le haut si l'adversaire est au-dessus, au ras du sol une fois sur deux tant qu'il n'est pas bon à éjecter
+      if (f.move.nextUp && o.y < f.y - 45) { r.ly = -1; r.lx = 0; } else if (f.move.nextDown && o.pct < 75 && ((f.id + (g.frame >> 7)) & 1)) { r.ly = 1; r.lx = 0; }
+      return r; }   // enchaînement au bouton spécial
     if (S === 'holding' && f.carry) {             // portage : marche vers le bord le plus proche puis projette
       const out = f.x > (m.x1 + m.x2) / 2 ? 1 : -1, edge = out > 0 ? m.x2 : m.x1;
       r.lx = out; if (Math.abs(edge - f.x) < 60 || f.t > f.holdMax - 10 || rnd() < 0.01) { r.attack = true; r.lx = out; }

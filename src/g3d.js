@@ -645,9 +645,3 @@ SKIN3D.brute = function (c) {
   g3rigPose(c, m, { scale: c.h / 1.7 * 1.02, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.3, foot: 0.62, armZ: 0.55, legZ: 0.8, hipUp: 10, leanK: 0.8, look: [0.9, 1.42, 1.0], shade: 0.74, ol: 0.3 });
 };
 
-// ---------- KAEL : épéiste (modèle importé ; tant qu'il charge, le modèle construit dans le code le remplace) ----------
-const g3bladeCode = SKIN3D.blade;
-SKIN3D.blade = function (c) {
-  const m = g3model('blade'); if (!m) return g3bladeCode(c);
-  g3rigPose(c, m, { scale: c.h / 1.7 * 1.04, yaw: c.P.gth === undefined ? 1.05 : c.P.gth, fist: 0.1, foot: 0.62, armZ: 0.6, legZ: 0.8, hipUp: 2, legK: 1.2, leanK: 0.7, look: [1, 1.06, 1.02], shade: 0.74, ol: 0.3, weapon: { bone: 'WeaponSocket.R', len: 1.13 }, cape: ['Cape.01', 'Cape.02', 'Cape.03', 'Cape.04'] });
-};

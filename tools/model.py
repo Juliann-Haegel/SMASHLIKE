@@ -1,6 +1,7 @@
 # Convertit un modèle .glb riggé en données compactes intégrées au jeu (src/models.js).
 # Usage : python3 tools/model.py <genre> <fichier.glb> [options]   — relancer pour chaque modèle, puis node build.js
 #   Nom=Os   pièce rigide (épée…) qui suit un os        anim   embarque aussi les animations du fichier (30 images/s)
+#   x2=A,B   avec anim : les animations A et B sont échantillonnées à 60 images/s (une image du jeu = une image de l'animation)
 #   fit      ramène le modèle à 1,7 de haut, pieds à 0    tex=768   taille de la texture
 #   more=a.glb,b.glb   animations prises aussi dans d'autres fichiers du même squelette (os appariés par leur nom)
 #   clips=Nom1,Nom2    ne garde que ces animations        texfile=image.png   texture fournie à part
@@ -20,6 +21,7 @@ from PIL import Image
 
 kind, path = sys.argv[1], sys.argv[2]
 OPT = sys.argv[3:]; WANT_ANIM = 'anim' in OPT; FIT = 'fit' in OPT
+X2 = set(n for o in OPT if o.startswith('x2=') for n in o[3:].split(','))      # x2=Clip1,Clip2 : ces animations sont échantillonnées à 60 images/s (coups très rapides)
 tex_size = next((int(a[4:]) for a in OPT if a.startswith('tex=')), 1024)
 opt = lambda k: next((a[len(k) + 1:] for a in OPT if a.startswith(k + '=')), None)
 MORE = [x for x in (opt('more') or '').split(',') if x]; CLIPS = set(x for x in (opt('clips') or '').split(',') if x); TEXFILE = opt('texfile')
@@ -173,7 +175,7 @@ if WANT_ANIM:
       for a in jj.get('animations', []):
         if a['name'] in done or (CLIPS and a['name'] not in CLIPS): continue
         done.add(a['name'])
-        tmax = max(float(accf(s['input']).max()) for s in a['samplers']); n = max(2, int(round(tmax * FPS)) + 1); times = np.arange(n) / FPS
+        tmax = max(float(accf(s['input']).max()) for s in a['samplers']); fps_ = FPS * 2 if a['name'] in X2 else FPS; n = max(2, int(round(tmax * fps_)) + 1); times = np.arange(n) / fps_
         R, T = {}, {}
         for c in a['channels']:
             if c['target']['node'] not in jmap: continue
