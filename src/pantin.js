@@ -63,8 +63,8 @@ PAN.moves = {
   uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 8], [6, 15], [10, 19], [20, 30], [32, 48]] },
   dair: { clip: 'Melee_2H_Attack_Chop', legs: 1, out: 12, pitch: -0.55, k: [[0, 12], [10, 21], [13, 27], [18, 28.5], [30, 32], [46, 40]] },
   nspecial: { clip: 'Throw', k: [[0, 4], [10, 16], [18, 24], [26, 30], [50, 41]] },
-  sspecial: { clip: 'Melee_1H_Attack_Jump_Chop', ramp: 3, out: 10, k: [[0, 2], [6, 7], [14, 13], [20, 17], [24, 20], [29, 27], [40, 31], [56, 40]] },
-  dspecial: { clip: 'Melee_Block_Attack', blend: 3, k: [[0, 0], [4, 5], [13, 10], [17, 14.5], [24, 18], [44, 32]] },
+  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [12, 9], [16, 11.2], [20, 14.5], [30, 19], [50, 33]] },          // grande fauche : penché, le bâton rase le sol
+  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [8, 4], [20, 25], [27, 37], [46, 42]] },                    // moulinet tenu : un tour par reprise
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },
   ledgeAtk: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [20, 10], [25, 14], [54, 46]] },
@@ -112,7 +112,7 @@ function panPose(P, f, U, fr) {
     case 'ledge': { const lx = w * 0.3 + 4, ly = h * 0.72; A = an('Cheering', 16, { hang: [lx, ly], legs: 1, pitch: -0.12 + Math.sin(fr * 0.06) * 0.04, py: ly, blend: 5 }); break; }
     case 'ledgeup': A = an('Lie_StandUp', lerp(42, 68, clamp(t / 30, 0, 1)), { blend: 5 }); break;
     case 'holding': A = an('Melee_Unarmed_Attack_Punch_A', 17, { blend: 4 }); break;
-    case 'held': A = an('Hit_A', 6 + 3 * Math.sin(fr * 0.4), { pitch: -0.4, py: h * 0.4, blend: 4 }); break;
+    case 'bubble': case 'held': A = an('Hit_A', 6 + 3 * Math.sin(fr * 0.4), { pitch: -0.4, py: h * 0.4, blend: 4 }); break;
     case 'throw': {
       const k = clamp(t / 14, 0, 1), d = f.throwDir;
       A = d === 'b' ? an('Melee_2H_Attack_Spin', lerp(21, 32, k)) : d === 'u' ? an('Melee_Dualwield_Attack_Slice', lerp(5, 15, k)) : d === 'd' ? an('Melee_2H_Attack_Chop', lerp(20, 28, k)) : an('Melee_2H_Attack_Slice', lerp(9, 15, k));

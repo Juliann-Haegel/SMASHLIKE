@@ -2,15 +2,22 @@
 
 Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec une manette), en un seul fichier `index.html` autonome.
 
-- 15 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk
+- 24 combattants : Kael, Tonk, Vif, Nova, Braise, Plume, Garok, Bako, Mio, Tic, Rotin, Osgar, Morvane, Zig, Groïk, Sylve, Brom, Mirel, Aldric, Senn, Rivet, Yoru, Tibur, Ortie
+- Des coups spéciaux qui ne se ressemblent pas : projectile qui s'arrête et reste suspendu (Yoru), fil qui tire jusqu'à la cible, camouflage, tromblon en cône avec recul, ancre qui plante dans le sol, baril à mèche (Tibur), maléfice qui raccourcit les sauts, bulle qui enferme, vol libre sur le balai, chaudron qui crache à intervalles (Ortie), frappe qui fige, projection à travers le bouclier et sceau qui éclate deux secondes plus tard (Senn), rayon continu et scie qui roule au sol (Rivet), secousse qui court au sol et élan qui fait courir plus vite (Garok), fauche qui fait tomber et moulinet qu'on prolonge en tenant le bouton (Rotin), motte qui laisse une flaque de boue où l'adversaire s'englue (Groïk). Un seul vrai contre reste dans le jeu, celui de Kael
 - Terrains « compétitifs », sans objets
+- Au sol, les combattants ne se traversent pas : ils se poussent (le plus lourd pousse plus fort) ; roulades, esquives et coups qui déplacent passent à travers
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
+- Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement
+- Musique générée par le jeu (aucun fichier audio) : un thème pour les menus, cinq morceaux de combat tirés au sort
+- Bruitages enregistrés (484 extraits tirés de bibliothèques de sons libres, voir les crédits) : impacts selon la matière du coup (tranchant, contondant, perçant, feu, glace, foudre, vent, roche) et sa force, sifflement des coups et des lames, pas selon le combattant, sauts, réceptions, bouclier, esquives, explosions des K.-O., une voix par combattant (effort, douleur, K.-O., provocation), annonceur du décompte et de la fin de combat, sons des menus. La musique, elle, reste jouée par le synthétiseur du jeu.
 
 ## Jouer
 
 En ligne : https://juliann-haegel.github.io/SMASHLIKE/ (GitHub Pages, branche `main`). Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → « Sur l'écran d'accueil » ; le jeu se lance alors en plein écran depuis son icône.
 
 Ou ouvrir `index.html` dans un navigateur. Manette, clavier ou commandes tactiles.
+
+**À deux sur deux téléphones** : sur l'écran de choix, régler « Adversaire » sur « Autre téléphone ». L'un crée une partie et donne son code à 4 chiffres, l'autre le saisit ; chacun choisit son combattant puis se déclare prêt (l'hôte décide du terrain, des vies et de la durée). Les deux téléphones doivent avoir la même version du jeu et un accès à Internet : la mise en relation passe par le serveur public de PeerJS, puis les téléphones se parlent directement (WebRTC). Sur certains réseaux (données mobiles, Wi-Fi d'entreprise) la liaison directe peut être impossible ; le même Wi-Fi est le cas le plus sûr.
 
 ## Développer
 
@@ -29,11 +36,22 @@ node build.js
 | `src/g3d.js`, `src/g3chars.js` | Personnages en volume (WebGL) : pose des modèles sur le squelette du jeu, lecture des animations embarquées |
 | `src/gorilla.js` | Garok : chaque état et chaque coup lit un passage d'une animation du modèle `models/GORILLE.glb` |
 | `src/pantin.js` | Rotin : mannequin et animations du pack `models/KayKit_Character_Animations_1.1.zip` (Kay Lousberg, CC0), bâton dessiné dans sa main, tenues obtenues en recolorant la palette de sa texture |
-| `src/clipchars.js` | Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations ») : tables animation ↔ coup, tenues |
+| `src/clipchars.js` | Sylve, Brom, Mirel et Aldric (aventuriers « KayKit Adventurers », sur le squelette et les animations de Rotin, tenues par recoloration de la palette), Osgar, Morvane, Vif et Mio (squelettes « KayKit Skeletons », sur le squelette et les animations de Rotin), Braise (grand mannequin « KayKit Character Animations », ses propres animations de combat, sauts et relevées empruntés au mannequin moyen), Nova (mannequin « Universal Animation Library 2 », animations de cette bibliothèque ; anneau, bougie et os de Mio sont des formes ajoutées au dessin), Zig et Groïk (diablotin et puglin « Bestiary - Dungeon Monsters », animés par « Universal Animation Library 2 » reportée sur leur squelette, course empruntée à « KayKit Character Animations »), Senn (moine « RPG Characters » : ses propres animations de frappe, de roulade, de marche et de course, le reste reporté depuis « KayKit Character Animations ») et Rivet (mécha « Animated Mech Pack » : ses propres animations de poing, de pied, de revers, de tir, de saut et de course, chutes, gardes et relevées reportées depuis « KayKit Character Animations »), Yoru, Tibur et Ortie (ninja, pirate et sorcière « Ultimate Animated Character Pack » : couleurs unies rangées en pastilles sous la texture, que les tenues repeignent ; armes « KayKit Adventurers » posées dans la main ; animations de combat reportées depuis « KayKit Character Animations ») : tables animation ↔ coup, tenues |
 | `src/models.js` | Modèles 3D importés, compressés (généré par `tools/model.py`) |
 | `tools/model.py` | Convertit un `.glb` riggé de `models/` : `python3 tools/model.py brute models/golem-pose-a-v2.glb`, `python3 tools/model.py blade models/epeiste-fantasy-rig.glb Epee=WeaponSocket.R` (pièce rigide = os), `python3 tools/model.py gorilla models/GORILLE.glb anim` (embarque les animations), `python3 tools/model.py robot models/sentinelle-du-desert-rig-v4.glb anim fit` (`fit` : ramené à 1,7 de haut, pieds au sol) puis `node build.js`. Pour un pack dont les animations sont dans d'autres fichiers du même squelette : `more=a.glb,b.glb` (os appariés par leur nom), `clips=Nom1,Nom2` (ne garder que ces animations), `texfile=image.png` (texture fournie à part). Pour un personnage qui partage le squelette d'un modèle déjà converti : `rig=genre` (mêmes os, mêmes animations, rien n'est dupliqué). Accessoires rigides : `prop=a.gltf@os[@tx/ty/tz[@rx/ry/rz[@échelle]]]`. Animations d'un autre squelette aux os de même nom : `retarget=a.glb`, avec `skip=regex` (os laissés au repos) et `grip=Animation:image` (pose de ces os). Animations d'un squelette aux os nommés autrement mais à la même pose de repos : `borrow=a.glb,b.glb bclips=Nom1,Nom2 bmap=os=os_source,…` (plusieurs fichiers possibles, chaque animation est prise dans celui qui la contient). Modèle sans texture (couleurs unies par matériau) : converti tel quel, ses couleurs deviennent des pastilles de palette. `weld` : fusionne les sommets en double (modèles exportés à facettes). Textures : `alt=a.png,b.png` (tenues de rechange), `emis=image.png` (émissif ajouté), `gamma=0.75` (éclaircit) |
+| `tools/fbx2glb.mjs` | Convertit des `.fbx` en `.glb` lisibles par `tools/model.py`, en JavaScript pur (il faut `npm i three`) : squelette remis à l'échelle 1, pose de repos = pose de liaison, pieds de cinématique inverse rattachés aux tibias (leurs animations recalculées), couleurs lues dans le `.mtl` voisin — `node tools/fbx2glb.mjs <sortie> <a.fbx> …`. Senn : `python3 tools/model.py monk Monk.glb anim fit weld tex=512 texfile=Monk_Texture.png gamma=0.72 alt=… borrow=<Rig_Medium_*.glb> bclips=… bmap=Body=hips,Abdomen=spine,…` ; Rivet : pareil avec `mech Stan.glb`, `clips=…` pour ne garder que ses animations utiles |
+| `tools/glbcol.py` | Change la couleur des matières unies d'un `.glb` (par leur nom) avant conversion : `python3 tools/glbcol.py entree.glb sortie.glb Main=#2a3160,Skin=#e3b48f` |
+| `tools/tenues63.py` | Textures de rechange de Senn (tunique et écharpe recolorées, peau intacte) et de Rivet (teinte de la peinture changée, métal nu et rouille intacts) : `python3 tools/tenues63.py monk|mech <texture.png> <sortie>` |
 | `tools/icone.js [perso]` | Dessine l'icône de l'écran d'accueil (`icon-180.png`, `icon-512.png`) avec le portrait d'un combattant |
-| `src/main.js`, `src/template.html` | Menus, entrées, page |
+| `src/main.js`, `src/template.html` | Menus, entrées, page. L'écran de choix réunit tout : grille de tous les combattants, curseur déplacé au stick (A : choisir, X : choisir pour l'adversaire, L / R : changer de joueur, Start : combattre), tenues, adversaire, niveau, terrain, vies, durée, graphismes, caméra, commandes |
+| `src/thumbs.js` | Vignettes de la grille (généré par `tools/vignettes.js`) : la grille n'a ainsi aucun modèle 3D à charger |
+| `src/music.js` | musique : partitions des morceaux (accords, mélodie, basse, batterie) et séquenceur qui les joue avec le synthétiseur du jeu |
+| `src/sfx.js` | bruitages : banque d'enregistrements (décodage, tirage d'un extrait sans répétition, vitesse et volume variables), recettes de chaque son par superposition d'extraits (force et matière du coup, pas par matière, voix par combattant, annonceur), « metteur en son » qui suit les combattants ; l'ancienne synthèse reste en secours tant que la banque n'est pas décodée |
+| `src/samples.js` | la banque de sons : 484 extraits MP3 en base64, fabriquée par `tools/sons.js` — ne pas modifier à la main |
+| `src/net.js` | deux téléphones : instantané de l'état du combat (copie, empreinte), session « pas à pas verrouillé » (chaque téléphone calcule le même combat à partir des entrées des deux joueurs, appliquées avec quelques images de retard ; empreinte comparée toutes les 30 images, rattrapage par instantané en cas d'écart), mise en relation par code |
+| `vendor/peerjs.min.js` | PeerJS 1.5.5 (mise en relation et canal de données WebRTC), inclus tel quel dans la page |
+| `tools/vignettes.js` | Rend les vignettes : à relancer après un nouveau personnage ou un changement de modèle — `node build.js && node tools/vignettes.js && node build.js` (`test/choix.js` échoue s'il en manque une) |
+| `tools/sons.js` | Fabrique `src/samples.js` à partir des packs de sons téléchargés (un dossier par pack, décompressé dans `<pack>/x/`) : choix des fichiers, découpe, mise à niveau, encodage MP3 (il faut `ffmpeg`) — `node tools/sons.js <dossier des packs>` |
 
 ## Tests
 
@@ -75,19 +93,77 @@ Les tests `browser.js`, `menus.js`, `live.js` et les scripts de captures demande
 | `test/kits40.js <dossier> <mio\|groik>` | planche de captures en combat des coups revus en v40 (esprit, comète, flambée ; gourdin, caillou chargé) |
 | `test/kits41.js <dossier> <zig\|osgar>` | captures en combat, image par image (le jeu de la page est figé, le script l'avance), des coups revus en v41 : gueule de Zig, grande hache d'Osgar |
 | `test/kits42.js <dossier> <bord\|remontee> [perso]` | mêmes captures image par image pour le bord du terrain (équilibre, chute, accroche) et la remontée du rebord en attaque |
+| `test/diag.js <perso> [adversaires] [matchs]` | diagnostic d'un personnage joué par l'ordinateur : victoires, dégâts infligés et subis, et pour chaque coup combien de fois il sert et ce qu'il rapporte |
 | `test/plein.js [dossier]` | plein écran : demandé au premier appui, bouton de l'écran titre, touche F |
+| `test/choix.js` | écran de choix : une vignette par combattant, curseur au stick et à la croix, A / X / L-R, case « aléatoire », chaque réglage atteignable d'un clic, accès aux commandes, à l'aide et au combat |
+| `test/musique.js` | relit les partitions : longueurs, notes tenues qui frotteraient contre l'accord, tirage au sort des morceaux |
+| `test/extras.js [dossier]` | dans un navigateur : niveau sonore de chaque morceau, mode entraînement, ralenti du coup fatal (captures si un dossier est donné) |
+| `test/son.js [index.html]` | dans un navigateur : déblocage du son au toucher, avec les règles de l'iPhone simulées (le son ne démarre qu'à la fin d'un toucher, sur un clic ou une touche) |
+| `test/sons.js [dossier]` | dans un navigateur : la banque est décodée en entier ; chaque son est rendu hors ligne et mesuré (niveau, durée, spectre : matières distinctes, voix distinctes, assez de médium pour un haut-parleur de téléphone) ; un combat scripté vérifie que le metteur en son déclenche les bons sons, et que ce sont des enregistrements |
+| `test/deux.js [dossier]` | dans un navigateur, deux manettes simulées : un curseur par joueur sur l'écran de choix, échange des manettes, chaque manette commande son combattant |
+| `test/reseau.js` | deux téléphones, sans navigateur : instantané fidèle pour toutes les paires de combattants, session complète sur une liaison simulée (latence, gigue, messages en retard), écart provoqué puis rattrapé |
+| `test/duo.js [dossier]` | deux téléphones, pour de vrai : deux navigateurs se relient par le service de mise en relation (accès réseau nécessaire), salon, combat identique image par image des deux côtés, pause, écart rattrapé, combat complet, revanche, coupure en plein combat |
 | `test/tactile.js` | tactile : hors commandes de combat le tap natif passe (nécessaire sur iPhone pour que la page reçoive la manette), sans compter deux fois |
-| `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste en paysage (image tournée d'un quart de tour) et les touchers tombent au bon endroit |
+| `test/portrait.js [dossier]` | téléphone en portrait : le jeu reste affiché en paysage (image tournée d'un quart de tour), l'image couvre tout l'écran même si la page annonce une taille trop courte ou en retard, et les touchers tombent au bon endroit |
 | `test/jongle.js [autre ai.js] [tours] [niveau]` | l'IA face à un « jongleur » scripté qui enchaîne les coups vers le haut, puis face à un adversaire passif resté sous sa plateforme : coups encaissés d'en dessous, plus longue série, temps passé perchée |
 | `test/iaduel.js <ancienne ai.js> [tours] [niveau]` | nouvelle IA contre une ancienne version, mêmes personnages des deux côtés |
 | `test/morts.js [tours] [niveau]` | répartition des vies perdues entre IA : éjecté depuis le terrain, touché hors du terrain, retour manqué |
 | `test/lineup.js`, `test/portraits.js`, `test/zoom.js` | tous les combattants à la même échelle, portraits des menus, très gros plan |
 
-## Crédits des modèles et animations
+## Crédits des modèles, animations et bibliothèques
 
 | Élément | Auteur | Licence |
 |---|---|---|
 | Rotin, Braise, animations des squelettes, course de Zig et Groïk — « KayKit Character Animations » | Kay Lousberg | CC0 |
 | Osgar, Morvane, Vif, Mio — « KayKit Skeletons » | Kay Lousberg | CC0 |
+| Sylve, Brom, Mirel, Aldric et leurs accessoires (arc, flèche, hache, baguette, grimoire, espadon) — « KayKit Adventurers 2.0 » (`models/KayKit_Adventurers_2.0_FREE.zip`) | Kay Lousberg | CC0 |
 | Nova, animations de Nova, Zig et Groïk — « Universal Animation Library 2 » | Quaternius | CC0 |
+| Senn — « RPG Characters » (modèle « Monk », trouvé sur OpenGameArt : https://opengameart.org/content/lowpoly-rpg-characters) | Quaternius | CC0 |
+| Yoru, Tibur, Ortie — « Ultimate Animated Character Pack » (modèles « Ninja_Male », « Pirate_Male », « Witch », recolorés ; trouvé sur OpenGameArt : https://opengameart.org/content/animated-characters-pack) | Quaternius | CC0 |
+| Dague de Yoru, sabre de Tibur, bâton d'Ortie — « KayKit Adventurers 2.0 » | Kay Lousberg | CC0 |
+| Rivet — « Animated Mech Pack » (modèle « Stan », trouvé sur OpenGameArt : https://opengameart.org/content/animated-mech-pack) | Quaternius | CC0 |
 | Zig, Groïk — « Bestiary - Dungeon Monsters » | Quaternius | Licence Quaternius : usage libre dans un jeu, mais pas de redistribution des fichiers d'origine |
+| Liaison entre deux téléphones — PeerJS 1.5.5 (`vendor/peerjs.min.js`, licence dans `vendor/peerjs.LICENSE`) | Michelle Bu, Eric Zhang et contributeurs | MIT |
+
+## Crédits des sons
+
+Tous les bruitages et les voix sont des enregistrements tirés de packs sous licence CC0 (domaine public) publiés sur OpenGameArt. Merci à leurs auteurs :
+
+| Pack | Auteur | Licence |
+|---|---|---|
+| [10 Impact/Shield Blocks](https://opengameart.org/content/10-impactshield-blocks) | StarNinjas | CC0 |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck | CC0 |
+| [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck | CC0 |
+| [15 vocal male strain/hurt/pain/jump sounds](https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds) | qubodup | CC0 |
+| [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) | untamedpixels | CC0 |
+| [20 Sword Sound Effects (Attacks and Clashes)](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | StarNinjas | CC0 |
+| [37 hits/punches](https://opengameart.org/content/37-hitspunches) | Independent.nu | CC0 |
+| [50 CC0 Sci-Fi SFX](https://opengameart.org/content/50-cc0-sci-fi-sfx) | rubberduck | CC0 |
+| [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | Kenney | CC0 |
+| [63 Digital sound effects (lasers, phasers, space etc.)](https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc) | Kenney | CC0 |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
+| [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx) | rubberduck | CC0 |
+| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | CC0 |
+| [Bones 2](https://opengameart.org/content/bones-2) | AntumDeluge | CC0 |
+| [Bones rattle](https://opengameart.org/content/bones-rattle) | congusbongus | CC0 |
+| [Electricity Game Sound Pack](https://opengameart.org/content/electricity-game-sound-pack) | faxcorp | CC0 |
+| [Explosions](https://opengameart.org/content/explosions-4) | EZduzziteh | CC0 |
+| [Fantasy Weapons and Apparel SFX Library](https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library) | Vehicle | CC0 |
+| [Fantozzi's Footsteps (Grass/Sand & Stone)](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi | CC0 |
+| [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans) | Nocturnal_Vanguard | CC0 |
+| [Female RPG Voice Starter Pack](https://opengameart.org/content/female-rpg-voice-starter-pack) | cicifyre | CC0 |
+| [Goblins Sound Pack](https://opengameart.org/content/goblins-sound-pack) | artisticdude | CC0 |
+| [Gorilla Sounds](https://opengameart.org/content/gorilla-sounds) | AntumDeluge | CC0 |
+| [Interface Sounds](https://opengameart.org/content/interface-sounds) | Kenney | CC0 |
+| [Jump Landing Sound](https://opengameart.org/content/jump-landing-sound) | MentalSanityOff | CC0 |
+| [Metal footsteps on concrete](https://opengameart.org/content/metal-footsteps-on-concrete) | Thimras | CC0 |
+| [Pain sounds by EmoPreben](https://opengameart.org/content/pain-sounds-by-emopreben) | EmoPreben | CC0 |
+| [Playersounds 1 - By Emopreben](https://opengameart.org/content/playersounds-1-by-emopreben) | EmoPreben | CC0 |
+| [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | CC0 |
+| [Swish - bamboo stick weapon swhoshes](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes) | qubodup | CC0 |
+| [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | artisticdude | CC0 |
+| [Thwack Sounds](https://opengameart.org/content/thwack-sounds) | AntumDeluge | CC0 |
+| [Tiny creatures sounds](https://opengameart.org/content/tiny-creatures-sounds) | fvcalderan | CC0 |
+| [Voice Clip Pack - Male Adventurer RPG](https://opengameart.org/content/voice-clip-pack-male-adventurer-rpg) | wolfwoot | CC0 |
+| [Voiceover Pack: Fighter (40+ taunts)](https://opengameart.org/content/voiceover-pack-fighter-40-taunts) | Kenney | CC0 |
+| [Zombie / Skeleton / Monster Voice Effects](https://opengameart.org/content/zombie-skeleton-monster-voice-effects) | ArcadeParty | CC0 |

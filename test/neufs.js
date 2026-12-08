@@ -10,7 +10,7 @@ const SC = [
     [g => { const [a] = g.fighters; g.startMove(a, 'nspecial'); }, 900, 'follet'],
     [g => { const [a, v] = g.fighters; v.x = a.x + 180; v.vx = 0; g.startMove(a, 'sspecial'); }, 400, 'main'], [g => 0, 900, 'maudit'],
     [g => { const [a, v] = g.fighters; v.x = a.x + 90; v.y = 0; g.startMove(a, 'fsmash'); a.mt = 8; }, 200, 'fsmash']]],
-  ['zig', 'kael', [[g => { const [a, v] = g.fighters; a.x = -40; v.x = 10; a.pct = 60; a.facing = 1; g.startMove(a, 'dspecial'); }, 330, 'morsure'],
+  ['zig', 'kael', [[g => { const [a, v] = g.fighters; a.x = -40; v.x = 10; a.pct = 60; a.facing = 1; g.startMove(a, 'nspecial'); }, 330, 'morsure'],
     [g => 0, 700, 'morsure2'],
     [g => { const [a, v] = g.fighters; a.x = -200; a.facing = 1; g.startMove(a, 'sspecial'); }, 300, 'glissade'],
     [g => { const [a, v] = g.fighters; a.x = -160; a.facing = 1; a.state = 'ground'; g.startMove(a, 'nspecial'); }, 420, 'crachat']]],

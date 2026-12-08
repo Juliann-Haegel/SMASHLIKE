@@ -6,7 +6,8 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, sfx: 2, voice: 1, dummy: 'stand', dmg0: 0 };
+const DUMMY_NAMES = { stand: 'Immobile', jump: 'Saute', shield: 'Se protège', cpu: 'Attaque (ordi)' };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
   let c = {};
@@ -14,6 +15,7 @@ function loadCfg() {
   if (!c.g3) { c.fx = c.fx === 0 ? 0 : 2; c.g3 = 1; }                  // les personnages en volume deviennent le réglage par défaut
   const r = Object.assign({}, DEFAULT_CFG, c);
   if (!r.map) { r.map = cloneMap(null); if (r.layout === 1) { r.map.attack = [0, -1]; r.map.special = [1, -1]; } } else r.map = cloneMap(r.map);
+  if (![0, 1, 2, 3].includes(r.music)) r.music = 2; if (![0, 1, 2, 3].includes(r.sfx)) r.sfx = 2; if (![0, 1].includes(r.voice)) r.voice = 1; if (!DUMMY_NAMES[r.dummy]) r.dummy = 'stand';
   if (!CHARS[r.p1]) r.p1 = 'kael'; if (r.p2 !== 'random' && !CHARS[r.p2]) r.p2 = 'random';
   return r;
 }
@@ -24,73 +26,7 @@ const App = {
   acc: 0, last: 0, tick: 0, touchMode: false, padSeen: false, regions: [], taps: [], titleGame: null,
 };
 window.__app = App;
-window.__dbg = { openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
-
-// ------------------------------------------------ son (synthèse, aucun fichier)
-const Snd = {
-  ac: null, master: null,
-  unlock() {
-    try {
-      if (!this.ac) {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        this.ac = new AC(); this.master = this.ac.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ac.destination);
-      }
-      if (this.ac.state === 'suspended') this.ac.resume();
-    } catch (e) { /* audio refusé */ }
-  },
-  tone(type, f0, f1, dur, vol, delay) {
-    const ac = this.ac, t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
-  },
-  noise(dur, vol, freq) {
-    const ac = this.ac, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const s = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter();
-    fl.type = 'lowpass'; fl.frequency.value = freq || 2000; g.gain.value = vol; s.buffer = buf; s.connect(fl); fl.connect(g); g.connect(this.master); s.start();
-  },
-  play(type, a) {
-    if (!this.ac || this.ac.state !== 'running') return;
-    try {
-      switch (type) {
-        case 'hit': { const k = clamp((a || 20) / 160, 0.1, 1); this.noise(0.06 + k * 0.14, 0.25 + k * 0.5, 900 + k * 2600); this.tone('sine', 190 - k * 90, 50, 0.1 + k * 0.16, 0.35 + k * 0.4); break; }
-        case 'ko': this.noise(0.7, 0.8, 3200); this.tone('sawtooth', 900, 60, 0.6, 0.3); this.tone('sine', 120, 30, 0.8, 0.6); break;
-        case 'jump': this.tone('triangle', a ? 420 : 300, a ? 760 : 560, 0.09, 0.12); break;
-        case 'land': this.noise(0.05, 0.12, 500); break;
-        case 'shield': this.tone('square', 1200, 700, 0.07, 0.1); break;
-        case 'break': this.noise(0.4, 0.6, 5000); this.tone('square', 1600, 200, 0.4, 0.2); break;
-        case 'grab': this.tone('square', 240, 180, 0.06, 0.12); break;
-        case 'chew': this.noise(0.05, 0.16, 900); this.tone('square', 170, 90, 0.07, 0.14); break;
-        case 'spit': this.noise(0.12, 0.2, 2600); this.tone('triangle', 300, 700, 0.1, 0.14); break;
-        case 'shoot': this.tone('sawtooth', 900, 300, 0.12, 0.1); break;
-        case 'ledge': this.tone('triangle', 700, 900, 0.05, 0.08); break;
-        case 'dash': this.noise(0.04, 0.07, 1400); break;
-        case 'finisher': this.noise(0.5, 0.7, 700); this.tone('sine', 90, 34, 0.7, 0.8); this.tone('sawtooth', a ? 220 : 330, a ? 1760 : 1320, 0.45, 0.16, 0.04); break;
-        case 'tech': this.tone('triangle', 620, 1240, 0.08, 0.14); break;
-        case 'foot': this.tone('square', 520, 180, 0.09, 0.16); this.noise(0.05, 0.18, 900); break;
-        case 'tip': this.tone('triangle', 2400, 3200, 0.1, 0.16); this.tone('square', 1600, 2000, 0.05, 0.08); break;
-        case 'blast': this.tone('sawtooth', 300, 60, 0.3, 0.2); this.noise(0.25, 0.28, 1400); break;
-        case 'taunt': [523, 659, 784].forEach((f, i) => this.tone('square', f, f, 0.09, 0.1, i * 0.08)); break;
-        case 'clank': this.tone('square', 1900, 1300, 0.07, 0.14); this.tone('triangle', 2600, 2100, 0.12, 0.1, 0.01); this.noise(0.05, 0.2, 6000); break;
-        case 'parry': this.tone('square', 1500, 2400, 0.12, 0.14); this.tone('triangle', 900, 1800, 0.18, 0.16, 0.03); break;
-        case 'curse': this.tone('sawtooth', 220, 110, 0.35, 0.12); this.tone('sine', 660, 330, 0.3, 0.1, 0.03); break;
-        case 'backstab': this.tone('sawtooth', 1400, 500, 0.12, 0.14); this.tone('triangle', 2800, 1900, 0.14, 0.12, 0.02); this.noise(0.08, 0.2, 5000); break;
-        case 'tk': this.tone('sine', 520, 980, 0.16, 0.12); this.tone('triangle', 1560, 1040, 0.12, 0.08, 0.04); break;
-        case 'boost': this.noise(0.22, 0.22, 1400); this.tone('sawtooth', 160, 420, 0.2, 0.12); break;
-        case 'shade': this.noise(0.14, 0.1, 900); this.tone('sine', 300, 140, 0.16, 0.08); break;
-        case 'snap': this.tone('square', 1700, 900, 0.05, 0.16); this.noise(0.06, 0.24, 4200); this.tone('triangle', 240, 160, 0.1, 0.12, 0.02); break;
-        case 'tickc': this.tone('sine', 330, 250, 0.08, 0.06); break;
-        case 'leech': this.tone('triangle', 520, 880, 0.1, 0.1); this.tone('sine', 780, 1180, 0.1, 0.07, 0.05); break;
-        case 'tick': this.tone('square', 660, 660, 0.03, 0.07); break;
-        case 'ok': this.tone('triangle', 520, 1040, 0.12, 0.15); break;
-        case 'count': this.tone('square', 440, 440, 0.12, 0.14); break;
-        case 'go': this.tone('square', 880, 880, 0.3, 0.16); break;
-        case 'end': [392, 494, 587, 784].forEach((f, i) => this.tone('triangle', f, f, 0.5, 0.16, i * 0.09)); break;
-      }
-    } catch (e) { /* ignore */ }
-  },
-};
+window.__dbg = { Music, TRACKS, Snd: () => Snd, SFX, SOUND, SfxDir, AI, Sel2: () => Sel2, Net, NetSnap, Bank, SMP, blankRaw, pauseOpts, pauseAction, cycleRow: (k, d) => cycle(ROW[k], d), Sel: () => Sel, thumbs: () => ({ ids: typeof THUMBS === 'undefined' ? [] : THUMBS.ids, ok: !!(ThumbImg && ThumbImg.complete && ThumbImg.naturalWidth) }), openControls: f => openControls(f), RS, G3, g3model, g3pose, g3poseApply, g3jointAt, gorG, GOR, PAN, panAt, clipSkin, CLIPCHAR, MODELS, CHARS, CHAR_IDS, STAGES, Game, AI, View, drawFighter, drawProj, drawPortrait, computePose, partCircles, blankRaw, K };
 
 // ------------------------------------------------ entrées
 const Keys = {};
@@ -139,8 +75,10 @@ function pads() {
   PadDiag.slots = list.length;
   return list.filter(p => p && p.connected !== false);
 }
+// Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
+function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v50' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v65' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -149,6 +87,8 @@ function padDiag() {
   let focus = false; try { focus = document.hasFocus(); } catch (e) { /* inconnu */ }
   o.push(PadDiag.ver, 'API ' + (typeof n.getGamepads !== 'function' ? 'NON' : Pad.live ? 'oui' : 'en attente du toucher'), 'https ' + (window.isSecureContext ? 'oui' : 'NON'), framed ? 'dans un cadre' : app ? 'appli' : 'onglet');
   if (ios) o.push('iOS ' + ios[1] + '.' + ios[2]);
+  o.push(Snd.diag());
+  if (View.rot) o.push('tourné ' + View.ww + '×' + View.wh + ' (page ' + window.innerWidth + '×' + window.innerHeight + ', écran ' + screen.width + '×' + screen.height + ')');
   o.push('clics ' + Pad.clicks, 'focus ' + (focus ? 'oui' : 'non'), 'emplacements ' + PadDiag.slots, 'signaux ' + PadDiag.ev);
   if (PadDiag.err) o.push('erreur ' + PadDiag.err);
   const gp = ps[0];
@@ -247,8 +187,12 @@ canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
 const afterTouch = () => performance.now() - (Touch.at || -1e9) < 900;        // souris de synthèse qui suit un toucher : déjà traité
 canvas.addEventListener('mousedown', e => { Snd.unlock(); canvas.focus(); if (afterTouch()) return; const p = pointerPos(e); if (!Full.hit(p)) App.taps.push(p); });
+canvas.addEventListener('mousemove', e => { if (App.screen === 'setup' && !afterTouch()) { const p = pointerPos(e); Sel.x = p.x; Sel.y = p.y; } });   // à la souris, le curseur du menu suit le pointeur
 canvas.addEventListener('click', e => { padWake(); if (!afterTouch()) Full.gesture(pointerPos(e)); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Le son ne peut démarrer que dans un vrai geste : sur iPhone, la fin du toucher ou le clic comptent, pas son début. On retente donc à chaque geste, où qu'il tombe, tant que le son ne tourne pas.
+for (const ev of ['touchend', 'pointerup', 'mouseup', 'click', 'keydown']) window.addEventListener(ev, () => Snd.unlock(), { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Snd.ac) Snd.unlock(); });
 
 let wakeLock = null;
 function requestWake() {
@@ -258,18 +202,19 @@ function requestWake() {
 // --- navigation dans les menus (toutes sources confondues)
 const Nav = { st: {}, rep: {}, out: {} };
 function pollNav() {
-  const cur = { up: false, down: false, left: false, right: false, ok: false, back: false, start: false, any: false };
+  const cur = { up: false, down: false, left: false, right: false, ok: false, back: false, start: false, alt: false, sw: false, any: false };
   for (const gp of pads()) {
     const x = gp.axes[0] || 0, y = gp.axes[1] || 0;
     cur.up = cur.up || padBtn(gp, 12) || y < -0.6; cur.down = cur.down || padBtn(gp, 13) || y > 0.6;
     cur.left = cur.left || padBtn(gp, 14) || x < -0.6; cur.right = cur.right || padBtn(gp, 15) || x > 0.6;
     cur.ok = cur.ok || padBtn(gp, 0); cur.back = cur.back || padBtn(gp, 1); cur.start = cur.start || padBtn(gp, 9);
+    cur.alt = cur.alt || padBtn(gp, 2) || padBtn(gp, 3); cur.sw = cur.sw || padBtn(gp, 4) || padBtn(gp, 5) || padBtn(gp, 6) || padBtn(gp, 7);
     for (let i = 0; i < Math.min(gp.buttons.length, 17); i++) if (padBtn(gp, i)) { cur.any = true; App.touchMode = false; App.padSeen = true; }
   }
   cur.up = cur.up || !!(Keys.ArrowUp || Keys.KeyW); cur.down = cur.down || !!(Keys.ArrowDown || Keys.KeyS);
   cur.left = cur.left || !!(Keys.ArrowLeft || Keys.KeyA); cur.right = cur.right || !!(Keys.ArrowRight || Keys.KeyD);
   cur.ok = cur.ok || !!(Keys.Enter || Keys.Space || Keys.KeyJ); cur.back = cur.back || !!(Keys.Backspace || Keys.KeyK);
-  cur.start = cur.start || !!(Keys.Escape || Keys.KeyP);
+  cur.start = cur.start || !!(Keys.Escape || Keys.KeyP); cur.alt = cur.alt || !!(Keys.KeyX || Keys.KeyL); cur.sw = cur.sw || !!(Keys.KeyQ || Keys.KeyE);
   cur.any = cur.any || cur.ok || cur.back || cur.start;
   const out = {};
   for (const k in cur) {
@@ -284,12 +229,17 @@ function pollNav() {
   Nav.out = out;
 }
 
-// ------------------------------------------------ menu de préparation
+// ------------------------------------------------ réglages du combat (l'écran de choix des combattants les dispose autour de la grille)
 const ROWS = [
   { k: 'p1', label: 'Ton combattant', vals: () => CHAR_IDS, fmt: v => CHARS[v].name },
   { k: 'skin1', label: 'Ta tenue', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v] },
-  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human'], fmt: v => (v === 'cpu' ? 'Ordinateur' : 'Joueur 2') },
+  { k: 'opp', label: 'Adversaire', vals: () => ['cpu', 'human', 'net', 'train'], fmt: v => (v === 'cpu' ? 'Ordinateur' : v === 'human' ? 'Joueur 2' : v === 'net' ? 'Autre téléphone' : 'Entraînement') },
   { k: 'level', label: "Niveau de l'ordi", vals: () => [1, 2, 3, 4, 5, 6, 7, 8, 9], fmt: v => v + ' / 9', show: c => c.opp === 'cpu' },
+  { k: 'dummy', label: 'Mannequin', vals: () => ['stand', 'jump', 'shield', 'cpu'], fmt: v => DUMMY_NAMES[v], show: c => c.opp === 'train' },
+  { k: 'dmg0', label: 'Dégâts du mannequin', vals: () => [0, 30, 60, 100, 150], fmt: v => v + ' %', show: c => c.opp === 'train' },
+  { k: 'music', label: 'Musique', vals: () => [2, 3, 0, 1], fmt: v => ['Coupée', 'Douce', 'Normale', 'Forte'][v] },
+  { k: 'sfx', label: 'Bruitages', vals: () => [2, 3, 0, 1], fmt: v => ['Coupés', 'Doux', 'Normaux', 'Forts'][v] },
+  { k: 'voice', label: 'Voix', vals: () => [1, 0], fmt: v => (v ? 'Oui' : 'Non') },
   { k: 'p2', label: 'Combattant adverse', vals: () => ['random', ...CHAR_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : CHARS[v].name) },
   { k: 'skin2', label: 'Tenue adverse', vals: () => [0, 1, 2, 3], fmt: v => SKIN_NAMES[v], show: c => c.p2 !== 'random' },
   { k: 'stage', label: 'Terrain', vals: () => ['random', ...STAGE_IDS], fmt: v => (v === 'random' ? 'Aléatoire' : STAGES[v].name) },
@@ -297,29 +247,98 @@ const ROWS = [
   { k: 'time', label: 'Durée', vals: () => [3, 5, 7, 10, 0], fmt: v => (v ? v + ' min' : 'Illimitée') },
   { k: 'fx', label: 'Graphismes', vals: () => [2, 1, 0], fmt: v => (v === 2 ? 'Volume 3D' : v ? 'Dessin 2D' : 'Légers (plus fluide)') },
   { k: 'cadre', label: 'Caméra', vals: () => [1, 0], fmt: v => (v ? 'Rapprochée' : 'Large') },
-  { k: 'go', label: 'COMBATTRE !', action: () => startFight() },
-  { k: 'controls', label: 'Régler les commandes', action: () => openControls('setup') },
-  { k: 'help', label: 'Voir les commandes', action: () => { App.helpFrom = 'setup'; App.screen = 'help'; } },
 ];
-function visibleRows() { return ROWS.filter(r => !r.show || r.show(App.cfg)); }
+const ROW = {}; for (const r of ROWS) ROW[r.k] = r;
 function cycle(row, d) {
-  const vals = row.vals(), i = vals.indexOf(App.cfg[row.k]);
+  const vals = row.vals(), i = vals.indexOf(App.cfg[row.k]), net = App.cfg.opp === 'net' && Net.linked();
+  if (net && Net.role === 'guest' && (row.k === 'stage' || row.k === 'stocks' || row.k === 'time')) { Snd.play('back'); return; }   // à deux téléphones, l'hôte décide des règles
   App.cfg[row.k] = vals[(i + d + vals.length) % vals.length]; saveCfg(); Snd.play('tick');
+  if (row.k === 'opp') { Net.close(); App.netPad = null; if (App.cfg.p2 !== 'random' && !CHARS[App.cfg.p2]) App.cfg.p2 = 'random'; } else if (net && row.k === 'skin1') Net.ready = false;
 }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-function startFight() {
-  const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
-  const stage = c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
+// Mannequin d'entraînement : immobile, sauteur, en garde, ou l'ordinateur habituel. Éjecté hors du terrain, il revient comme l'ordinateur.
+class Dummy {
+  constructor(lv) { this.lv = lv; this.ai = new AI(lv); this.up = true; }
+  act(g, f) {
+    const mode = App.cfg.dummy, m = g.main;
+    if (this.lv !== App.cfg.level) { this.lv = App.cfg.level; this.ai = new AI(this.lv); }
+    if (mode === 'cpu' || (!f.grounded && (f.x < m.x1 + 10 || f.x > m.x2 - 10 || f.y > 0)) || f.state === 'ledge') return this.ai.act(g, f);
+    const r = blankRaw();
+    if (mode === 'jump') r.jump = f.grounded && g.frame % 56 < 14 ? 1 : 0;
+    else if (mode === 'shield') { if (f.shield < 14) this.up = false; else if (f.shield > 42) this.up = true; r.shield = this.up ? 1 : 0; }
+    return r;
+  }
+}
+// again : « Replacer » à l'entraînement — mêmes combattants, même terrain, même musique, sans décompte.
+function startFight(again) {
+  const c = App.cfg, train = c.opp === 'train', L = again ? App.lastFight : null; View.lit = c.fx !== 0; View.g3d = c.fx === 2; View.tags = null; Net.sess = null;
+  const stage = L ? L.stage : c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = L ? L.p2 : c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
   let s2 = c.p2 === 'random' ? 0 : c.skin2; if (p2 === c.p1 && s2 === c.skin1) s2 = (s2 + 1) % 4;       // même perso, même tenue : on décale
-  const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'cpu' ? 'cpu' : 'human', level: c.level, alt: s2 }];
-  App.game = new Game({ stage, stocks: c.stocks, time: c.time, tapJump: c.tapJump, players });
-  App.ais = App.game.fighters.map(f => (f.kind === 'cpu' ? new AI(f.level) : null));
-  View.parts = []; View.shake = 0; View.fin = null; updateCamera(App.game, true);
-  App.screen = 'fight'; App.paused = false; App.lastCount = 4; Snd.play('ok'); requestWake();
+  const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'human' ? 'human' : 'cpu', level: c.level, alt: s2 }];
+  App.lastFight = { stage, p2 };
+  App.game = new Game({ stage, stocks: train ? 99 : c.stocks, time: train ? 0 : c.time, tapJump: c.tapJump, players });
+  App.game.training = train;
+  App.ais = App.game.fighters.map(f => (f.kind === 'cpu' ? (train ? new Dummy(f.level) : new AI(f.level)) : null));
+  App.train = train ? { n: 0, dmg: 0, last: 0, live: false, show: 0, pct: c.dmg0, dead: false } : null;
+  if (train) { App.game.intro = again ? 0 : 50; App.game.fighters[1].pct = c.dmg0; }
+  View.parts = []; View.shake = 0; View.fin = null; View.slowArm = 0; View.slowF = null; App.slowT = 0; updateCamera(App.game, true);
+  if (!again || !App.track) { App.track = Music.pickFight(); App.trackT = 300; }
+  App.screen = 'fight'; App.paused = false; App.lastCount = train ? 0 : 4; Snd.play('start'); requestWake();
+}
+// Entraînement : vies infinies, dégâts de départ du mannequin, compteur d'enchaînement (un coup compte tant que le mannequin n'a pas repris la main).
+// ------------------------------------------------ combat à deux téléphones
+function localRaw() { const ps = pads(), r = ps[0] ? readPad(ps[0]) : blankRaw(); mergeRaw(r, keyRaw(), 2); mergeRaw(r, touchRaw(), 4); return r; }
+// o = { stage, stocks, time, d (retard des commandes, en images), p: [{ char, skin, tap } ×2] } : décidé par l'hôte, identique sur les deux appareils
+function startNetFight(o) {
+  const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
+  App.game = new Game({ stage: STAGES[o.stage] ? o.stage : STAGE_IDS[0], stocks: o.stocks, time: o.time, tapJump: false, players: o.p.map(q => ({ char: q.char, kind: 'human', alt: q.skin })) });
+  App.game.fighters.forEach((f, i) => { f.tapJump = !!o.p[i].tap; });
+  App.ais = [null, null]; App.train = null; App.lastFight = null;
+  Net.sess = new NetSession(Net.role, App.game, m => Net.send(m), o.d); Net.sess.onGame = g => { App.game = g; View.slowF = null; };
+  Net.ready = false; Net.theirPause = false; Net.myPause = false; View.tags = Net.role === 'host' ? ['TOI', 'ADV'] : ['ADV', 'TOI'];
+  View.parts = []; View.shake = 0; View.fin = null; View.slowArm = 0; View.slowF = null; App.slowT = 0; updateCamera(App.game, true);
+  App.track = Music.pickFight(); App.trackT = 300;
+  App.screen = 'fight'; App.paused = false; App.lastCount = 4; Snd.play('start'); requestWake();
+}
+function netReady() {
+  if (!Net.linked()) { Snd.play('back'); App.netHint = App.tick; return; }
+  if (!Net.sameVersion()) { Snd.play('back'); return; }
+  Net.ready = !Net.ready; Snd.play(Net.ready ? 'ok' : 'back');
+}
+// retour au choix des combattants en restant reliés ; again : « Revanche », on se déclare prêt tout de suite
+function netToLobby(again) { Net.sess = null; Net.ready = !!again; Net.send({ t: 'lobby' }); App.screen = 'setup'; App.paused = false; }
+function netTick() {
+  const c = App.cfg; Net.ver = PadDiag.ver;
+  if (!Net.linked()) return;
+  Net.lobby({ char: CHARS[c.p1] ? c.p1 : CHAR_IDS[0], skin: c.skin1, tap: !!c.tapJump }, { stage: c.stage, stocks: c.stocks, time: c.time });
+  if (Net.sess) { const pz = App.paused || App.screen !== 'fight'; if (pz !== Net.myPause) { Net.myPause = pz; Net.send({ t: 'pz', on: pz }); } }
+  const t = Net.them; if (App.screen !== 'setup' || !t) return;
+  c.p2 = t.char; c.skin2 = t.skin;
+  if (Net.role === 'guest' && t.rules) { if (t.rules.stage === 'random' || STAGES[t.rules.stage]) c.stage = t.rules.stage; c.stocks = t.rules.stocks; c.time = t.rules.time; }
+  if (Net.role === 'host' && Net.ready && t.ready && Net.sameVersion()) {
+    const mine = CHARS[c.p1] ? c.p1 : CHAR_IDS[0]; let s2 = t.skin; if (t.char === mine && s2 === c.skin1) s2 = (s2 + 1) % 4;
+    const o = { stage: c.stage === 'random' ? pick(STAGE_IDS) : c.stage, stocks: c.stocks, time: c.time, d: clamp(Math.ceil((Net.rtt || 20) / 2 / 16.7) + 2, 3, 10), p: [{ char: mine, skin: c.skin1, tap: !!c.tapJump }, { char: t.char, skin: s2, tap: t.tap }] };
+    Net.send({ t: 'start', o }); startNetFight(o);
+  }
+}
+Net.onStart = o => { if (o && Array.isArray(o.p) && o.p.length === 2 && o.p.every(q => q && CHARS[q.char])) startNetFight(o); };
+Net.onLobby = () => { if (App.screen === 'fight' && Net.sess) { Net.sess = null; Net.ready = false; App.screen = 'setup'; App.paused = false; } };
+Net.onLost = () => { if (View.tags && (App.screen === 'fight' || App.screen === 'results' || App.screen === 'help' || App.screen === 'controls')) { App.screen = 'setup'; App.paused = false; } };
+function tickTraining(g) {
+  const T = App.train, d = g.fighters[1];
+  for (const f of g.fighters) f.stocks = 99;
+  const dead = d.state === 'dead' || d.state === 'respawn';
+  if (T.dead && !dead || (dead && d.pct !== App.cfg.dmg0 && d.state === 'respawn')) { d.pct = App.cfg.dmg0; T.pct = d.pct; }
+  T.dead = dead;
+  const hurt = d.pct - T.pct; T.pct = d.pct;
+  const stuck = d.hitlag > 0 || d.state === 'hitstun' || d.state === 'held' || d.state === 'buried' || d.state === 'stun' || dead;
+  if (hurt > 0.01) { if (T.live) { T.n++; T.dmg += hurt; } else { T.n = 1; T.dmg = hurt; } T.live = true; T.last = hurt; T.show = 170; }
+  else if (!stuck) T.live = false;
+  if (T.show > 0 && !T.live) T.show--;
 }
 function fightRaws() {
-  const g = App.game, ps = pads(), twoHumans = g.fighters.filter(f => f.kind === 'human').length > 1;
+  const g = App.game, ps = playerPads(), twoHumans = g.fighters.filter(f => f.kind === 'human').length > 1;
   return g.fighters.map((f, i) => {
     if (f.kind === 'cpu') return App.ais[i].act(g, f);
     let r = blankRaw();
@@ -402,6 +421,46 @@ function drawControls() {
   text(App.capture ? 'Start ou Échap : annuler · la croix directionnelle reste réservée aux provocations' : 'A : modifier · B : retour · Stick droit = coups puissants / aériennes · Croix = provocation', L + colW / 2, H - V.inset.b - 10, 9.5, 'rgba(255,255,255,0.55)', 'center', 500);
 }
 
+// ------------------------------------------------ choix des combattants : grille, curseur et réglages sur un seul écran
+// Un curseur (stick gauche, croix ou flèches) clique comme un doigt : A choisit pour le joueur dont le cadre est allumé, X pour l'autre, les gâchettes changent de joueur.
+const Sel = { x: -1, y: -1, slot: 0, kv: 0, b: null };
+function selPick(slot, id) {
+  const c = App.cfg;
+  if (c.opp === 'net') { slot = 0; Net.ready = false; }                                    // à deux téléphones, chacun ne choisit que pour lui
+  if (slot === 0) { let v = id; if (v === 'random') { do v = pick(CHAR_IDS); while (CHAR_IDS.length > 1 && v === c.p1); } c.p1 = v; } else c.p2 = id;
+  saveCfg(); Snd.play('ok'); { const pc = CHARS[slot === 0 ? c.p1 : id]; if (pc) Snd.emit('voice', 0, { ch: pc, kind: 'pick', gap: 0.15 }); }   // le combattant choisi se fait entendre
+}
+const Sel2 = { x: -1, y: -1, kv: 0 };                                                // le curseur de J2, quand deux manettes sont branchées
+function handMove(S, gps, keys) {
+  const dz = Math.max(0.2, App.cfg.dz || 0.22); let ax = 0, ay = 0, kx = 0, ky = 0;
+  for (const gp of gps) {
+    const x = gp.axes[0] || 0, y = gp.axes[1] || 0, m = Math.hypot(x, y);
+    if (m > dz) { const k = Math.pow(Math.min(1, (m - dz) / (0.95 - dz)), 1.6) / m; ax += x * k; ay += y * k; }      // stick : lent près du centre, rapide à fond
+    kx += (padBtn(gp, 15) ? 1 : 0) - (padBtn(gp, 14) ? 1 : 0); ky += (padBtn(gp, 13) ? 1 : 0) - (padBtn(gp, 12) ? 1 : 0);
+  }
+  if (keys) { kx += (Keys.ArrowRight || Keys.KeyD ? 1 : 0) - (Keys.ArrowLeft || Keys.KeyA ? 1 : 0); ky += (Keys.ArrowDown || Keys.KeyS ? 1 : 0) - (Keys.ArrowUp || Keys.KeyW ? 1 : 0); }
+  kx = clamp(kx, -1, 1); ky = clamp(ky, -1, 1);
+  S.kv = kx || ky ? Math.min(1, (S.kv || 0.3) + 0.04) : 0;                                                           // croix et flèches : le curseur prend de la vitesse
+  const sp = 11 * clamp(View.H / 390, 0.8, 1.8), mx = clamp(ax, -1, 1) * sp + kx * sp * S.kv * 0.8, my = clamp(ay, -1, 1) * sp + ky * sp * S.kv * 0.8, b = Sel.b;
+  if ((mx || my) && b) { App.touchMode = false; S.x = clamp(S.x + mx, b[0], b[2]); S.y = clamp(S.y + my, b[1], b[3]); }
+}
+function tickSelect(nav) {
+  if (Sel.tick !== App.tick - 1) Sel.slot = 0;                                                                         // on arrive sur l'écran : c'est d'abord à J1 de choisir
+  Sel.tick = App.tick;
+  const ps = playerPads(), dual = Sel.dual = App.cfg.opp === 'human' && ps.length >= 2;
+  if (dual) {                                                                                                          // deux joueurs, deux manettes : chacun déplace sa main et choisit avec A
+    [Sel, Sel2].forEach((S, i) => { handMove(S, [ps[i]], i === 0); const ok = padBtn(ps[i], 0); if (ok && !S.pok) App.taps.push({ x: S.x, y: S.y, slot: i }); S.pok = ok; });
+    if (Keys.Enter || Keys.Space) { if (!Sel.kok) App.taps.push({ x: Sel.x, y: Sel.y, slot: 0 }); Sel.kok = true; } else Sel.kok = false;
+  } else {
+    handMove(Sel, ps, true);
+    if (nav.sw) { Sel.slot = 1 - Sel.slot; Snd.play('tick'); }
+    if (nav.ok || nav.alt) App.taps.push({ x: Sel.x, y: Sel.y, alt: !nav.ok });
+  }
+  if (App.netPad !== null && App.netPad !== undefined) { if (nav.back) { App.netPad = null; Snd.play('back'); } }
+  else if (nav.start) { if (App.cfg.opp === 'net') netReady(); else startFight(); } else if (nav.back) { Net.close(); App.screen = 'title'; }
+  tapRegions();
+}
+
 // ------------------------------------------------ logique par image
 function tapRegions() {
   let hit = false;
@@ -415,6 +474,7 @@ function tapRegions() {
   return { n, hit };
 }
 function tickApp() {
+  netTick();
   App.tick++;
   pollNav();
   const nav = Nav.out;
@@ -432,18 +492,7 @@ function tickApp() {
       if (nav.any || t.n) { App.screen = 'setup'; View.parts = []; Snd.play('ok'); requestWake(); }
       break;
     }
-    case 'setup': {
-      const rows = visibleRows(); App.sel = clamp(App.sel, 0, rows.length - 1);
-      if (nav.up) { App.sel = (App.sel + rows.length - 1) % rows.length; Snd.play('tick'); }
-      if (nav.down) { App.sel = (App.sel + 1) % rows.length; Snd.play('tick'); }
-      const row = rows[App.sel];
-      if (row.vals) { if (nav.left) cycle(row, -1); if (nav.right || nav.ok) cycle(row, 1); }
-      else if (nav.ok) row.action();
-      if (nav.start) startFight();
-      else if (nav.back) { App.screen = 'title'; }
-      tapRegions();
-      break;
-    }
+    case 'setup': tickSelect(nav); break;
     case 'controls': tickControls(nav); break;
     case 'help': {
       const t = tapRegions();
@@ -451,43 +500,66 @@ function tickApp() {
       break;
     }
     case 'fight': {
-      const g = App.game;
+      let g = App.game;
       if (App.paused) {
-        const opts = 5;
+        const list = pauseOpts(), opts = list.length; App.pauseSel = Math.min(App.pauseSel, opts - 1);
         if (nav.up) { App.pauseSel = (App.pauseSel + opts - 1) % opts; Snd.play('tick'); }
         if (nav.down) { App.pauseSel = (App.pauseSel + 1) % opts; Snd.play('tick'); }
         if (nav.start || nav.back) App.paused = false;
         else if (nav.ok) pauseAction(App.pauseSel);
+        else if ((nav.left || nav.right) && list[App.pauseSel].row) pauseAction(App.pauseSel, nav.left ? -1 : 1);
         tapRegions();
         break;
       }
       const t = tapRegions(); void t;
-      if (nav.start && !g.over && g.intro <= 0) { App.paused = true; App.pauseSel = 0; Snd.play('tick'); break; }
-      if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count'); } }
+      if (nav.start && !g.over && g.intro <= 0) { App.paused = true; App.pauseSel = 0; Snd.play('pause'); break; }
+      if (g.intro > 0) { const n = Math.ceil(g.intro / 50); if (n !== App.lastCount) { App.lastCount = n; Snd.play('count', n); } }
       else if (App.lastCount !== 0) { App.lastCount = 0; Snd.play('go'); }
       if (App.freeze) break;                 // (tests) arrêt sur image
-      g.step(App.script ? App.script(g) : fightRaws());
-      consumeEvents(g, Snd); stepParts(); updateCamera(g);
+      // Coup fatal sur la dernière vie : après l'arrêt sur image, l'envol se joue au ralenti (un pas de jeu sur trois), caméra sur la victime.
+      if (View.slowArm && !g.fighters.some(f => f.hitlag > 0)) {
+        View.slowArm = 0; App.slowT = App.slowN = 54;
+        View.slowF = g.fighters.filter(f => f.state === 'hitstun').sort((p, q) => Math.hypot(q.lvx, q.lvy) - Math.hypot(p.lvx, p.lvy))[0] || null;
+      }
+      let run = true;
+      if (App.slowT > 0) { App.slowT--; run = App.slowT % 3 === 0; if (App.slowT <= 0 || !View.slowF || View.slowF.state === 'dead') { App.slowT = 0; View.slowF = null; } }
+      if (App.trackT > 0) App.trackT--;
+      if (run && Net.sess) { run = Net.sess.tick(App.script ? () => App.script(g) : localRaw) > 0; g = App.game; }           // deux téléphones : l'image n'avance que si les commandes des deux joueurs sont arrivées
+      else if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
+      Snd.g = g; consumeEvents(g, Snd); if (run) SfxDir.step(g, Snd); stepParts(); updateCamera(g);
       if (g.over && g.overT > 150) { App.screen = 'results'; App.resSel = 0; }
       break;
     }
     case 'results': {
       stepParts();
       if (nav.left || nav.right || nav.up || nav.down) { App.resSel = 1 - App.resSel; Snd.play('tick'); }
-      if (nav.ok || nav.start) { if (App.resSel === 0) startFight(); else App.screen = 'setup'; }
-      else if (nav.back) App.screen = 'setup';
+      if (nav.ok || nav.start) { if (View.tags) netToLobby(App.resSel === 0); else if (App.resSel === 0) startFight(); else App.screen = 'setup'; }
+      else if (nav.back) { if (View.tags) netToLobby(false); else App.screen = 'setup'; }
       tapRegions();
       break;
     }
   }
 }
-function pauseAction(i) {
-  if (i === 0) App.paused = false;
-  else if (i === 1) startFight();
-  else if (i === 2) { App.helpFrom = 'fight'; App.screen = 'help'; }
-  else if (i === 3) { openControls('fight'); return; }
-  else { App.screen = 'setup'; App.paused = false; }
-  Snd.play('ok');
+function pauseOpts() {
+  const c = App.cfg, o = [{ t: 'Reprendre', fn: () => { App.paused = false; } }];
+  if (App.game && App.game.training) {
+    o.push({ t: 'Replacer les combattants', fn: () => startFight(true) });
+    o.push({ t: 'Mannequin : ' + DUMMY_NAMES[c.dummy], row: ROW.dummy });
+    if (c.dummy === 'cpu') o.push({ t: "Niveau de l'ordi : " + c.level + ' / 9', row: ROW.level });
+    o.push({ t: 'Dégâts du mannequin : ' + c.dmg0 + ' %', row: ROW.dmg0, after: () => { const d = App.game.fighters[1]; d.pct = c.dmg0; if (App.train) App.train.pct = d.pct; } });
+  } else if (!Net.sess) o.push({ t: 'Recommencer', fn: () => startFight() });
+  o.push({ t: 'Musique : ' + ROW.music.fmt(c.music), row: ROW.music });
+  o.push({ t: 'Bruitages : ' + ROW.sfx.fmt(c.sfx), row: ROW.sfx });
+  o.push({ t: 'Voix des combattants : ' + ROW.voice.fmt(c.voice), row: ROW.voice });
+  o.push({ t: 'Aide des commandes', fn: () => { App.helpFrom = 'fight'; App.screen = 'help'; } });
+  if (!Net.sess) o.push({ t: 'Régler les commandes', fn: () => openControls('fight'), quiet: true });
+  o.push({ t: 'Quitter le combat', fn: () => { if (Net.sess) netToLobby(false); else { App.screen = 'setup'; App.paused = false; } } });
+  return o;
+}
+function pauseAction(i, d) {
+  const o = pauseOpts()[i]; if (!o) return;
+  if (o.row) { cycle(o.row, d || 1); if (o.after) o.after(); return; }
+  o.fn(); if (!o.quiet) Snd.play('ok');
 }
 
 // ------------------------------------------------ dessin des écrans
@@ -542,67 +614,176 @@ function drawStageMini(st, x, y, w, h) {
   ctx.restore();
 }
 
+const ThumbImg = (() => { if (typeof THUMBS === 'undefined' || typeof Image === 'undefined') return null; const im = new Image(); im.src = THUMBS.src; return im; })();
+// Vignette d'un combattant dans la grille : image toute faite (tools/vignettes.js), donc aucun modèle 3D à charger pour afficher tout le monde.
+function drawThumb(id, x, y, w, h) {
+  const T = ThumbImg ? THUMBS : null, i = T ? T.ids.indexOf(id) : -1;
+  if (i >= 0 && ThumbImg.complete && ThumbImg.naturalWidth) {
+    const sw = Math.min(T.w, T.h * w / h), sh = Math.min(T.h, T.w * h / w);                                           // recadrée au format de la case, le haut conservé
+    ctx.drawImage(ThumbImg, (i % T.cols) * T.w + (T.w - sw) / 2, Math.floor(i / T.cols) * T.h, sw, sh, x, y, w, h);
+    return;
+  }
+  const ch = CHARS[id], g = View.g3d; View.g3d = false;                                                               // personnage sans vignette : portrait tracé en 2D, sans charger son modèle
+  drawPortrait(ctx, ch, 0, x + w / 2, y + h * 1.6, h * 1.75 * ch.h / 100); View.g3d = g;
+}
+function fitText(t, x, y, px, maxW, col, align, w) { ctx.font = font(px, w || 700); const m = ctx.measureText(t).width; text(t, x, y, m > maxW ? Math.max(5, px * maxW / m) : px, col, align, w); }
+function wrapLines(t, px, maxW, maxN, w) {
+  ctx.font = font(px, w || 500); const out = [''];
+  for (const wd of t.split(' ')) { const cur = out[out.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > maxW && cur) out.push(wd); else out[out.length - 1] = nx; }
+  if (out.length > maxN) { out.length = maxN; let l = out[maxN - 1]; while (l.length > 4 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); out[maxN - 1] = l.replace(/[ ,;:.—]+$/, '') + '…'; }
+  return out;
+}
+function drawHand(x, y, u, col, tag) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(u, u); ctx.lineJoin = 'round';
+  ctx.beginPath(); [[0, 0], [0, 19], [4.6, 14.6], [8, 22], [11.4, 20.4], [8, 13.4], [14.5, 13.4]].forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,8,24,0.55)'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = col; ctx.stroke();
+  const tw = tag.length * 6 + 9; ctx.fillStyle = col; rr(ctx, 12, 20, tw, 12.5, 6); ctx.fill(); ctx.restore();
+  text(tag, x + (12 + tw / 2) * u, y + 26.6 * u, 8.6 * u, '#0b0b1c', 'center', 900);
+}
 function drawSetup() {
-  const V = View, W = V.W, H = V.H, c = App.cfg, rows = visibleRows();
+  const V = View, W = V.W, H = V.H, c = App.cfg;
   menuBg();
-  const L = V.inset.l + 18, top = V.inset.t + 10, colW = Math.min(W * 0.5, 430);
-  skewText(ctx, 'PRÉPARATION', L + 86, top + 14, Math.max(16, H * 0.055), '#ffffff', '#e11d48', 5);
-  const y0 = top + 36, rh = Math.min(36, (H - y0 - V.inset.b - 8) / rows.length), fs = clamp(rh * 0.46, 10, 16);
-  rows.forEach((row, i) => {
-    const y = y0 + i * rh, sel = i === App.sel, isAct = !row.vals;
-    ctx.fillStyle = sel ? (row.k === 'go' ? '#e11d48' : 'rgba(255,255,255,0.16)') : (row.k === 'go' ? 'rgba(225,29,72,0.45)' : 'rgba(255,255,255,0.05)');
-    rr(ctx, L, y + 2, colW, rh - 4, 8); ctx.fill();
-    if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
-    if (isAct) {
-      text(row.label, L + colW / 2, y + rh / 2, fs * (row.k === 'go' ? 1.15 : 1), '#ffffff', 'center', 900);
-      region(L, y, colW, rh, () => { App.sel = i; row.action(); });
-    } else {
-      text(row.label, L + 12, y + rh / 2, fs, 'rgba(255,255,255,0.8)', 'left', 600);
-      const vx = L + colW * 0.72;
-      text(row.fmt(c[row.k]), vx, y + rh / 2, fs * 1.05, '#ffffff', 'center', 800);
-      text('◀', vx - colW * 0.22, y + rh / 2, fs, sel ? '#ffd23f' : 'rgba(255,255,255,0.4)', 'center');
-      text('▶', vx + colW * 0.22, y + rh / 2, fs, sel ? '#ffd23f' : 'rgba(255,255,255,0.4)', 'center');
-      region(L, y, colW * 0.6, rh, () => { App.sel = i; cycle(row, -1); });
-      region(L + colW * 0.6, y, colW * 0.4, rh, () => { App.sel = i; cycle(row, 1); });
-    }
-  });
-  // aperçu à droite
-  const rx = L + colW + 18, rw = W - rx - V.inset.r - 14;
-  if (rw > 150) {
-    const cardH = Math.min((H - top - V.inset.b - 20) * 0.6, 220), cw = (rw - 10) / 2;
-    [[c.p1, 0, 'J1'], [c.p2, 1, c.opp === 'cpu' ? 'ORDI' : 'J2']].forEach(([id, i, tag]) => {
-      const x = rx + i * (cw + 10), y = top + 4;
-      ctx.fillStyle = 'rgba(255,255,255,0.07)'; rr(ctx, x, y, cw, cardH, 12); ctx.fill();
-      ctx.fillStyle = SLOT_COLORS[i]; rr(ctx, x, y, cw, 5, 2.5); ctx.fill();
-      text(tag, x + 10, y + 18, 11, SLOT_COLORS[i], 'left', 900);
-      if (id === 'random') { skewText(ctx, '?', x + cw / 2, y + cardH * 0.5, cardH * 0.5, 'rgba(255,255,255,0.8)', 'rgba(0,0,0,0.4)'); text('Aléatoire', x + cw / 2, y + cardH - 16, 12, '#ffffff', 'center', 800); return; }
-      const ch = CHARS[id];
-      ctx.save(); rr(ctx, x, y, cw, cardH, 12); ctx.clip();
-      drawPortrait(ctx, ch, i === 0 ? c.skin1 : (id === c.p1 && c.skin2 === c.skin1 ? (c.skin2 + 1) % 4 : c.skin2), x + cw / 2, y + cardH - 62, Math.min(cardH * 0.5, cw * 0.7) * ch.h / 100);
-      ctx.restore();
-      text(ch.name.toUpperCase(), x + cw - 10, y + 18, 13, '#ffffff', 'right', 900);
-      const bioTurn = ch.perso && Math.floor(performance.now() / 5000) % 2 === 0;       // la fiche alterne : caractère / style de jeu
-      const words = (bioTurn ? ch.perso.bio : ch.desc).split(' '), lines = ['']; ctx.font = font(8.5, 500);
-      for (const wd of words) { const cur = lines[lines.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > cw - 14 && cur) lines.push(wd); else lines[lines.length - 1] = nx; }
-      const shown = lines.slice(0, 4);
-      ctx.fillStyle = 'rgba(12,12,30,0.72)'; ctx.fillRect(x, y + cardH - 22 - shown.length * 10, cw, 22 + shown.length * 10);
-      text(ch.title + (ch.perso ? (bioTurn ? ' · caractère' : ' · style de jeu') : ''), x + cw / 2, y + cardH - 13 - shown.length * 10, 10.5, '#ffd23f', 'center', 800);
-      shown.forEach((ln, k, arr) => text(ln, x + cw / 2, y + cardH - 9 - (arr.length - 1 - k) * 10, 8.5, 'rgba(255,255,255,0.78)', 'center', 500));
+  const L = V.inset.l + 12, R = W - V.inset.r - 12, T = V.inset.t + 6, B = H - V.inset.b - 6, UW = R - L, u = clamp(Math.min((B - T) / 366, UW / 640), 0.7, 1.8), g = 4 * u;
+  const ptr = !App.touchMode, dual = !!Sel.dual && c.opp === 'human', inS = (S, x, y, w, h) => S.x >= x && S.x < x + w && S.y >= y && S.y < y + h, hot = (x, y, w, h) => ptr && (inS(Sel, x, y, w, h) || (dual && inS(Sel2, x, y, w, h)));
+  const tags = c.opp === 'net' ? ['TOI', 'ADV'] : ['J1', c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'CIBLE' : 'ORDI'], YEL = '#ffd23f';
+  // --- en-tête : titre, état de la manette
+  const hh = 20 * u, st = padStatus();
+  skewText(ctx, 'COMBATTANTS', L + 66 * u, T + hh / 2, 14 * u, '#ffffff', '#e11d48', 4 * u);
+  fitText((st.ok ? '● ' : '○ ') + st.txt, R, T + hh / 2, 9 * u, UW * 0.42, st.ok ? '#86efac' : '#fca5a5', 'right', 600);
+  const dw = UW * 0.58 - 146 * u; if (!st.ok && dw > 60) fitText(padDiag(), L + 140 * u + dw / 2, T + hh / 2, 8 * u, dw, 'rgba(255,255,255,0.4)', 'center', 500);
+  // --- grille : tous les combattants, puis « aléatoire »
+  const ids = [...CHAR_IDS, 'random'], n = ids.length, nr = n > 24 ? 3 : 2, cols = Math.ceil(n / nr), gy = T + hh + 2 * u, gh = (nr === 2 ? 116 : 150) * u;
+  const cw = (UW - g * (cols - 1)) / cols, chh = (gh - g * (nr - 1)) / nr; let hov = null;
+  Sel.b = [L, T, R, B];
+  if (Sel.x < L || Sel.x > R || Sel.y < T || Sel.y > B) { const i = Math.max(0, ids.indexOf(c.p1)); Sel.x = L + (i % cols) * (cw + g) + cw * 0.5; Sel.y = gy + Math.floor(i / cols) * (chh + g) + chh * 0.55; }
+  if (Sel2.x < L || Sel2.x > R || Sel2.y < T || Sel2.y > B) { const i = Math.max(0, ids.indexOf(c.p2)); Sel2.x = L + (i % cols) * (cw + g) + cw * 0.5; Sel2.y = gy + Math.floor(i / cols) * (chh + g) + chh * 0.55; }
+  ids.forEach((id, i) => {
+    const x = L + (i % cols) * (cw + g), y = gy + Math.floor(i / cols) * (chh + g), h = hot(x, y, cw, chh), ch = id === 'random' ? null : CHARS[id], is = [c.p1 === id, c.p2 === id], nh = 12 * u;
+    if (h) hov = id;
+    ctx.save(); rr(ctx, x, y, cw, chh, 7 * u);
+    const gr = ctx.createLinearGradient(0, y, 0, y + chh); gr.addColorStop(0, ch ? ch.look.main : '#64748b'); gr.addColorStop(1, '#141432');
+    ctx.fillStyle = gr; ctx.fill(); ctx.fillStyle = h ? 'rgba(12,12,34,0.08)' : 'rgba(12,12,34,0.4)'; ctx.fill(); ctx.clip();
+    if (ch) drawThumb(id, x, y + 1, cw, chh - 9 * u); else skewText(ctx, '?', x + cw / 2, y + (chh - nh) * 0.52, chh * 0.56, '#ffffff', 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = 'rgba(8,8,24,0.82)'; ctx.fillRect(x, y + chh - nh, cw, nh);
+    fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', x + cw / 2, y + chh - nh / 2 + 0.5, 8.2 * u, cw - 6, '#ffffff', 'center', 800);
+    ctx.restore();
+    rr(ctx, x, y, cw, chh, 7 * u); ctx.lineWidth = (h ? 2.6 : 2) * u;
+    if (h) { ctx.strokeStyle = YEL; ctx.stroke(); } else if (is[0] || is[1]) { ctx.strokeStyle = SLOT_COLORS[is[0] ? 0 : 1]; ctx.stroke(); }
+    is.forEach((on, k) => {                                                                                              // pastilles : qui a pris ce combattant
+      if (!on) return; const tw = (tags[k].length * 5.4 + 8) * u, tx = k ? x + cw - tw - 2 * u : x + 2 * u;
+      ctx.fillStyle = SLOT_COLORS[k]; rr(ctx, tx, y + 2 * u, tw, 11 * u, 5 * u); ctx.fill(); text(tags[k], tx + tw / 2, y + 7.9 * u, 7.6 * u, '#0b0b1c', 'center', 900);
     });
-    const sy = top + cardH + 14, sh = H - sy - V.inset.b - 34;
-    if (sh > 40) {
-      if (c.stage === 'random') { ctx.fillStyle = 'rgba(255,255,255,0.07)'; rr(ctx, rx, sy, rw, sh, 10); ctx.fill(); text('Terrain aléatoire', rx + rw / 2, sy + sh / 2, 13, 'rgba(255,255,255,0.8)', 'center', 800); }
-      else { drawStageMini(STAGES[c.stage], rx, sy, rw, sh); text(STAGES[c.stage].name, rx + 10, sy + 14, 12, '#ffffff', 'left', 900); }
+    region(x, y, cw, chh, p => selPick(p.slot !== undefined ? p.slot : p.alt ? 1 - Sel.slot : Sel.slot, id));
+  });
+  // --- fiche du combattant survolé (ou de celui du joueur qui choisit)
+  const iy = gy + gh + 3 * u, ih = 31 * u, iid = hov || (Sel.slot ? c.p2 : c.p1), ich = iid === 'random' ? null : CHARS[iid];
+  ctx.fillStyle = 'rgba(8,8,24,0.45)'; rr(ctx, L, iy, UW, ih, 6 * u); ctx.fill();
+  ctx.font = font(10 * u, 900); const nm = ich ? ich.name.toUpperCase() : 'ALÉATOIRE', nw = ctx.measureText(nm).width;
+  text(nm, L + 8 * u, iy + 7.5 * u, 10 * u, YEL, 'left', 900);
+  text(wrapLines(ich ? ich.title + (ich.trait ? ' · ' + ich.trait : '') + (ich.perso ? ' — ' + ich.perso.bio : '') : 'Tiré au sort', 8.6 * u, UW - nw - 24 * u, 1, 600)[0], L + 14 * u + nw, iy + 7.5 * u, 8.6 * u, 'rgba(255,255,255,0.8)', 'left', 600);
+  wrapLines(ich ? ich.desc : 'Un combattant tiré au sort : tout de suite pour toi, au début du combat pour ton adversaire.', 8.3 * u, UW - 16 * u, 2).forEach((ln, k) => text(ln, L + 8 * u, iy + (17.8 + k * 9.2) * u, 8.3 * u, 'rgba(255,255,255,0.72)', 'left', 500));
+  // --- bas de l'écran : les deux joueurs de part et d'autre, les règles au milieu
+  const py = iy + ih + g, ph = B - py, pw = clamp(UW * 0.29, 150 * u, 260 * u), mx = L + pw + g * 1.5, mw = UW - 2 * (pw + g * 1.5), fh = 26 * u;
+  const field = (k, x, y, w, h, label) => {
+    const row = ROW[k], hl = hot(x, y, w / 2, h), hr = hot(x + w / 2, y, w / 2, h);
+    ctx.fillStyle = hl || hr ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.09)'; rr(ctx, x, y, w, h, 6 * u); ctx.fill();
+    text(label, x + w / 2, y + h * 0.27, 7.4 * u, 'rgba(255,255,255,0.55)', 'center', 600);
+    fitText(row.fmt(c[k]), x + w / 2, y + h * 0.67, 10.5 * u, w - 34 * u, '#ffffff', 'center', 800);
+    text('◀', x + 10 * u, y + h / 2, 10 * u, hl ? YEL : 'rgba(255,255,255,0.5)', 'center'); text('▶', x + w - 10 * u, y + h / 2, 10 * u, hr ? YEL : 'rgba(255,255,255,0.5)', 'center');
+    region(x, y, w / 2, h, p => { if (!p.alt) cycle(row, -1); }); region(x + w / 2, y, w / 2, h, p => { if (!p.alt) cycle(row, 1); });
+  };
+  const button = (label, x, y, w, h, fn, big) => {
+    const ht = hot(x, y, w, h);
+    ctx.fillStyle = big ? (ht ? '#fb4a6e' : '#e11d48') : ht ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.09)'; rr(ctx, x, y, w, h, 7 * u); ctx.fill();
+    if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+    fitText(label, x + w / 2, y + h / 2 + 0.5, (big ? 14 : 9.5) * u, w - 10 * u, '#ffffff', 'center', 900);
+    region(x, y, w, h, p => { if (!p.alt) fn(); });
+  };
+  [0, 1].forEach(i => {
+    const x = i ? R - pw : L, id = i ? c.p2 : c.p1, ch = id === 'random' ? null : CHARS[id], act = dual || Sel.slot === i, col = SLOT_COLORS[i], pz = pw * 0.42, zx = i ? x + pw - pz : x;   // portrait côté extérieur, face à l'autre
+    ctx.fillStyle = act ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.06)'; rr(ctx, x, py, pw, ph, 10 * u); ctx.fill();
+    ctx.save(); rr(ctx, x, py, pw, ph, 10 * u); ctx.clip(); ctx.fillStyle = col; ctx.fillRect(x, py, pw, 4 * u);
+    ctx.beginPath(); ctx.rect(zx, py + 4 * u, pz, ph); ctx.clip();
+    if (ch) drawPortrait(ctx, ch, i ? (id === c.p1 && c.skin2 === c.skin1 ? (c.skin2 + 1) % 4 : c.skin2) : c.skin1, zx + pz * 0.5, py + ph - 20 * u, Math.min(ph * 0.6, pz * 1.15) * ch.h / 100, i ? -1 : 1);
+    else skewText(ctx, '?', zx + pz / 2, py + ph * 0.5, ph * 0.45, 'rgba(255,255,255,0.85)', 'rgba(0,0,0,0.4)');
+    ctx.restore();
+    if (act) { rr(ctx, x, py, pw, ph, 10 * u); ctx.strokeStyle = col; ctx.lineWidth = 2 * u; ctx.stroke(); }
+    const tw = (tags[i].length * 6.4 + 10) * u, tx = i ? x + pw - tw - 6 * u : x + 6 * u; ctx.fillStyle = col; rr(ctx, tx, py + 9 * u, tw, 13 * u, 6 * u); ctx.fill(); text(tags[i], tx + tw / 2, py + 15.8 * u, 9 * u, '#0b0b1c', 'center', 900);
+    fitText(act ? 'choisit' : (ptr ? 'clique ici' : 'touche ici'), zx + pz / 2, py + ph - 8 * u, 8 * u, pz - 6 * u, act ? col : 'rgba(255,255,255,0.45)', 'center', act ? 800 : 500);
+    region(zx, py, pz, ph, p => { if (!p.alt && p.slot === undefined) { Sel.slot = i; Snd.play('tick'); } });
+    const fx = i ? x + 6 * u : x + pz + 2 * u, fw = pw - pz - 8 * u; let fy = py + 9 * u;
+    fitText(ch ? ch.name.toUpperCase() : 'ALÉATOIRE', fx + fw / 2, fy + 6 * u, 12.5 * u, fw, '#ffffff', 'center', 900);
+    fitText(ch ? ch.title : 'tiré au sort', fx + fw / 2, fy + 18 * u, 8.4 * u, fw, YEL, 'center', 700); fy += 27 * u;
+    for (const f of (i ? [['opp', 'Adversaire'], c.opp === 'cpu' && ['level', "Niveau de l'ordi"], c.opp === 'train' && ['dummy', 'Mannequin'], ch && c.opp !== 'net' && ['skin2', 'Tenue']] : [['skin1', 'Tenue'], ['music', 'Musique'], ['sfx', 'Bruitages']])) if (f) { field(f[0], fx, fy, fw, fh, f[1]); fy += fh + g; }
+    if (i && c.opp === 'net') netPanel(fx, fy, fw, py + ph - fy - 4 * u, u, button, YEL);
+    if (i && c.opp === 'human') {                                                                                    // qui tient quoi : la manette de J2, ou ce qui lui manque
+      const np = pads().length, touch = 'ontouchstart' in window, okp = np >= 2, t1 = okp ? 'J2 : manette 2' : np === 1 ? (touch ? 'J2 n’a pas de manette' : 'J2 : clavier') : touch ? 'Aucune manette' : 'J1 : clavier';
+      fitText(t1, fx + fw / 2, fy + 7 * u, 8.4 * u, fw, okp || !touch ? '#86efac' : '#fca5a5', 'center', 700);
+      if (!okp && touch && fy + 26 * u < py + ph) ['Branche une 2ᵉ manette', '(Bluetooth) pour J2.'].forEach((t, k) => fitText(t, fx + fw / 2, fy + (17 + k * 9.5) * u, 7.8 * u, fw, 'rgba(255,255,255,0.55)', 'center', 500));
+      if (okp && fy + 34 * u < py + ph) { const bw = Math.min(fw, 120 * u), bx = fx + (fw - bw) / 2, by = fy + 14 * u, bh = 17 * u, ht = hot(bx, by, bw, bh); ctx.fillStyle = ht ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.09)'; rr(ctx, bx, by, bw, bh, 6 * u); ctx.fill(); if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+        fitText('Échanger les manettes', bx + bw / 2, by + bh / 2 + 0.5, 8 * u, bw - 8 * u, '#ffffff', 'center', 800); region(bx, by, bw, bh, p => { if (!p.alt) { App.padSwap = !App.padSwap; Snd.play('ok'); } }); }
     }
-    const st = padStatus();
-    text((st.ok ? '● ' : '○ ') + (st.ok ? st.txt : 'Aucune manette (appuie sur un bouton)'), rx + rw / 2, H - V.inset.b - 20, 10.5, st.ok ? '#86efac' : '#fca5a5', 'center', 600);
-    if (st.ok) text('A : changer / valider · Start : combattre', rx + rw / 2, H - V.inset.b - 7, 9.5, 'rgba(255,255,255,0.5)', 'center', 500);
-    else { const d = padDiag(); ctx.font = font(9, 500); text(d, rx + rw / 2, H - V.inset.b - 7, Math.min(9, 9 * rw / Math.max(1, ctx.measureText(d).width)), 'rgba(255,255,255,0.45)', 'center', 500); }
+    if (!i) (c.opp === 'net' ? (ptr ? ['A : choisir ton combattant', 'Start : prêt'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.']) : dual ? ['Chaque joueur choisit', 'avec sa manette : A.', 'Start : combattre'] : ptr ? ['A : choisir', 'X : choisir pour ' + (c.opp === 'human' ? 'J2' : c.opp === 'train' ? 'la cible' : "l'ordi"), 'L / R : changer de joueur', 'Start : combattre'] : ['Touche un portrait de la grille', 'pour choisir ton combattant.', 'Touche le cadre d\'en face', 'pour choisir l\'adversaire.'])
+      .forEach((t, k) => { if (fy + (14 + k * 10) * u < py + ph) fitText(t, fx + fw / 2, fy + (8 + k * 10) * u, 8 * u, fw, 'rgba(255,255,255,0.5)', 'center', 500); });
+  });
+  // terrain : aperçu, flèches de part et d'autre
+  const sh = Math.max(30 * u, ph - fh * 2 - (24 + 34) * u - g * 4), stg = c.stage === 'random' ? null : STAGES[c.stage], hl = hot(mx, py, mw / 2, sh), hr = hot(mx + mw / 2, py, mw / 2, sh);
+  if (stg) drawStageMini(stg, mx, py, mw, sh); else { ctx.fillStyle = 'rgba(255,255,255,0.09)'; rr(ctx, mx, py, mw, sh, 10); ctx.fill(); skewText(ctx, '?', mx + mw / 2, py + sh * 0.62, sh * 0.5, 'rgba(255,255,255,0.7)', 'rgba(0,0,0,0.35)'); }
+  if (hl || hr) { rr(ctx, mx, py, mw, sh, 10); ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+  ctx.fillStyle = 'rgba(8,8,24,0.6)'; rr(ctx, mx + mw * 0.17, py + 3 * u, mw * 0.66, 15 * u, 7 * u); ctx.fill();
+  fitText('Terrain : ' + (stg ? stg.name : 'aléatoire'), mx + mw / 2, py + 10.8 * u, 9.5 * u, mw * 0.62, '#ffffff', 'center', 800);
+  [[hl, mx + 12 * u, '◀'], [hr, mx + mw - 12 * u, '▶']].forEach(([on, ax, t]) => { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.beginPath(); ctx.arc(ax, py + sh / 2, 9 * u, 0, TAU); ctx.fill(); text(t, ax, py + sh / 2 + 0.5, 10 * u, on ? YEL : '#ffffff', 'center'); });
+  region(mx, py, mw / 2, sh, p => { if (!p.alt) cycle(ROW.stage, -1); }); region(mx + mw / 2, py, mw / 2, sh, p => { if (!p.alt) cycle(ROW.stage, 1); });
+  let y = py + sh + g; const hw = (mw - g) / 2;
+  if (c.opp === 'train') field('dmg0', mx, y, mw, fh, 'Dégâts du mannequin au départ'); else { field('stocks', mx, y, hw, fh, 'Vies'); field('time', mx + hw + g, y, hw, fh, 'Durée'); }
+  y += fh + g;
+  field('fx', mx, y, hw, fh, 'Graphismes'); field('cadre', mx + hw + g, y, hw, fh, 'Caméra'); y += fh + g;
+  button('Régler les commandes', mx, y, hw, 24 * u, () => openControls('setup')); button('Voir les commandes', mx + hw + g, y, hw, 24 * u, () => { App.helpFrom = 'setup'; App.screen = 'help'; Snd.play('tick'); }); y += 24 * u + g;
+  if (c.opp === 'net') button(!Net.linked() ? (Net.state === 'waiting' ? 'ON ATTEND L’AUTRE TÉLÉPHONE…' : 'CRÉE OU REJOINS UNE PARTIE →') : !Net.sameVersion() ? 'VERSIONS DIFFÉRENTES' : !Net.ready ? 'PRÊT !' : Net.them && Net.them.ready ? 'C’EST PARTI…' : 'PRÊT — ON ATTEND L’ADVERSAIRE', mx, y, mw, B - y, () => netReady(), true);
+  else button(c.opp === 'train' ? 'S’ENTRAÎNER !' : 'COMBATTRE !', mx, y, mw, B - y, () => startFight(), true);
+  if (App.netPad !== null && App.netPad !== undefined) netKeypad(u, hot, YEL);
+  if (ptr && dual) { drawHand(Sel2.x, Sel2.y, u, SLOT_COLORS[1], tags[1]); drawHand(Sel.x, Sel.y, u, SLOT_COLORS[0], tags[0]); }
+  else if (ptr) drawHand(Sel.x, Sel.y, u, SLOT_COLORS[Sel.slot], tags[Sel.slot]);
+}
+// Cadre de l'adversaire, à deux téléphones : créer une partie (un code à 4 chiffres s'affiche) ou en rejoindre une, puis l'état de la liaison.
+function netPanel(x, y, w, h, u, button, YEL) {
+  const st = Net.state, mid = x + w / 2, bh = 21 * u, line = (t, yy, px, col, wt) => fitText(t, mid, yy, px * u, w, col || '#ffffff', 'center', wt || 700);
+  if (!Net.avail()) { line('Indisponible sur ce navigateur', y + 12 * u, 8.4, '#fca5a5'); return; }
+  if (st === 'off' || st === 'lost') {
+    if (Net.note) line(Net.note, y + 8 * u, 7.8, '#fca5a5', 600); else line('Chacun joue sur son téléphone.', y + 8 * u, 7.8, 'rgba(255,255,255,0.6)', 500);
+    if (App.netHint && App.tick - App.netHint < 120) line('Relie d’abord les deux téléphones.', y + 18 * u, 7.8, YEL, 700);
+    button('Créer une partie', x, y + 26 * u, w, bh, () => { Net.host(); Snd.play('ok'); });
+    button('Rejoindre avec un code', x, y + 26 * u + bh + 4 * u, w, bh, () => { App.netPad = ''; Snd.play('ok'); });
+  } else if (st === 'linked') {
+    const t = Net.them, okv = Net.sameVersion();
+    line('● Relié · partie ' + Net.code, y + 8 * u, 8.4, '#86efac');
+    if (!okv) line('Versions différentes : relancez le jeu des deux côtés.', y + 20 * u, 7.6, '#fca5a5', 600);
+    else line(!t ? '…' : t.ready ? 'Adversaire : PRÊT' : 'Adversaire : choisit…', y + 20 * u, 8.6, t && t.ready ? YEL : 'rgba(255,255,255,0.7)', 800);
+    line(Net.role === 'host' ? 'Tu choisis terrain, vies et durée.' : 'L’hôte choisit terrain, vies et durée.', y + 31 * u, 7.4, 'rgba(255,255,255,0.5)', 500);
+    if (y + 38 * u + bh <= y + h) button('Quitter la partie', x, y + 38 * u, w, bh, () => { Net.close(); Snd.play('back'); });
+  } else {
+    if (st === 'waiting') { line('Code de la partie', y + 7 * u, 7.8, 'rgba(255,255,255,0.6)', 500); line(Net.code.split('').join(' '), y + 23 * u, 21, YEL, 900); line('À saisir sur l’autre téléphone', y + 39 * u, 7.6, 'rgba(255,255,255,0.6)', 500); }
+    else line(st === 'joining' ? 'Recherche de la partie ' + Net.code + '…' : 'Connexion…', y + 20 * u, 8.6, '#ffffff', 700);
+    if (y + 47 * u + bh <= y + h) button('Annuler', x, y + 47 * u, w, bh, () => { Net.close(); Snd.play('back'); });
   }
 }
-
+// Saisie du code : un pavé de chiffres par-dessus l'écran (doigt, souris ou curseur de la manette).
+function netKeypad(u, hot, YEL) {
+  const V = View, W = V.W, H = V.H, kw = 46 * u, kh = 30 * u, g = 5 * u, pw = kw * 3 + g * 2 + 28 * u, ph = kh * 5 + g * 4 + 72 * u, px = (W - pw) / 2, py = Math.max(V.inset.t + 4, (H - ph) / 2), code = App.netPad || '';
+  dim(0.72); region(0, 0, W, H, () => {});                                      // le reste de l'écran ne répond plus
+  ctx.fillStyle = '#1b1c3a'; rr(ctx, px, py, pw, ph, 12 * u); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+  text('Code de la partie', W / 2, py + 14 * u, 10 * u, '#ffffff', 'center', 800);
+  for (let i = 0; i < 4; i++) { const sx = W / 2 + (i - 1.5) * 30 * u; ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, sx - 12 * u, py + 26 * u, 24 * u, 28 * u, 6 * u); ctx.fill(); if (code[i]) text(code[i], sx, py + 40.5 * u, 19 * u, YEL, 'center', 900); }
+  const key = (label, x, y, w, fn, on) => { const ht = hot(x, y, w, kh); ctx.fillStyle = on ? (ht ? '#fb4a6e' : '#e11d48') : ht ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.11)'; rr(ctx, x, y, w, kh, 7 * u); ctx.fill(); if (ht) { ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
+    fitText(label, x + w / 2, y + kh / 2 + 0.5, 13 * u, w - 6 * u, '#ffffff', 'center', 900); region(x, y, w, kh, p => { if (!p.alt) fn(); }); };
+  const kx = px + 14 * u, ky = py + 62 * u, full = code.length === 4;
+  const go = () => { if (App.netPad.length === 4) { Net.join(App.netPad); App.netPad = null; Snd.play('ok'); } else Snd.play('back'); };
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].forEach((k, i) => key(k, kx + (i % 3) * (kw + g), ky + Math.floor(i / 3) * (kh + g), kw,
+    k === '⌫' ? () => { App.netPad = App.netPad.slice(0, -1); Snd.play('tick'); } : k === 'OK' ? go : () => { if (App.netPad.length < 4) { App.netPad += k; Snd.play('tick'); } }, k === 'OK' && full));
+  const cw = 90 * u; key('Annuler', W / 2 - cw / 2, ky + 4 * (kh + g) - 1 * u, cw, () => { App.netPad = null; Snd.play('back'); });
+}
 const HELP = [
-  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide'],
+  ['Stick gauche', 'Marcher (doucement) · coup sec : dash puis course · en l’air, coup sec bas : chute rapide · au sol, les persos se poussent'],
   ['Attaque', 'Jab · + direction : coup incliné · en courant : attaque en course · en l’air : aérienne'],
   ['Saut + Attaque', 'Ensemble : petit saut + attaque aérienne immédiate, dans la direction du stick'],
   ['Saut', 'Bref : petit saut · maintenu : grand saut · re-saut en l’air · mur : saut mural (Vif, Braise) · sur la tête adverse : rebond'],
@@ -654,17 +835,42 @@ function drawTouchControls() {
 }
 
 function drawPause() {
-  const V = View, W = V.W, H = V.H;
+  const V = View, W = V.W, H = V.H, tr = App.game && App.game.training;
   dim(0.7);
-  skewText(ctx, 'PAUSE', W / 2, H * 0.2, H * 0.14, '#ffffff', '#e11d48');
-  const opts = ['Reprendre', 'Recommencer', 'Aide des commandes', 'Régler les commandes', 'Quitter le combat'], bw = Math.min(300, W * 0.5), bh = Math.min(40, H * 0.11), y0 = H * 0.32;
+  skewText(ctx, tr ? 'ENTRAÎNEMENT' : 'PAUSE', W / 2, H * 0.13, H * 0.11, '#ffffff', '#e11d48');
+  const opts = pauseOpts(), n = opts.length, y0 = H * 0.24, gap = 5, bh = Math.min(40, (H * 0.97 - y0) / n - gap), bw = Math.min(360, W * 0.6);
   opts.forEach((o, i) => {
-    const x = W / 2 - bw / 2, y = y0 + i * (bh + 6), sel = i === App.pauseSel;
+    const x = W / 2 - bw / 2, y = y0 + i * (bh + gap), sel = i === App.pauseSel;
     ctx.fillStyle = sel ? '#e11d48' : 'rgba(255,255,255,0.1)'; rr(ctx, x, y, bw, bh, 10); ctx.fill();
     if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
-    text(o, W / 2, y + bh / 2, bh * 0.42, '#ffffff', 'center', 800);
-    region(x, y, bw, bh, () => { App.pauseSel = i; pauseAction(i); });
+    fitText(o.t, W / 2, y + bh / 2, bh * 0.44, bw - (o.row ? 64 : 20), '#ffffff', 'center', 800);
+    if (o.row) { text('◀', x + 16, y + bh / 2, bh * 0.4, sel ? '#ffd23f' : 'rgba(255,255,255,0.55)', 'center'); text('▶', x + bw - 16, y + bh / 2, bh * 0.4, sel ? '#ffd23f' : 'rgba(255,255,255,0.55)', 'center'); }
+    region(x, y, bw, bh, p => { App.pauseSel = i; pauseAction(i, o.row && p.x < x + bw * 0.3 ? -1 : 1); });
   });
+}
+// Par-dessus le combat : bandes du ralenti, titre du morceau, compteur d'entraînement.
+function drawFightExtras() {
+  const V = View, W = V.W, H = V.H, u = clamp(H / 390, 0.8, 1.6);
+  if (Net.sess && Net.sess.stall > 40 && !App.paused) {                      // deux téléphones : l'autre ne répond pas encore
+    const t = Net.theirPause ? 'L’adversaire a mis en pause' : 'En attente de l’adversaire…'; ctx.font = font(13 * u, 800); const tw = ctx.measureText(t).width + 28 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.72)'; rr(ctx, W / 2 - tw / 2, H * 0.3 - 15 * u, tw, 30 * u, 9 * u); ctx.fill(); text(t, W / 2, H * 0.3, 13 * u, '#ffffff', 'center', 800);
+  }
+  if (App.slowT > 0) {                                                       // ralenti : les bords de l'image s'assombrissent
+    const k = Math.min(1, App.slowT / 10, (App.slowN - App.slowT) / 6), gr = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+    gr.addColorStop(0, 'rgba(5,5,12,0)'); gr.addColorStop(1, `rgba(5,5,12,${0.78 * k})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+  if (App.trackT > 0 && App.track && App.cfg.music > 0 && Snd.ac && Snd.ac.state === 'running' && !App.paused) {
+    const a = Math.min(1, App.trackT / 40, (300 - App.trackT) / 20), t = '♪  ' + TRACKS[App.track].name; ctx.save(); ctx.globalAlpha = Math.max(0, a);
+    ctx.font = font(10.5 * u, 700); const tw = ctx.measureText(t).width + 18 * u, x = V.inset.l + 10 * u, y = V.inset.t + 8 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.62)'; rr(ctx, x, y, tw, 19 * u, 9 * u); ctx.fill(); text(t, x + 9 * u, y + 10 * u, 10.5 * u, '#ffffff', 'left', 700); ctx.restore();
+  }
+  if (App.train && !App.paused) {
+    const T = App.train, cy = V.inset.t + 16 * u;
+    ctx.fillStyle = 'rgba(8,8,24,0.55)'; rr(ctx, W / 2 - 62 * u, cy - 9 * u, 124 * u, 18 * u, 9 * u); ctx.fill(); text('ENTRAÎNEMENT', W / 2, cy + 0.5, 10 * u, '#ffd23f', 'center', 900);
+    if (T.show > 0) { const a = Math.min(1, T.show / 30); ctx.save(); ctx.globalAlpha = a;
+      skewText(ctx, T.n > 1 ? T.n + ' COUPS' : 'TOUCHÉ', W / 2, cy + 30 * u, 19 * u, T.live ? '#ffffff' : 'rgba(255,255,255,0.75)', T.n > 1 ? '#e11d48' : 'rgba(0,0,0,0.5)');
+      text((T.n > 1 ? 'enchaînement : ' : 'coup : ') + T.dmg.toFixed(1) + ' %' + (T.n > 1 ? '  ·  dernier coup : ' + T.last.toFixed(1) + ' %' : ''), W / 2, cy + 48 * u, 9.5 * u, '#ffffff', 'center', 700); ctx.restore(); }
+  }
 }
 
 function drawResults() {
@@ -676,7 +882,7 @@ function drawResults() {
     ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(W * 0.24, H * 0.56, H * 0.42, 0, TAU); ctx.fill(); ctx.restore();
     drawPortrait(ctx, w.ch, w.alt, W * 0.24, H * 0.86, H * 0.56 * w.ch.h / 100);
     skewText(ctx, 'VICTOIRE', W * 0.64, V.inset.t + H * 0.13, H * 0.13, '#ffd23f', 'rgba(0,0,0,0.7)');
-    skewText(ctx, (w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
+    skewText(ctx, (View.tags ? View.tags[w.id] : w.kind === 'cpu' ? 'ORDI' : 'J' + (w.id + 1)) + ' · ' + w.ch.name.toUpperCase(), W * 0.64, V.inset.t + H * 0.27, H * 0.075, col, 'rgba(0,0,0,0.7)', 5);
     if (w.ch.perso) { ctx.save(); ctx.font = font(H * 0.036, 700); const q = '« ' + w.ch.perso.win + ' »', qw = ctx.measureText(q).width + 24, qx = W * 0.24, qy = H * 0.2; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 3; rr(ctx, Math.max(8, qx - qw / 2), qy - H * 0.035, qw, H * 0.07, 12); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#10121a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q, Math.max(8 + qw / 2, qx), qy); ctx.restore(); }
   } else skewText(ctx, 'ÉGALITÉ', W * 0.5, V.inset.t + H * 0.16, H * 0.14, '#ffffff', 'rgba(0,0,0,0.7)');
   const tx = W * 0.44, tw = Math.min(W * 0.5, 380), ty = V.inset.t + H * 0.38, rh = Math.min(30, H * 0.085);
@@ -685,7 +891,7 @@ function drawResults() {
   g.fighters.forEach((f, i) => {
     const y = ty + (i + 1) * rh;
     ctx.fillStyle = 'rgba(255,255,255,0.07)'; rr(ctx, tx - 8, y - rh * 0.42, tw + 16, rh * 0.84, 6); ctx.fill();
-    text((f.kind === 'cpu' ? 'ORDI ' : 'J' + (i + 1) + ' ') + f.ch.name, tx, y, rh * 0.44, SLOT_COLORS[i % 4], 'left', 900);
+    text((View.tags ? View.tags[i] + ' ' : f.kind === 'cpu' ? 'ORDI ' : 'J' + (i + 1) + ' ') + f.ch.name, tx, y, rh * 0.44, SLOT_COLORS[i % 4], 'left', 900);
     [f.kos, f.falls, Math.round(f.dealt) + '%', f.stocks > 0 ? Math.round(f.pct) + '%' : '—'].forEach((v, k) => text(String(v), tx + tw * (0.36 + k * 0.2), y, rh * 0.46, '#ffffff', 'center', 800));
   });
   const by = H - V.inset.b - Math.min(60, H * 0.17), bw = Math.min(170, W * 0.22), bh = Math.min(42, H * 0.12);
@@ -694,7 +900,7 @@ function drawResults() {
     ctx.fillStyle = sel ? '#e11d48' : 'rgba(255,255,255,0.1)'; rr(ctx, x, by, bw, bh, 10); ctx.fill();
     if (sel) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
     text(o, x + bw / 2, by + bh / 2, Math.min(14, bh * 0.36), '#ffffff', 'center', 800);
-    region(x, by, bw, bh, () => { if (i === 0) startFight(); else App.screen = 'setup'; });
+    region(x, by, bw, bh, () => { if (View.tags) netToLobby(i === 0); else if (i === 0) startFight(); else App.screen = 'setup'; });
   });
 }
 
@@ -721,7 +927,7 @@ function render() {
     case 'controls': drawControls(); break;
     case 'results': drawResults(); break;
     case 'fight':
-      drawWorld(ctx, App.game); drawHUD(ctx, App.game);
+      drawWorld(ctx, App.game); drawHUD(ctx, App.game); drawFightExtras();
       if (App.touchMode && !App.paused) drawTouchControls();
       if (App.paused) { drawPause(); drawFullBtn(); }
       break;
@@ -729,12 +935,23 @@ function render() {
 }
 
 // ------------------------------------------------ boucle et dimensionnement
-// Le jeu reste en paysage : si le téléphone passe en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour pour ne pas bouger.
+// Le jeu reste affiché en paysage : si le téléphone est en portrait (ou y est verrouillé), l'image est tournée d'un quart de tour et couvre tout l'écran.
 // Le sens est celui du dernier paysage connu (haut du téléphone à gauche par défaut).
 const Side = { v: 1 };
 try { if (localStorage.getItem('eclats-cote') === '-1') Side.v = -1; } catch (e) { /* stockage indisponible */ }
+// Taille réelle de la page. Sur iPhone, innerWidth / innerHeight arrivent parfois en retard ou trop courts (il restait alors une bande non couverte au bord) :
+// on prend la plus grande des mesures, et l'écran entier quand le jeu est lancé depuis l'écran d'accueil.
+function viewSize() {
+  const d = document.documentElement, b = document.getElementById('safe').getBoundingClientRect();
+  let w = Math.max(window.innerWidth || 0, d.clientWidth || 0, b.width || 0), h = Math.max(window.innerHeight || 0, d.clientHeight || 0, b.height || 0);
+  if (navigator.standalone === true && screen.width > 0 && screen.height > 0) {
+    const a = Math.min(screen.width, screen.height), c = Math.max(screen.width, screen.height);
+    if (h >= w) { w = Math.max(w, a); h = Math.max(h, c); } else { w = Math.max(w, c); h = Math.max(h, a); }
+  }
+  return { w: Math.round(w), h: Math.round(h) };
+}
 function resize() {
-  const V = View, ww = window.innerWidth, wh = window.innerHeight;
+  const V = View, sz = viewSize(), ww = sz.w, wh = sz.h;
   let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { /* inconnu */ }
   const rot = wh > ww && (coarse || !!window.__rotTest);
   if (!rot && coarse) {
@@ -742,20 +959,21 @@ function resize() {
     if (a === 270) a = -90;
     if (a === 90 || a === -90) { const v = a === 90 ? 1 : -1; if (v !== Side.v) { Side.v = v; try { localStorage.setItem('eclats-cote', String(v)); } catch (e) { /* stockage indisponible */ } } }
   }
-  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style;
+  const w = rot ? wh : ww, h = rot ? ww : wh, st = canvas.style, hs = document.documentElement.style, bs = document.body.style;
   V.rot = rot ? Side.v : 0; V.ww = ww; V.wh = wh;
   V.dpr = Math.min(2, window.devicePixelRatio || 1); V.W = w; V.H = h;
   canvas.width = Math.round(w * V.dpr); canvas.height = Math.round(h * V.dpr);
-  if (rot) {
-    st.inset = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
+  if (rot) {                                                                    // tout est posé en pixels, sur l'écran lui-même : rien ne dépend d'une hauteur de page mal annoncée
+    hs.height = wh + 'px'; bs.right = 'auto'; bs.bottom = 'auto'; bs.width = ww + 'px'; bs.height = wh + 'px';
+    st.position = 'fixed'; st.right = 'auto'; st.bottom = 'auto'; st.left = '0'; st.top = '0'; st.width = w + 'px'; st.height = h + 'px'; st.transformOrigin = '0 0';
     st.transform = Side.v > 0 ? `translate(${ww}px, 0) rotate(90deg)` : `translate(0, ${wh}px) rotate(-90deg)`;
-  } else { st.inset = ''; st.left = ''; st.top = ''; st.width = ''; st.height = ''; st.transformOrigin = ''; st.transform = ''; }
+  } else { for (const k of ['position', 'right', 'bottom', 'left', 'top', 'width', 'height', 'transformOrigin', 'transform']) st[k] = ''; hs.height = ''; for (const k of ['right', 'bottom', 'width', 'height']) bs[k] = ''; }
   const cs = getComputedStyle(document.getElementById('safe'));
   const i = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
   V.inset = !rot ? i : Side.v > 0 ? { l: i.t, r: i.b, t: i.r, b: i.l } : { l: i.b, r: i.t, t: i.l, b: i.r };
 }
 window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+window.addEventListener('orientationchange', () => { setTimeout(resize, 250); setTimeout(resize, 800); });
 if (Pad.live) window.addEventListener('gamepadconnected', padSeen);
 document.addEventListener('visibilitychange', () => { if (document.hidden && App.screen === 'fight' && App.game && !App.game.over && App.game.intro <= 0) App.paused = true; App.last = 0; });
 
@@ -767,9 +985,13 @@ function loop(ts) {
   let dt = Math.min(0.1, (ts - App.last) / 1000); App.last = ts;
   // cale le pas sur la fréquence de l'écran pour éviter les saccades (60, 120, 30 Hz…)
   for (const hz of [60, 120, 30, 90, 144]) if (Math.abs(dt - 1 / hz) < 0.0022) { dt = 1 / hz; break; }
+  { const sz = viewSize(); if (sz.w !== View.ww || sz.h !== View.wh) resize(); }      // sur iPhone la nouvelle taille arrive parfois après l'événement de rotation, ou sans événement du tout
   App.acc += dt; let n = 0;
   while (App.acc >= 1 / 60 - 1e-5 && n < 4) { tickApp(); App.acc = Math.max(0, App.acc - 1 / 60); n++; }
   if (n === 4) App.acc = 0;
+  { const sc = App.screen, inFight = !!App.game && (sc === 'fight' || (sc === 'help' && App.helpFrom === 'fight') || (sc === 'controls' && App.ctrlFrom === 'fight'));
+    Snd.level = Snd.LEVELS[App.cfg.sfx]; Snd.voices = !!App.cfg.voice; if (Snd.fx) Snd.fx.gain.value = 0.6 * Snd.level; Snd.panOf = x => (x - View.cam.x) * View.cam.z / (View.W * 0.5);
+    Music.set(inFight ? App.track || 'acier' : 'menu'); Music.tick(Snd.ac, Snd.master, Music.LEVELS[App.cfg.music] * (inFight && (App.paused || sc !== 'fight') ? 0.4 : 1)); }
   render();
 }
 resize();
