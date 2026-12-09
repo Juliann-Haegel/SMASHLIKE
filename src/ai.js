@@ -103,10 +103,11 @@ class AI {
     } else if (id === 'yoru') {
       if (!f.cloak && f.grounded && (adx > 300 || oOff) && rnd() < p * 0.03) return sp(0, 1, 120);                                                            // camouflage, quand il a le temps
       if (adx > 120 && adx < 250 && ady < 34 && rnd() < p * (f.cloak ? 0.03 : 0.1)) return sp(dir, 0, 46);                                                   // fil tendu
-      if (!f.cloak && !own('shuriken') && adx > 130 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.08) return sp(dir * 0.3, 0, 40);                   // shuriken laissé sur la route
+      if (!f.cloak && !own('shuriken') && !(f.cool.nspecial > 0) && adx > 130 && adx < 330 && dy > -70 && dy < 40 && rnd() < p * 0.08) return sp(dir * 0.3, 0, 40);                   // shuriken laissé sur la route
     } else if (id === 'tibur') {
-      if (adx < 125 && adx > 30 && dy > -40 && dy < 40 && rnd() < p * (adx < 80 ? 0.11 : 0.05)) return sp(dir * 0.3, 0, 50);                                 // tromblon, de près
-      if (f.grounded && adx > 96 && adx < 152 && dy > -20 && dy < 60 && (o.state === 'shield' || o.state === 'stun' || o.state === 'buried' ? rnd() < p * 0.3 : rnd() < p * 0.06)) return sp(dir, 0, 70);   // ancre
+      if (adx < 140 && adx > 30 && dy > -40 && dy < 40 && rnd() < p * (adx < 80 ? 0.11 : 0.05)) return sp(dir * 0.3, 0, 50);                                 // tromblon, de près
+      if (f.grounded && adx > 128 && adx < 190 && dy > -20 && dy < 60 && (o.state === 'shield' || o.state === 'stun' || o.state === 'buried' ? rnd() < p * 0.3 : rnd() < p * 0.06)) return sp(dir, 0, 70);   // ancre
+      if (!o.grounded && adx > 50 && adx < 150 && dy > -125 && dy < -45 && rnd() < p * 0.07) return sp(dir, 0, 70);                                         // ancre en cloche sur une cible en l'air
       if (f.grounded && !own('keg') && adx > 160 && adx < 420 && ady < 60 && rnd() < p * 0.06) return sp(0, 1, 40);                                          // poudrière
     } else if (id === 'ortie') {
       const off = f.x < g.main.x1 || f.x > g.main.x2;
@@ -237,12 +238,18 @@ class AI {
       r.lx = toward;
       const edgeX = offX < 0 ? m.x1 : m.x2, hdist = offX ? Math.abs(f.x - edgeX) : 0;
       // sorti exprès pour gêner un retour : il poursuit un instant, tant qu'il peut encore revenir lui-même
-      const chase = this.egT > 0 && S === 'air' && hdist < 150 && f.y < 70 && (f.jumps > 0 || f.y < 10) && o.state !== 'ledge' && o.state !== 'dead';
+      // (il s'aventure d'autant plus loin qu'il lui reste un saut ; sans saut, il ne s'éloigne que s'il garde sa remontée)
+      const chase = this.egT > 0 && S === 'air' && o.state !== 'ledge' && o.state !== 'dead' && (f.jumps > 0 ? hdist < 240 && f.y < 120 : !f.used.up && hdist < 130 && f.y < 30);
       if (this.egT > 0) this.egT--;
       if (chase) r.lx = adx > 24 ? dir : 0; else this.egT = 0;
+      if (S === 'attack' && f.move && f.move.hook && offX === 0 && f.mt <= f.move.hook.to) r.lx = 0;   // grappin lancé de sous le coin : il ne dérive pas
       if (S === 'air' && this.cd <= 0) {
         const sm = ch.moves.sspecial;
-        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && !o.intang && o.state !== 'ledge' && o.state !== 'ledgeroll' && o.state !== 'ledgeup' && o.state !== 'dead' && f.y < (f.jumps > 0 ? 90 : 10) && rnd() < p * (chase ? 0.9 : 0.5)) {
+        const hx = offX !== 0 ? edgeX : (f.x < (m.x1 + m.x2) / 2 ? m.x1 : m.x2), under = offX === 0 && f.y > 30 && Math.abs(f.x - hx) < 60;
+        if (sm.hook && (offX !== 0 || under) && f.y > -20 && f.ledgeGrabs < K.LEDGE_MAX && (f.jumps === 0 || f.y > 50) && Math.hypot(f.x - hx, f.y + 38 - ch.h * 0.56) < sm.hook.reach * 0.96 && !(this.egT > 0) && (f.jumps === 0 || rnd() < 0.6)) {   // grappin : il s'accroche au rebord dès qu'il est à portée
+          r.special = true; r.lx = offX !== 0 ? toward : (sgn(hx - f.x) || toward); r.ly = 0; this.cd = 12; return r;
+        }
+        if (adx < range + 30 && Math.abs(dy) < 110 && o.invuln <= 0 && !o.intang && o.state !== 'ledge' && o.state !== 'ledgeroll' && o.state !== 'ledgeup' && o.state !== 'dead' && f.y < (f.jumps > 0 ? 90 : f.used.up ? -200 : -100) && rnd() < p * (chase ? 0.9 : 0.5)) {
           r.lx = dir; r.attack = true; this.cd = 16;
           if (dy < -46 && adx < 54) { r.lx = dir * 0.2; r.ly = -1; }           // (jamais de coup vers le bas hors du terrain : la chute rapide l'emporterait)
         } else if (chase && f.jumps > 0 && dy < -40 && f.vy >= 0 && f.y < 40) {   // l'adversaire passe au-dessus : il saute vers lui
@@ -341,7 +348,10 @@ class AI {
           const k = rnd();
           if (k < lv * (f.jumps > 0 ? 0.05 : 0.08) && !f.airdodged && dy < 150) {
             r.shield = true; this.cd = 12;
-            if (dy < 105) { r.lx = side * 0.8; r.ly = 0.6; } else { r.lx = 0; r.ly = 0; }   // près du sol : esquive vers le côté choisi
+            const land = f.x + side * 130;                                              // jamais d'esquive dirigée qui l'emporterait au-delà du bord
+            if (dy < 105 && land > m.x1 + 24 && land < m.x2 - 24) { r.lx = side * 0.8; r.ly = 0.6; }   // près du sol : esquive vers le côté choisi
+            else if (f.x > m.x1 + 10 && f.x < m.x2 - 10) { r.lx = 0; r.ly = 0; }
+            else { r.shield = false; r.lx = -sgn(f.x - (m.x1 + m.x2) / 2); }
             return r;
           }
           if (k < lv * 0.09 && f.jumps > 0 && dy > 40) { r.jump = true; this.jumpHold = 4; r.lx = side; this.cd = 10; return r; }
@@ -362,7 +372,8 @@ class AI {
       if (thr && !this.esc && !untouch) ddx = clamp(o.x + (adx > 14 ? -dir : sgn(f.vx) || 1) * (this.dis ? clamp(adx, 135, 210) : clamp(range * 0.85, 60, 115)), m.x1 + 30, m.x2 - 30) - f.x;
       r.lx = Math.abs(ddx) > 30 ? sgn(ddx) : 0;
       if (S === 'air' && this.cd <= 0) {
-        if (!untouch && adx < range + 40 && Math.abs(dy) < 130 && rnd() < p) {
+        const lands = f.x + f.vx * 24;                 // sans saut de réserve, pas de coup qui l'emporterait au-delà du bord
+        if (!untouch && adx < range + 40 && Math.abs(dy) < 130 && !(f.jumps === 0 && (lands < m.x1 + 12 || lands > m.x2 - 12)) && rnd() < p) {
           if (dy < -55 && adx < 70) { r.ly = -1; r.lx *= 0.3; }
           else if (dy > 60 && adx < 60 && o.x > m.x1 + 24 && o.x < m.x2 - 24) { r.ly = 1; r.lx = 0; }      // coup vers le bas seulement s'il y a du sol dessous
           else if (adx < 45 && Math.abs(dy) < 50) { r.lx = 0; }
@@ -411,10 +422,10 @@ class AI {
     if (canHit && this.kit(g, f, o, r, adx, dy, dir, p, oOff)) return r;
     // ---------- l'adversaire revient de loin : il sort du terrain pour lui couper la route
     if (this.egT > 0) { if (!oOff) this.egT = 0; else { r.lx = this.egSide; return r; } }
-    if (oOff && canHit && lv >= 4 && f.plat === g.main && o.state !== 'ledge' && o.state !== 'ledgeup' && o.state !== 'ledgeroll' && f.pct < 130) {
+    if (oOff && canHit && lv >= 3 && f.plat === g.main && o.state !== 'ledge' && o.state !== 'ledgeup' && o.state !== 'ledgeroll' && o.state !== 'reel' && f.pct < 150) {
       const side = o.x < (m.x1 + m.x2) / 2 ? -1 : 1, ex = side < 0 ? m.x1 : m.x2, out = (o.x - ex) * side;
-      if (Math.abs(f.x - ex) < 170 && out > 16 && out < 250 && o.y > -150 && o.y < 160 && rnd() < 0.015 + lv * 0.012) {
-        r.lx = side; this.egSide = side; this.egT = 46; this.cd = 4;
+      if (Math.abs(f.x - ex) < 260 && out > 16 && out < 330 && o.y > -170 && o.y < 210 && rnd() < 0.02 + lv * 0.022) {
+        r.lx = side; this.egSide = side; this.egT = 84; this.cd = 4;
         if (o.y < 20) { r.jump = true; this.jumpHold = o.y < -70 ? 10 : 2; }      // sinon il se laisse tomber du bord pour frapper plus bas
         return r;
       }

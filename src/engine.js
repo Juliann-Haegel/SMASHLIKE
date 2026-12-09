@@ -88,7 +88,7 @@ class Fighter {
     this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.stale = []; this.staleSeq = -1; this.wallT = 0; this.wallAway = 0; this.wallJumps = 0; this.footCd = 0; this.fxJ = 0;
-    this.lj = 0; this.adX = 0; this.adY = 0; this.cloak = 0; this.hex = 0; this.haste = 0; this.mud = 0; this.doom = null; this.loops = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
+    this.lj = 0; this.cool = {}; this.hook = null; this.adX = 0; this.adY = 0; this.cloak = 0; this.hex = 0; this.haste = 0; this.mud = 0; this.doom = null; this.loops = 0; this.heat = 0; this.glide = false; this.glideT = 0; this.pullX = 0; this.pullY = 0; this.sdi = 0; this.cmd = null; this.tip = 0; this.store = 0; this.storeUsed = 0; this.carry = false; this.steerP = null; this.steerT = 0; this.mark = null; this.reel = null; this.noBurst = 0;
   }
 }
 
@@ -257,6 +257,7 @@ class Game {
     else if (m.minHeat && f.heat < m.minHeat) { name = m.lowVersion; m = f.ch.moves[name]; }
     else if (!f.grounded && m.airVersion) { name = m.airVersion; m = f.ch.moves[name]; }
     if (m.once && !f.grounded && f.used[m.once]) return false;
+    if (m.cool) { if (f.cool[name] > 0) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; } f.cool[name] = m.cool; }   // délai avant de pouvoir le relancer
     if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
     if (m.once) f.used[m.once] = true;
     if (!f.grounded) { if (f.ff && f.vy > f.ch.fall) f.vy = f.ch.fall; f.ff = false; if (c.fy > 0) c.fyT = 0; }   // bas + spécial en l'air : pas de chute rapide
@@ -311,6 +312,7 @@ class Game {
     if (f.state !== 'shield' && f.state !== 'shieldstun' && f.shield < K.SHIELD_MAX) f.shield = Math.min(K.SHIELD_MAX, f.shield + 0.08);
     f.intang = false; f.hidden = false; f.eat = 0; f.armor = false; f.crouch = false; f.glide = false; f.low = false;
     if (f.lj > 0) f.lj--;
+    for (const k in f.cool) if (f.cool[k] > 0) f.cool[k]--;
     if (f.haste > 0) f.haste--;                                              // jeu de jambes : il court et saute plus vite
     if (f.mud > 0) f.mud--;                                                  // englué dans une flaque de boue
     if (f.doom) {                                                            // paume différée : la marque éclate à retardement
@@ -446,6 +448,20 @@ class Game {
           else if ((f.ledgeNeutral && (c.lx * s > 0.6 || c.ly > 0.6)) || f.t > 360) {
             f.ledgeCd = 30; f.x += s * 6; f.vy = 1; this.setState(f, 'air'); f.jumps = ch.airJumps;
           }
+        }
+        break;
+      }
+      // --- grappin : halé le long de la chaîne (ou du fil) jusqu'au rebord ; il reste vulnérable pendant le trajet
+      case 'reel': {
+        const s = f.ledgeSide, hk = f.hook, tx = (s < 0 ? this.main.x1 : this.main.x2) + s * (ch.w * 0.3 + 4), ty = ch.h * 0.72;
+        f.vx = f.vy = 0;
+        if (f.t > hk.wait) {
+          const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
+          if (d <= hk.pull) {                             // arrivé : il s'accroche, sauf si quelqu'un est en train de monter par ce rebord (il attend au bout du filin)
+            if (!this.fighters.some(o => o !== f && (o.state === 'ledgeup' || o.state === 'ledgeroll') && o.ledgeSide === s)) this.grabLedge(f, s);
+            break;
+          }
+          f.x += dx / d * hk.pull; f.y += dy / d * hk.pull;
         }
         break;
       }
@@ -817,6 +833,10 @@ class Game {
     if (m.low && t >= m.low[0] && t <= m.low[1]) f.low = m.lowK || 0.3;                // glissade : passe sous les coups hauts
     if (m.armor && t >= m.armor[0] && t <= m.armor[1]) f.armor = true;
     if (m.armorFull && f.storeUsed >= m.storeMax && t >= m.armorFull[0] && t <= m.armorFull[1]) f.armor = true;
+    if (m.hook && !f.grounded && t <= m.hook.to && (f.x < this.main.x1 || f.x > this.main.x2 || f.y > 0)) {   // grappin lancé hors du terrain : la chute se suspend le temps du jet
+      if (f.vy > 2.5) f.vy = 2.5; f.ff = false;
+    }
+    if (m.hook && t >= m.hook.at && t <= m.hook.to && this.tryHook(f, m.hook)) return;
     if (m.proj && t === m.proj.at) {
       const k = f.charge / (m.chargeMax || 60), pr = this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * k : 1);
       if (pr && m.proj.tilt) tiltProj(pr, -clamp(f.ctl.ly, -1, 1) * m.proj.tilt);                     // tir visé : le stick incline la flèche
@@ -973,19 +993,39 @@ class Game {
       const back = s === 'air' && f.facing === side && f.ctl.lx * side > -0.3;   // dos au rebord, sans ramener le stick vers lui : portée réduite de 40 %
       if (d < (back ? -6 : -10) || d > (back ? 32 : 54) || f.y < -6 || f.y > f.ch.h + 30) continue;
       if (this.fighters.some(o => o !== f && (o.state === 'ledgeup' || o.state === 'ledgeroll') && o.ledgeSide === side)) continue;
-      for (const o of this.fighters) {            // rebord déjà occupé : l'occupant est délogé
-        if (o === f || o.state !== 'ledge' || o.ledgeSide !== side) continue;
-        o.ledgeCd = 40; o.invuln = 0; this.setState(o, 'air'); o.x = ex + side * (o.ch.w * 0.3 + 14); o.vx = side * 2.5; o.vy = -4.5; o.jumps = o.ch.airJumps;
-      }
-      this.setState(f, 'ledge');
-      f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
-      f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
-      if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, K.LEDGE_INV); f.ledgeUsed = true; }
-      f.ledgeGrabs++;
-      f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
-      this.ev('ledge', ex, 0);
+      this.grabLedge(f, side);
       return;
     }
+  }
+
+  grabLedge(f, side) {
+    const ex = side < 0 ? this.main.x1 : this.main.x2;
+    for (const o of this.fighters) {            // rebord déjà occupé : l'occupant est délogé
+      if (o === f || o.state !== 'ledge' || o.ledgeSide !== side) continue;
+      o.ledgeCd = 40; o.invuln = 0; this.setState(o, 'air'); o.x = ex + side * (o.ch.w * 0.3 + 14); o.vx = side * 2.5; o.vy = -4.5; o.jumps = o.ch.airJumps;
+    }
+    this.setState(f, 'ledge');
+    f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
+    f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
+    if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, K.LEDGE_INV); f.ledgeUsed = true; }
+    f.ledgeGrabs++;
+    f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
+    this.ev('ledge', ex, 0);
+  }
+  // Grappin de rebord (ancre, fil) : lancé hors du terrain, face au terrain, il s'accroche au coin s'il est à portée ; le combattant y est ensuite halé.
+  tryHook(f, hk) {
+    if (f.grounded || f.ledgeGrabs >= K.LEDGE_MAX || f.y < -30) return false;
+    for (const side of [-1, 1]) {
+      const ex = side < 0 ? this.main.x1 : this.main.x2;
+      const out = (f.x - ex) * side;                     // > 0 : hors du terrain de ce côté ; sinon il est passé dessous, tout près du coin
+      if (out >= 40 || f.y < 24 ? (out < 2 || f.facing !== -side) : out < -70) continue;   // sous le coin ou juste à côté : peu importe où il regarde
+      if (Math.hypot(f.x - ex, f.y - f.ch.h * 0.56) > hk.reach) continue;
+      for (const q of this.projs) if (q.owner === f.id && q.zip) q.life = 0;      // le kunai déjà parti sert de grappin
+      this.setState(f, 'reel'); f.ledgeSide = side; f.hook = hk; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.ff = false;
+      this.ev('hook', ex, 0, side);
+      return true;
+    }
+    return false;
   }
 
   placeHeld(v) {
@@ -1032,7 +1072,7 @@ class Game {
         partCircles(a.ch, p, t, cs);
         if (p.e > p.s && t > p.s && p.sw.limb !== 'fx') partCircles(a.ch, p, t - 0.5, cs);
         for (const v of this.fighters) {
-          if (v === a || !this.hittable(v) || (p.groundOnly && !v.grounded)) continue;
+          if (v === a || !this.hittable(v) || (p.groundOnly && !v.grounded) || (p.airOnly && v.grounded)) continue;
           const key = v.id + ':' + p.g;
           if (a.hitIds[key]) continue;
           let hit = null, tip = true;
@@ -1304,7 +1344,7 @@ class Game {
     };
     pr.snare = p.snare || 0; if (p.held) f.heldP = pr; pr.swap = !!p.swap; pr.crash = !!p.crash;
     pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
-    pr.groundOnly = !!p.groundOnly; pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
+    pr.groundOnly = !!p.groundOnly; pr.solid = !!p.solid; pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
       let best = null; for (const sf of this.surfaces) if (pr.x >= sf.x1 && pr.x <= sf.x2 && sf.y >= f.y - 40 && sf.y <= f.y + 90 && (!best || sf.y < best.y)) best = sf;
@@ -1380,13 +1420,13 @@ class Game {
       if (!p.stuck && !p.ghost && p.x > m.x1 && p.x < m.x2 && p.y > 2 && p.y < this.under(p.x)) p.life = 0;
       if (p.life <= 0) continue;
       for (const q of this.projs) {
-        if (q === p || q.owner === p.owner || q.life <= 0 || Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) continue;
+        if (q === p || q.owner === p.owner || q.life <= 0 || p.solid || q.solid || Math.hypot(p.x - q.x, p.y - q.y) > p.r + q.r) continue;
         if (q.dmg <= p.dmg + 9) q.life = 0; if (p.dmg <= q.dmg + 9) p.life = 0;
         this.ev('clank', (p.x + q.x) / 2, (p.y + q.y) / 2, Math.max(p.dmg, q.dmg));
       }
       if (p.life <= 0) continue;
       for (const a of this.fighters) {
-        if (a.id === p.owner || p.life <= 0) continue;
+        if (a.id === p.owner || p.life <= 0 || p.solid) continue;                // solide (baril) : aucun coup ne l'entame
         for (const c of this.activeCircles(a)) {
           if (Math.hypot(p.x - c.x, p.y - c.y) > p.r + c.r || c.dmg + 9 < p.dmg) continue;
           p.life = 0; a.hitlag = Math.max(a.hitlag, 3); this.ev('clank', p.x, p.y, p.dmg); break;

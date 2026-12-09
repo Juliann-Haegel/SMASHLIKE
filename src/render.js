@@ -181,6 +181,9 @@ function consumeEvents(g, snd) {
       case 'snap': case 'snare':                        // piège à mâchoires : il claque
         for (let i = 0; i < 8; i++) { const a = rnd(-Math.PI, 0), sp = rnd(2, 6); addPart({ kind: 'spark', x: e.x, y: e.y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#cbd5e1', size: rnd(2, 4) }); }
         addPart({ kind: 'ring', x: e.x, y: e.y - 6, life: 10, max: 10, col: '#e2e8f0', size: 30 }); View.shake = Math.max(View.shake, 4); snd && snd.play('snap'); break;
+      case 'hook':                                   // le grappin mord le coin du terrain
+        for (let i = 0; i < 6; i++) { const a = rnd(-Math.PI, 0), sp = rnd(2, 5); addPart({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 12), max: 12, col: i % 2 ? '#ffffff' : '#fde68a', size: 3 }); }
+        addPart({ kind: 'ring', x: e.x, y: e.y, life: 9, max: 9, col: '#e2e8f0', size: 20 }); snd && snd.play('snap'); break;
       case 'fizz':
         for (let i = 0; i < 6; i++) addPart({ kind: 'smoke', x: e.x + rnd(-10, 10), y: e.y + rnd(-8, 8), vx: rnd(-0.8, 0.8), vy: rnd(-1.4, -0.4), life: 16, max: 16, col: '#c4b5fd', size: rnd(5, 9) });
         snd && snd.play('dash'); break;
@@ -674,6 +677,25 @@ function drawOver(ctx, f, g) {
     ctx.fillStyle = '#6a4426'; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.lineTo(4, -3); ctx.lineTo(4, 3); ctx.lineTo(-5, 4); ctx.lineTo(-10, 11); ctx.lineTo(-14, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#9aa3b2'; ctx.beginPath(); ctx.moveTo(3, -3.5); ctx.lineTo(16, -3.5); ctx.lineTo(23, -7.5); ctx.lineTo(23, 7.5); ctx.lineTo(16, 3.5); ctx.lineTo(3, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e2b23a'; ctx.fillRect(6, -3.5, 3, 7); ctx.restore();
+  }
+  if (f.state === 'reel' && f.hook) {                                             // grappin : l'ancre (ou le kunai) file au coin du terrain, puis la chaîne (ou le fil) le hale
+    const hk = f.hook, sd = f.ledgeSide, ex = sd < 0 ? g.main.x1 : g.main.x2, hx = f.x + d * 14, hy = f.y - h * 0.6, k = clamp(f.t / hk.wait, 0, 1), ax = lerp(hx, ex, k), ay = lerp(hy, 0, k);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (hk.kind === 'anchor') {
+      ctx.strokeStyle = '#10121a'; ctx.lineWidth = 4.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.strokeStyle = '#aab3c2'; ctx.lineWidth = 2.2; ctx.stroke(); ctx.setLineDash([]);
+      ctx.translate(ax, ay + 4); ctx.scale(d, 1); ctx.rotate(k < 1 ? Math.atan2(ay - hy, (ax - hx) * d) + Math.PI / 2 : 0.5);
+      for (const [col, lw] of [['#10121a', 9], ['#7b8494', 5]]) { ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, 8); ctx.moveTo(-9, -15); ctx.lineTo(9, -15); ctx.moveTo(-17, -4); ctx.quadraticCurveTo(-13, 12, 0, 9); ctx.quadraticCurveTo(13, 12, 17, -4); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -26, 4, 0, TAU); ctx.stroke(); }
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.translate(ax, ay); ctx.rotate(Math.atan2(0 - hy, ex - hx)); ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = '#10121a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-4, -6); ctx.lineTo(-10, 0); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = L.accent; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-17, 0); ctx.stroke();
+    }
+    ctx.restore();
+    if (f.t === hk.wait && !f.frozen) for (let i = 0; i < 5; i++) addPart({ kind: 'spark', x: ex, y: 0, vx: rnd(-3, 3), vy: rnd(-4, -1), life: 9, max: 9, col: i % 2 ? '#ffd166' : '#ffffff', size: rnd(1.5, 3) });
   }
   if (m && m.anchor && f.mt >= m.anchor[0] && f.mt <= m.anchor[2] + 10) {      // ancre : elle part en cloche, se plante, puis la chaîne la ramène
     const [s, hit, e, reach] = m.anchor, hx = f.x + d * 16, hy = f.y - h * 0.62; let ax, ay, rot;

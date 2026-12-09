@@ -947,5 +947,45 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   { const g = mk('kael', 'tonk', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 75; run(g, 10, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }), () => ({})); run(g, 1, null, () => ({ attack: 1 })); let c = false; for (let i = 0; i < 30; i++) { run(g, 1); if (a.move && a.move.name === 'counterAtk') c = true; }
     ok('Kael : le contre riposte', c && v.pct > 0, c + ' ' + v.pct.toFixed(1)); }
 }
+// --- v67 : Tibur (baril incassable, ancre plus longue qui frappe en vol et s'accroche au rebord, tromblon), Yoru (délai du shuriken, fil qui accroche le rebord)
+{
+  console.log('v67');
+  const off = (id, dx, y, facing) => { const g = mk(id, 'kael', 'socle'), [a, v] = g.fighters; v.x = -300; air(a, g.main.x2 + dx, y); a.facing = facing; a.jumps = 0; return [g, a, v]; };
+  for (const [id, dx, y] of [['tibur', 150, 60], ['yoru', 190, 80], ['tibur', 90, 150], ['yoru', 120, 170]]) {
+    const [g, a] = off(id, dx, y, 1); let reel = false, n = 0; run(g, 2, () => ({ special: 1, lx: -1 }));
+    while (n++ < 70 && a.state !== 'ledge') { run(g, 1); if (a.state === 'reel') reel = true; }
+    ok(`${id} : hors du terrain (${dx} px, ${y} px sous le bord), le spécial côté accroche le rebord`, reel && a.state === 'ledge' && a.ledgeSide === 1, a.state + ' en ' + n + ' images');
+  }
+  { const [g, a] = off('yoru', 420, 60, 1); run(g, 2, () => ({ special: 1, lx: -1 })); let reel = false; for (let i = 0; i < 40; i++) { run(g, 1); if (a.state === 'reel') reel = true; } ok('yoru : trop loin du rebord, le fil ne l’atteint pas', !reel, a.state); }
+  { const [g, a] = off('tibur', 120, 60, 1); run(g, 2, () => ({ special: 1, lx: 1 })); let reel = false; for (let i = 0; i < 40; i++) { run(g, 1); if (a.state === 'reel') reel = true; } ok('tibur : dos au terrain, l’ancre ne s’accroche pas', !reel, a.state); }
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 300; run(g, 2, () => ({ special: 1, lx: 1 })); let reel = false; for (let i = 0; i < 40; i++) { run(g, 1); if (a.state === 'reel') reel = true; } ok('tibur : sur le terrain, l’ancre reste un coup', !reel && a.state !== 'ledge'); }
+  { const [g, a, v] = off('yoru', 170, 70, 1); run(g, 2, () => ({ special: 1, lx: -1 })); let n = 0; while (n++ < 30 && a.state !== 'reel') run(g, 1); v.x = a.x - 40; air(v, a.x - 40, a.y); const p0 = a.pct; run(g, 1, null, () => ({ attack: 1 })); run(g, 14); ok('grappin : on reste vulnérable pendant le trajet', a.pct > p0 && a.state !== 'ledge', a.state + ' ' + a.pct.toFixed(1)); }
+  // passé sous le coin du terrain : le grappin accroche encore, quel que soit le sens où il regarde
+  for (const [id, fc] of [['tibur', 1], ['yoru', -1]]) {
+    const [g, a] = off(id, -30, 150, fc); let reel = false, n = 0; run(g, 2, () => ({ special: 1, lx: fc }));
+    while (n++ < 70 && a.state !== 'ledge') { run(g, 1); if (a.state === 'reel') reel = true; }
+    ok(`${id} : sous le coin du terrain, le spécial côté accroche encore`, reel && a.state === 'ledge', a.state + ' en ' + n + ' images');
+  }
+  // grappin lancé hors du terrain : la chute se suspend pendant le jet
+  { const [g, a] = off('yoru', 420, 60, 1); a.vy = 9; const y0 = a.y; run(g, 14, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? -1 : 0 })); ok('yoru : la chute se suspend pendant le jet du fil', a.y - y0 < 60, (a.y - y0).toFixed(0) + ' px en 14 images'); }
+  // quelqu'un grimpe par le rebord : le grappin part quand même et il s'accroche dès que la place est libre
+  { const [g, a, v] = off('tibur', 150, 60, 1); v.x = g.main.x2 + 20; air(v, g.main.x2 + 20, 60); g.grabLedge(v, 1); run(g, 14); run(g, 3, null, () => ({ lx: -1 })); const climbing = v.state === 'ledgeup';
+    run(g, 2, () => ({ special: 1, lx: -1 })); let reel = false, n = 0; while (n++ < 90 && a.state !== 'ledge') { run(g, 1); if (a.state === 'reel') reel = true; }
+    ok('tibur : l’ancre part même si l’adversaire grimpe par ce rebord', climbing && reel && a.state === 'ledge', climbing + ' ' + a.state + ' en ' + n + ' images'); }
+  // ancre : portée allongée, frappe en vol une cible en l'air, enterre toujours au sol
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 400; run(g, 12, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 })); v.x = a.x + 160; run(g, 28); ok('tibur : l’ancre enterre à 160 px', v.state === 'buried', v.state + ' ' + v.pct.toFixed(1)); }
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 400; let hit = -1; for (let i = 0; i < 26; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 })); if (i < 18) { air(v, a.x + 92, -70); } if (hit < 0 && v.pct > 0) hit = a.mt; }
+    ok('tibur : l’ancre frappe en vol une cible en l’air', hit >= 17 && hit <= 23 && v.pct >= 9, 'image ' + hit + ' ' + v.pct.toFixed(1)); }
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -100; v.x = 400; run(g, 12, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 1 : 0 })); v.x = a.x + 92; run(g, 11); ok('tibur : en vol, l’ancre passe au-dessus d’une cible au sol', v.pct === 0, v.pct.toFixed(1)); }
+  // baril : ni coup ni projectile ne l'entame
+  { const g = mk('tibur', 'nova', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 50, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = g.projs.find(q => q.kind === 'keg'); v.x = p.x + 60; v.facing = -1;
+    run(g, 30, null, i => ({ attack: i < 2 ? 1 : 0, lx: i < 2 ? -0.6 : 0 })); const alive = g.projs.includes(p) && p.kind === 'keg' && p.life > 0; v.x = p.x + 300; run(g, 40, null, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? -0.3 : 0 }));
+    ok('tibur : le baril est incassable (coup puis projectile)', alive && g.projs.includes(p) && p.kind === 'keg', alive + ' ' + p.kind + ' ' + p.life); }
+  // tromblon : un peu plus long, un peu plus d'éjection de près
+  { const M = CHARS.tibur.moves.nspecial; ok('tibur : tromblon allongé, plus d’éjection à bout portant', M.parts[1].sw.x + M.parts[1].sw.r >= 146 && M.parts[0].bkb > 60 && M.parts[0].kbg > 88); }
+  // shuriken : délai de relance
+  { const g = mk('yoru', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 500; run(g, 2, () => ({ special: 1 })); run(g, 38); run(g, 2, () => ({ special: 1 })); const early = a.state === 'attack'; run(g, 56); run(g, 2, () => ({ special: 1 })); const late = a.state === 'attack' && a.move.name === 'nspecial';
+    ok('yoru : le shuriken ne se relance pas tout de suite', !early && late, early + ' ' + late); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

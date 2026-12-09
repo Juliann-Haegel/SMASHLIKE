@@ -193,6 +193,7 @@ function computePose(f, fr) {
       }
       break;
     case 'helpless': U.air(); P.hF.y = H + T * 1.5; P.hB.y = H + T * 1.45; P.rot = Math.sin(t * 0.3) * 0.2; P.face = 'focus'; break;
+    case 'reel': U.air(); P.hF = { x: w * 0.95, y: H + T * 1.35 }; P.lean = 0.25; P.face = 'focus'; break;      // halé vers le rebord : un bras tendu vers le coin
     case 'hitstun':
       P.face = 'hurt';
       if (!f.grounded) {

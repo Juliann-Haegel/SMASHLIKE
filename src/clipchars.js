@@ -115,6 +115,8 @@ function clipPose(P, f, U, fr, O) {
       else { A = fall(); key = 'air'; }
       break;
     case 'helpless': A = cyc(C.fall, { blend: 8, pitch: Math.sin(t * 0.3) * 0.15, mix: { clip: C.helpless[0], f: C.helpless[1], k: 0.45 } }); break;
+    case 'reel': { const tb = O.moves.sspecial, mv = f.ch.moves.sspecial;                                  // halé vers le rebord : bras tendu comme au lancer, jambes pendantes
+      if (tb && f.hook) { A = an(tb.clip, gorTime(tb, mv, f.hook.at + 10), { blend: 4 }); A.legs = 1; A.pitch = -0.25; A.py = h * 0.5; } else A = fall(); key = 'reel'; break; }
     case 'hitstun':
       if (air) { A = an(C.hitAir[0], C.hitAir[1] + Math.sin(fr * 0.4), { pitch: f.tumble ? t * 0.22 * (f.lvx * f.facing >= 0 ? -1 : 1) : 0.15, py: h * 0.45, blend: 3 }); key = 'hitair'; }
       else A = span(C.hit, t / 14, { blend: 2 });
