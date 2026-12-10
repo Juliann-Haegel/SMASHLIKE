@@ -736,7 +736,7 @@ class Game {
     if (m.charge && f.mt === m.charge && f.charge < cmax && (f.chargeBy === 'c' ? c.cHeld : f.chargeBy === 's' ? c.d.special : c.d.attack)) {
       f.charge++; f.dmgMul = 1 + (m.chargeMul || 0.4) * f.charge / cmax;
       if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else this.airPhysics(f, 0.6);
-      if (m.armor && m.armor[0] <= m.charge) f.armor = f.charge > 8 && !!m.chargeArmor;
+      if (m.armor && m.armor[0] <= m.charge) f.armor = !!m.chargeArmor && (f.charge > 8 || m.chargeArmor === 'full');   // 'full' : campé dès le début, sans trou dans l'armure
       return;
     }
     if (m.steer && f.steerP) {                // projectile guidé au stick : le lanceur reste concentré

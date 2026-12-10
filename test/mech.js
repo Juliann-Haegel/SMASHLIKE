@@ -880,9 +880,18 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   ok('ortie : le chaudron crache à intervalles réguliers', p && v.pct >= 11, p ? v.pct.toFixed(1) + ' % en deux secondes' : 'aucun');
   run(g, 20, sp(0, 1)); ok('ortie : un seul chaudron à la fois', g.projs.filter(q => q.kind === 'cauldron').length === 1);
   // --- Senn
-  [g, f, v] = duo('senn', 'kael', 56); run(g, 16, sp(0, 0)); const st = v.state; let fr = 0; for (let i = 0; i < 80 && v.state === 'stun'; i++) { run(g, 1); fr++; }
-  ok('senn : le point vital fige une cible au sol', st === 'stun' && fr > 10 && fr < 50, st + ', ' + fr + ' images');
-  [g, f, v] = duo('senn', 'kael', 56); air(f, f.x, -300); air(v, v.x, -300); run(g, 16, sp(0, 0)); ok('senn : en l’air, le point vital ne fige pas', v.state !== 'stun' && v.pct > 3, v.state);
+  // Poing de pierre : il encaisse sans être éjecté (les dégâts comptent), frappe loin, grossit quand on tient le bouton ; une saisie le prend quand même
+  [g, f, v] = duo('senn', 'kael', 116); run(g, 30, sp(0, 0)); ok('senn : le poing de pierre porte à 116 px (104 pour l’ancien spécial)', v.pct > 10 && v.state === 'hitstun', v.state + ' ' + v.pct.toFixed(1) + ' %');
+  [g, f, v] = duo('senn', 'kael', 138); run(g, 30, sp(0, 0)); ok('senn : … mais pas à 138 px', v.pct === 0, v.pct.toFixed(1));
+  { [g, f, v] = duo('senn', 'tonk', 70); f.pct = 90; let kept = true, hits = 0, p0 = 0, dx0 = 0; const x0 = f.x;
+    for (let i = 0; i < 70; i++) { run(g, 1, () => ({ special: i < 62 ? 1 : 0 }), () => ({ attack: i > 5 && i % 24 < 2 ? 1 : 0, lx: i > 5 && i % 24 < 2 ? -1 : 0 })); if (f.pct > p0) { hits++; p0 = f.pct; } if (f.state !== 'attack') kept = false; if (i === 60) dx0 = Math.abs(f.x - x0); }
+    const taken = f.pct - 90; run(g, 30);
+    ok('senn : campé, il encaisse les coups sans être éjecté et sans lâcher sa charge', kept && hits >= 1 && taken > 8 && dx0 < 30, hits + ' coups, ' + taken.toFixed(1) + ' % pris, déplacé de ' + dx0.toFixed(0) + ' px');
+    ok('senn : … puis le poing part', v.pct > 10, v.pct.toFixed(1) + ' %'); }
+  { const dm = hold => { [g, f, v] = duo('senn', 'kael', 90); run(g, hold + 40, i => ({ special: i < hold ? 1 : 0 })); return v.pct; }; const a0 = dm(2), a1 = dm(70);
+    ok('senn : tenu, le poing frappe plus fort', a1 > a0 * 1.5 && a0 > 10, a0.toFixed(1) + ' → ' + a1.toFixed(1) + ' %'); }
+  { [g, f, v] = duo('senn', 'kael', 56); run(g, 10, () => ({ special: 1 })); run(g, 30, () => ({ special: 1 }), i => ({ grab: i < 2 ? 1 : 0 })); ok('senn : une saisie le prend malgré l’armure', f.state === 'held', f.state); }
+  [g, f, v] = duo('senn', 'kael', 90); air(f, f.x, -300); air(v, v.x, -300); run(g, 30, sp(0, 0)); ok('senn : le poing de pierre part aussi en l’air', v.pct > 10, v.state + ' ' + v.pct.toFixed(1));
   [g, f, v] = duo('senn', 'kael', 60); const sx = v.x; let held = false; for (let i = 0; i < 70; i++) { run(g, 1, sp(1, 0), () => ({ shield: i < 40 ? 1 : 0 })); if (v.state === 'held') held = true; }
   ok('senn : le retournement saisit à travers le bouclier et jette derrière lui', held && v.pct > 10 && v.x < f.x, `${v.pct.toFixed(1)} %, cible à ${(v.x - f.x).toFixed(0)}`);
   ok('senn, rivet : plus de course en spécial côté', !CHARS.senn.moves.sspecial.vel.vx || CHARS.senn.moves.sspecial.vel.vx < 7 && !CHARS.rivet.moves.sspecial.vel, '');
@@ -898,7 +907,6 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   [g, f, v] = duo('senn', 'kael', 56); run(g, 30, sp(0, 1)); const d2 = v.pct; run(g, 120, null, i => ({ shield: i > 60 ? 1 : 0 }));
   ok('senn : on peut se garder de l’éclat', v.pct === d2, `${d2.toFixed(1)} → ${v.pct.toFixed(1)} %`);
   ok('senn : plus de contre', !Object.values(CHARS.senn.moves).some(m => m.counter) && !Object.values(CHARS.garok.moves).some(m => m.counter));
-  [g, f, v] = duo('senn', 'kael', 70); run(g, 16, sp(0, 0)); ok('senn : le point vital porte plus loin', v.state === 'stun', v.state);
   [g, f, v] = duo('garok', 'kael', 500); run(g, 70, sp(0, 0)); ok('garok : la secousse court au sol et soulève de loin', v.pct > 9 && v.y < -5, `${v.pct.toFixed(1)} %, y ${v.y.toFixed(0)}`);
   [g, f, v] = duo('garok', 'kael', 400); run(g, 26, sp(0, 0)); run(g, 40, null, i => ({ jump: i < 14 ? 1 : 0 })); ok('garok : on saute par-dessus la secousse', v.pct === 0, v.pct.toFixed(1) + ' %');
   [g, f, v] = duo('garok', 'kael', 300); f.x = g.main.x2 - 200; v.x = 3000; run(g, 80, sp(0, 0)); ok('garok : la secousse s’arrête au bord du terrain', !g.projs.some(q => q.kind === 'quake' && q.y < 100) || g.projs.length === 0, g.projs.map(q => q.kind + '@' + q.x.toFixed(0) + ',' + q.y.toFixed(0)).join(' '));

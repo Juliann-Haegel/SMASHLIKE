@@ -1174,7 +1174,7 @@ defChar('aldric', {
 
 // ---------- SENN : vieux maître — mains nues, coups courts et rapides, onde de souffle, contre ----------
 defChar('senn', {
-  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Point vital : deux doigts qui figent sur place une cible au sol. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
+  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Poing de pierre : il s\'ancre et encaisse les coups sans être éjecté, puis frappe loin devant — à tenir pour frapper plus fort. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
   trait: 'Mains nues', ownKit: true,
   weight: 92, walk: 6.4, initDash: 11.6, run: 11.2, dashLen: 11, traction: 0.62,
   air: 6.2, airAdd: 0.42, airFric: 0.07, grav: 0.5, fall: 9.2, jump: 13.2, shorthop: 9.0, djump: 12.8,
@@ -1214,8 +1214,10 @@ defChar('senn', {
   uair: move('uair', 30, [hp(5, 9, thrust('foot', 86, 20, 70, 17, { py: 40 }), 9, 90, 28, 96)], { air: true, landLag: 8, ac: [3, 22] }),
   // Talon plongeant.
   dair: move('dair', 40, [hp(10, 13, thrust('foot', -88, 16, 62, 17, { py: 30 }), 12, 275, 26, 82), hp(14, 20, thrust('foot', -88, 16, 56, 15, { py: 30 }), 7, 60, 30, 60)], { air: true, landLag: 14, ac: [4, 32] }),
-  // Point vital : deux doigts au creux de l'épaule. Une cible au sol reste figée un instant ; en l'air, c'est une simple pichenette.
-  nspecial: move('nspecial', 34, [hp(9, 12, thrust('hand', 0, 10, 64, 20, { py: 48 }), 4, 70, 30, 30, { snare: 30, pin: true })]),
+  // Poing de pierre : il s'ancre, encaisse sans broncher tout ce qui arrive (les dégâts comptent, l'éjection non), puis détend le poing loin devant.
+  // Spécial tenu : il reste campé et le coup grossit. Une saisie le prend quand même ; raté, le poing le laisse découvert.
+  nspecial: move('nspecial', 54, [hp(20, 23, thrust('hand', 0, 18, 62, 21, { py: 46 }), 12, 40, 48, 86)],
+    { charge: 12, chargeMax: 50, chargeMul: 0.7, armor: [5, 23], chargeArmor: 'full', vel: { s: 17, e: 19, vx: 4.5 } }),
   // Retournement : il saisit le bras tendu — même derrière un bouclier — pivote et jette derrière lui.
   sspecial: move('sspecial', 46, [hp(10, 12, thrust('hand', -8, 14, 52, 15, { py: 46 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 66, dir: 'back' } })], { vel: { s: 4, e: 9, vx: 5.5 }, turn: true }),
   // Envol : coup de pied tournoyant qui l'emporte vers le haut.

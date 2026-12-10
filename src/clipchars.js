@@ -637,7 +637,7 @@ MNK.moves = {
   bair: { clip: 'Melee_Unarmed_Attack_Kick', out: 10, yawk: [[0, 0], [4, 2.7], [10, 2.7], [24, 0], [32, 0]], k: [[0, 6], [5, 12], [8, 15.5], [16, 21], [32, 28]] },
   uair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: 1.25, out: 8, k: [[0, 6], [5, 12], [9, 15.5], [18, 21], [30, 28]] },
   dair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: -1.9, out: 10, k: [[0, 5], [10, 12.5], [20, 15.5], [28, 20], [40, 27]] },
-  nspecial: { clip: 'Attack', blend: 3, out: 8, lunge: [[0, 0], [9, 6], [12, 8], [34, 0]], k: [[0, 6], [9, 14.5], [12, 16], [22, 20], [34, 23]] },               // point vital : deux doigts, bras tendu
+  nspecial: { clip: 'Attack', blend: 3, out: 10, lunge: [[0, 0], [12, -7], [17, -7], [20, 9], [23, 12], [54, 0]], k: [[0, 6], [12, 11], [17, 11.5], [20, 14.5], [23, 16], [36, 20], [54, 23]] },   // poing de pierre : campé, bras armé, puis le poing part
   sspecial: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, out: 8, k: [[0, 6], [10, 16], [13, 18], [46, 34]] },                                     // retournement : la saisie
   uspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [5, 24, 3], out: 10, k: [[0, 5], [6, 12], [24, 15.5], [36, 20], [50, 26]] },
   dspecial: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 3], [8, 9], [11, 13], [14, 16], [24, 22], [36, 31]] },                                 // paume différée : la main levée s'abat à plat

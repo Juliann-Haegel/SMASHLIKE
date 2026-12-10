@@ -94,8 +94,9 @@ class AI {
       if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
     } else if (id === 'senn') {
       if (f.grounded && o.grounded && adx > 40 && adx < 78 && ady < 30 && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.07)) return sp(dir, 0, 50);   // retournement, surtout sur un bouclier
-      if (f.grounded && o.grounded && adx < 82 && ady < 30 && o.state !== 'shield' && !o.snare && rnd() < p * 0.22) return sp(dir * 0.3, 0, 40);              // point vital : la cible reste figée
-      if (!o.doom && adx < 78 && ady < 36 && o.state !== 'shield' && rnd() < p * (o.snare ? 0.5 : 0.2)) return sp(0, 1, 44);                                                                         // paume différée
+      if (o.state === 'attack' && o.move && !o.move.parts.some(q => q.grab) && adx < 125 && ady < 46 && f.pct < 110 && rnd() < p * 0.13) return sp(dir * 0.3, 0, 62, 6 + Math.floor(rnd(16)));   // poing de pierre : il encaisse le coup qui part et riposte
+      if (adx > 58 && adx < 118 && ady < 34 && o.state !== 'shield' && rnd() < p * 0.07) return sp(dir * 0.3, 0, 58, Math.floor(rnd(18)));                                          // … ou le lance à bonne distance
+      if (!o.doom && adx < 78 && ady < 36 && o.state !== 'shield' && rnd() < p * 0.2) return sp(0, 1, 44);                                                                         // paume différée
     } else if (id === 'rivet') {
       if (adx > 80 && adx < 230 && dy > -50 && dy < 30 && rnd() < p * 0.07) return sp(dir * 0.3, 0, 60);                                                     // rayon de découpe
       if (f.grounded && o.grounded && !own('saw') && adx > 150 && adx < 520 && ady < 40 && rnd() < p * 0.08) return sp(dir, 0, 50);                          // scie lâchée au sol
