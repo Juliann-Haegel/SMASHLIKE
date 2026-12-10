@@ -549,6 +549,8 @@ NIN.flat = { main: '#2a3160', accent: '#c8324a', dark: '#8f98ad', skin: '#e3b48f
 PIR.flat = { main: '#27457a', accent: '#c0392b', dark: '#6a4426', skin: '#d9a27a', hair: '#e2b23a' };
 WIT.flat = { main: '#3d3560', accent: '#e07a1f', dark: '#2f2848', skin: '#8fc46a', hair: '#ecebf2' };
 for (const O of [NIN, PIR, WIT]) { O.k = 1.0; O.after = (c, m) => { if (G3.model) G3.model.tex = flatTex(c, m, O); }; }
+// Tibur : texture peinte (tools/tibur72.py), une par tenue.
+PIR.after = (c, m) => { if (!G3.model) return; const n = clipAlt(c.L); G3.model.tex = n ? g3alt(m, PIR.model, n - 1) : m.tex; };
 const UAG = {
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },

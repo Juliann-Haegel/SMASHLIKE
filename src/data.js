@@ -1375,12 +1375,13 @@ defChar('tibur', {
   nspecial: move('nspecial', 46, [hp(14, 16, zone(48, 48, 30, { nofx: 1 }), 13, 42, 66, 92), hp(14, 17, zone(116, 50, 32, { nofx: 1 }), 6.5, 45, 40, 48)], { vel: { s: 14, e: 20, vx: -5.5 }, blastFx: [14, 19, 34, 48], fxAt: [[14, 'shot']], turn: true }),
   // Ancre : il la fait tournoyer au bout de sa chaîne et l'abat loin devant. Au sol, elle plante sa cible dans le terrain ; en l'air, elle la rabat.
   // Pendant sa course en cloche, elle frappe aussi qui se trouve en l'air sur son chemin. Hors du terrain, face au rebord, elle s'y accroche et le hale.
+  // En l'air elle rabat en biais, vers le large plus que vers le bas, et sans grande force : elle gêne un retour, elle ne le condamne pas.
   sspecial: move('sspecial', 62, [
     hp(17, 18, zone(60, 104, 25, { nofx: 1 }), 10, 62, 50, 62, { airOnly: true }),
-    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 300, 40, 62, { airOnly: true }),
-    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 300, 40, 62, { airOnly: true }),
-    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 285, 40, 66, { airOnly: true }),
-    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 285, 40, 70, { bury: true }),
+    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
+    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
+    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 300, 30, 48, { airOnly: true }),
+    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 300, 30, 50, { bury: true }),
     hp(24, 26, zone(96, 36, 22, { nofx: 1 }), 8, 60, 44, 50)], { anchor: [14, 24, 34, 160], turn: true, hook: { at: 14, to: 24, reach: 215, wait: 7, pull: 17, kind: 'anchor' } }),
   // Coup de canon : la poudre explose sous ses pieds et l'envoie en l'air.
   uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],

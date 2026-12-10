@@ -1049,5 +1049,16 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
     let ga = null, gb = null; for (let i = 0; i < 6; i++) { run(g, 1, () => ({ rx: i < 3 ? 1 : 0 }), () => ({ rx: i < 3 ? 1 : 0 })); ga = ga || (a.move && a.move.name); gb = gb || (b.move && b.move.name); }
     ok('en ligne : chaque joueur garde son propre réglage', ga === 'ftilt' && gb === 'fsmash', ga + ' / ' + gb); }
 }
+{
+  console.log('v72');
+  // ancre de Tibur : en l'air elle rabat en biais et moins fort qu'avant (à 90 %, la tête de l'ancre chassait à 15,6 vers le bas)
+  const sp = CHARS.tibur.moves.sspecial;
+  for (const [nm, part] of [['la chaîne', 2], ['la tête de l’ancre', 4]]) {
+    const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters, z = sp.parts[part].sw; a.x = g.main.x2 - 24; a.facing = 1; v.pct = 90; let hit = null;
+    for (let i = 0; i < 40 && !hit; i++) { v.x = a.x + z.x; v.y = -z.y + v.ch.h * 0.5; v.vx = v.vy = 0; v.grounded = false; v.plat = null; if (v.state !== 'air') g.setState(v, 'air');
+      const p0 = v.pct; run(g, 1, () => (i < 2 ? { special: 1, lx: 1 } : {})); if (v.pct > p0) hit = [v.lvx || v.vx, v.lvy || v.vy]; }
+    ok('tibur : ' + nm + ' rabat en biais, sans condamner le retour', hit && hit[1] > 3 && hit[1] < 12 && hit[0] > hit[1] * 0.5, hit && hit.map(q => q.toFixed(1)).join(' / '));
+  }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
