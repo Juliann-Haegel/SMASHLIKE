@@ -987,5 +987,29 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   { const g = mk('yoru', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = 500; run(g, 2, () => ({ special: 1 })); run(g, 38); run(g, 2, () => ({ special: 1 })); const early = a.state === 'attack'; run(g, 56); run(g, 2, () => ({ special: 1 })); const late = a.state === 'attack' && a.move.name === 'nspecial';
     ok('yoru : le shuriken ne se relance pas tout de suite', !early && late, early + ' ' + late); }
 }
+// --- v68 : échange de Mirel sur une cible qui pare ou encaisse, traversée du terrain par le décalage en arrêt sur image
+{
+  console.log('v68');
+  // Mirel en l'air tire sur une cible au sol ; le tir est guidé droit sur elle
+  const shot = (opp, inp, delay) => { const g = mk('mirel', opp, 'socle'), [a, v] = g.fighters; a.x = -260; v.x = 60; v.facing = -1; run(g, 3); run(g, delay, null, inp);
+    air(a, -200, -260); a.facing = 1; let sw = false, float = 0;
+    for (let i = 0; i < 150; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0 }), () => inp(i + delay)); const p = g.projs.find(q => q.swap); if (p) { p.y = v.y - v.ch.h * 0.5; p.vy = 0; }
+      if (Math.abs(v.x - 60) > 80) sw = true; if (sw && !v.grounded && v.y < -5 && Math.abs(v.vy + v.lvy) < 0.01 && !(v.hitlag > 0)) float++; }
+    return { g, a, v, sw, float }; };
+  { const r = shot('kael', () => ({ shield: 1 }), 6); ok('mirel : tir paré au bouclier, pas d’échange', !r.sw && r.v.grounded && Math.abs(r.v.x - 60) < 40, r.v.state + ' x' + (r.v.x | 0)); }
+  { const r = shot('kael', () => ({}), 0); ok('mirel : la cible touchée change de place et retombe au sol', r.sw && r.v.grounded && r.float < 4, r.v.state + ' y' + (r.v.y | 0) + ' figée ' + r.float); }
+  for (const [opp, d] of [['tonk', 12], ['garok', 6], ['rivet', 6]]) { const r = shot(opp, i => ({ attack: i % 50 < 30 ? 1 : 0, lx: i % 50 < 3 ? -1 : 0 }), d);
+    ok(`mirel : ${opp} en armure est échangé puis retombe (ne reste pas posé en l’air)`, r.sw && r.v.grounded && r.v.y === 0 && r.float < 4, r.v.state + ' y' + (r.v.y | 0) + ' figé ' + r.float); }
+  // un état « au sol » sans sol sous les pieds retombe
+  { const g = mk('kael', 'kael', 'socle'), [a] = g.fighters; run(g, 3); a.y = -120; a.grounded = false; a.plat = null; run(g, 4, () => ({ lx: 1 })); const st = a.state, y1 = a.y; run(g, 60);
+    ok('debout sans sol sous les pieds : il tombe', st === 'air' && y1 > -120 && a.grounded && a.y === 0, st + ' y' + y1.toFixed(0)); }
+  // décalage pendant l'arrêt sur image : jamais à travers le sol
+  { let worst = -1e9, through = 0;
+    for (const atk of ['kael', 'tonk', 'vif', 'tibur', 'senn']) for (const mv of [{ attack: 1 }, { attack: 1, lx: 1 }, { attack: 1, ly: -1 }, { attack: 1, ly: 1 }]) {
+      const g = mk(atk, 'kael', 'socle'), [a, v] = g.fighters; a.x = -40; v.x = 20; v.pct = 40; run(g, 3);
+      for (let i = 0; i < 90; i++) { run(g, 1, () => (i < 2 ? mv : {}), () => (v.hitlag > 0 || v.state === 'hitstun' ? { ly: i % 2 ? 1 : 0 } : {}));
+        if (!v.grounded && v.y > 0.5 && v.x > g.main.x1 + 30 && v.x < g.main.x2 - 30) through++; worst = Math.max(worst, v.y); } }
+    ok('stick secoué vers le bas pendant un coup : on ne passe jamais sous le sol', through === 0 && worst <= 0.5, 'images sous le sol ' + through + ', y max ' + worst.toFixed(1)); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

@@ -1780,12 +1780,17 @@ class Game {
   unground(f) { f.grounded = false; f.plat = null; }
   // Permutation : le lanceur et sa cible échangent leurs places (le lanceur doit être libre de ses mouvements ou en plein coup).
   swapPlaces(a, v) {
-    if (!a || a === v || !['ground', 'air', 'attack', 'helpless', 'land'].includes(a.state) || v.state === 'dead' || v.state === 'respawn') return;
+    if (!a || a === v || !['ground', 'air', 'attack', 'helpless', 'land'].includes(a.state)) return;
+    // tir paré au bouclier, cible tenue, en pleine saisie ou accrochée à un grappin : pas d'échange
+    if (['dead', 'respawn', 'shield', 'shieldstun', 'held', 'holding', 'throw', 'reel'].includes(v.state)) return;
     const ax = a.x, ay = a.y, vx = v.x, vy = v.y;
     this.ev('swap', ax, ay - a.ch.h * 0.5, 0); this.ev('swap', vx, vy - v.ch.h * 0.5, 1);
     a.x = vx; a.y = vy - 2; v.x = ax; v.y = ay - 2; a.vx = 0; a.vy = Math.min(a.vy, 0);
     this.unground(a); this.unground(v);
     if (a.state === 'attack') a.moveAir = true; else if (a.state !== 'air' && a.state !== 'helpless') this.setState(a, 'air');
+    // la cible n'a pas forcément été projetée (armure, coup en cours, à terre…) : elle aussi passe en l'air, sinon elle restait posée dans le vide
+    if (v.state === 'attack') v.moveAir = true;
+    else if (!['hitstun', 'air', 'helpless', 'airdodge', 'bubble'].includes(v.state)) { this.setState(v, 'air'); v.jumps = Math.min(v.jumps, v.ch.airJumps); }
     a.facing = sgn(v.x - a.x) || a.facing;
   }
 
@@ -1872,7 +1877,12 @@ class Game {
       if (f.state === 'hitstun' && f.sdi < 3 && (c.fxT === K.BUF || c.fyT === K.BUF)) {
         f.sdi++;
         if (c.fxT === K.BUF) f.x += c.fx * 6;
-        if (c.fyT === K.BUF && !f.grounded) f.y += c.fy * 6;
+        if (c.fyT === K.BUF && !f.grounded) {
+          let ny = f.y + c.fy * 6;
+          // le décalage ne fait jamais passer à travers un sol : il s'arrête juste au-dessus (c'était la traversée du terrain)
+          if (ny > f.y) for (const sf of this.surfaces) if (!sf.soft && f.y <= sf.y + 0.01 && ny > sf.y - 1 && f.x >= sf.x1 - 8 && f.x <= sf.x2 + 8) ny = Math.min(ny, sf.y - 1);
+          f.y = ny;
+        }
       }
       f.hitlag--; f.frozen = true; return;
     }
@@ -1904,6 +1914,7 @@ class Game {
     if (f.slideT > 0) f.slideT--;
     const tr = ch.traction;
 
+    if (!f.grounded && (f.state === 'ground' || f.state === 'shield' || f.state === 'shieldstun' || f.state === 'shielddrop')) this.setState(f, 'air');   // plus de sol sous les pieds : il tombe
     switch (f.state) {
       case 'ground': this.stepGround(f); break;
       case 'jumpsquat': {
@@ -2500,6 +2511,9 @@ class Game {
     if (nx > m.x1 - hw && nx < m.x2 + hw && ny > 0 && ny - hh < this.under(nx)) {
       if (px <= m.x1 - hw + 0.01) { nx = m.x1 - hw; f.vx = Math.min(f.vx, 0); if (f.lvx > 0) { if (s === 'hitstun') this.wallHit(f, -1, 0); else f.lvx = 0; } f.wallT = 8; f.wallAway = -1; }
       else if (px >= m.x2 + hw - 0.01) { nx = m.x2 + hw; f.vx = Math.max(f.vx, 0); if (f.lvx < 0) { if (s === 'hitstun') this.wallHit(f, 1, 0); else f.lvx = 0; } f.wallT = 8; f.wallAway = 1; }
+      else if (py < 40 && ny < 40 && nx > m.x1 + 30 && nx < m.x2 - 30) {   // pieds juste sous la surface, loin des bords : il ne vient pas d'en dessous, on le repose sur le sol
+        f.x = nx; f.y = 0; this.onLand(f, m); return;
+      }
       else if (s === 'hitstun' && f.lvy < 0) { ny = this.under(nx) + hh; f.vy = Math.max(f.vy, 0); this.wallHit(f, 0, 1); }
       else {
         // Sous la coque : on glisse le long du biseau vers le rebord le plus proche au lieu de buter.
@@ -10230,7 +10244,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v67' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v68' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
