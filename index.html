@@ -458,12 +458,12 @@ defChar('braise', {
     hp(13, 20, thrust('hand', -82, 62, 62, 18, { py: 36 }), 8, 48, 30, 70)], { air: true, landLag: 15, ac: [4, 36] }),
   // Rafale : cinq poings enflammés à toute vitesse puis un direct qui éjecte.
   nspecial: move('nspecial', 56, [
-    hp(6, 7, zone(46, 52, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5 }), hp(10, 11, zone(48, 60, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 1 }),
-    hp(14, 15, zone(46, 48, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 2 }), hp(18, 19, zone(48, 62, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 3 }),
-    hp(22, 23, zone(46, 52, 27, { magic: 1 }), 1.8, 20, 10, 4, { hl: 0.5, g: 4 }),
-    hp(30, 34, thrust('hand', 20, 20, 78, 25), 9, 44, 55, 102, { g: 5 })], { vel: { s: 4, e: 24, vx: 1.6 }, pose: 'flurry' }),
+    hp(6, 7, zone(46, 52, 27, { magic: 1 }), 2, 20, 10, 4, { hl: 0.5 }), hp(10, 11, zone(48, 60, 27, { magic: 1 }), 2, 20, 10, 4, { hl: 0.5, g: 1 }),
+    hp(14, 15, zone(46, 48, 27, { magic: 1 }), 2, 20, 10, 4, { hl: 0.5, g: 2 }), hp(18, 19, zone(48, 62, 27, { magic: 1 }), 2, 20, 10, 4, { hl: 0.5, g: 3 }),
+    hp(22, 23, zone(46, 52, 27, { magic: 1 }), 2, 20, 10, 4, { hl: 0.5, g: 4 }),
+    hp(30, 34, thrust('hand', 20, 20, 78, 25), 10, 44, 55, 105, { g: 5 })], { vel: { s: 4, e: 24, vx: 1.6 }, pose: 'flurry' }),
   // Crochet-fusée : le poing s'allume et l'emporte droit devant, sans broncher sous les coups. Brûle 30 de jauge ; à froid, un simple pas chassé.
-  sspecial: move('sspecial', 54, [hp(14, 27, zone(42, 50, 30, { magic: 1 }), 14, 40, 62, 82)],
+  sspecial: move('sspecial', 54, [hp(14, 27, zone(42, 50, 30, { magic: 1 }), 13.5, 40, 60, 77)],
     { vel: [{ s: 13, e: 27, vx: 13.5, vy: 0 }, { s: 28, e: 28, vx: 4 }], armor: [10, 27], drain: { s: 13, e: 27, per: 2 }, minHeat: 30, lowVersion: 'crochet', once: 'side', turn: true, thrustFx: [13, 27], fxAt: [[13, 'boost']] }),
   crochet: move('crochet', 44, [hp(13, 19, zone(38, 50, 26), 9, 361, 45, 72)], { vel: [{ s: 11, e: 19, vx: 9, vy: 0 }, { s: 20, e: 20, vx: 3 }], once: 'side', turn: true }),
   uspecial: move('uspecial', 46, [
@@ -479,7 +479,7 @@ defChar('braise', {
 
 // ---------- PLUME : planeuse — très légère, cinq sauts, joue dans les airs ----------
 defChar('plume', {
-  name: 'Plume', title: 'La planeuse', desc: 'Très légère. Cinq sauts, vol plané (saut maintenu, bas pour descendre), pic du bec vers le bas, piqué en arc, bourrasque.',
+  name: 'Plume', title: 'La planeuse', desc: 'Très légère. Cinq sauts, vol plané (saut maintenu, bas pour descendre), pic du bec vers le bas, piqué en arc, bourrasque. Cocorico (spécial haut) : un cri strident qui laisse sonné sur place qui l\'entend de près, les pieds au sol. Tourbillon de plumes (spécial bas) : au sol, elle peut glisser de quelques pas en tournant.',
   trait: 'Vol plané', glide: 1.5,
   weight: 91, walk: 5.0, initDash: 8.8, run: 8.4, dashLen: 11, traction: 0.5,
   air: 6.4, airAdd: 0.45, airFric: 0.05, grav: 0.34, fall: 6.0, jump: 11.0, shorthop: 7.6, djump: 9.8,
@@ -490,8 +490,9 @@ defChar('plume', {
 }, Object.assign(common('hand', 'handB', 56, 18, 7, 7), {
   jab: move('jab', 16, [hp(3, 4, thrust('hand', 0, 14, 44, 14), 2.5, 361, 25, 15, { hl: 0.7 })], { next: 'jab2', nextFrom: 7 }),
   jab2: move('jab2', 26, [hp(4, 6, arc('handB', 50, -20, 48, 16), 5, 361, 50, 75)]),
-  ftilt: move('ftilt', 28, [hp(6, 9, arc('hand', 65, -20, 52, 18), 7, 361, 35, 86)]),
-  utilt: move('utilt', 26, [hp(5, 11, arc('hand', 10, 170, 52, 18), 6, 90, 36, 78)]),
+  // Coups normaux au bec (les coups puissants restent des coups d'aile) : un coup de bec droit devant, un autre vers le ciel.
+  ftilt: move('ftilt', 28, [hp(6, 9, thrust('hand', -4, 16, 60, 18), 7, 361, 35, 86)], { pose: 'peck' }),
+  utilt: move('utilt', 26, [hp(5, 11, thrust('hand', 86, 18, 60, 22), 6, 90, 36, 78)], { pose: 'peckUp' }),
   dtilt: move('dtilt', 20, [hp(5, 7, thrust('foot', -3, 14, 48, 13, { py: 10 }), 5, 70, 30, 55)], { pose: 'crouch' }),
   dash: move('dash', 34, [hp(6, 13, zone(24, 30, 24), 7, 62, 55, 50)], { vel: { s: 1, e: 13, vx: 9 }, pose: 'tackle' }),
   fsmash: move('fsmash', 46, [hp(14, 17, arc('hand', 120, -30, 62, 22), 14.5, 30, 36, 99)], { charge: 5 }),
@@ -511,11 +512,14 @@ defChar('plume', {
   nspecial: move('nspecial', 34, [], { proj: { at: 12, x: 30, y: 40, vx: 14, r: 26, life: 34, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'gust', wind: 10 }, pose: 'cast' }),
   // Piqué : plonge puis remonte en arc, en emportant ce qu'elle croise vers le haut.
   sspecial: move('sspecial', 50, [hp(12, 31, zone(18, 30, 30), 7, 82, 55, 48)], { vel: [{ s: 8, e: 18, vx: 10.5, vy: 6 }, { s: 19, e: 31, vx: 10.5, vy: -7.5 }], once: 'side', turn: true, pose: 'tackle' }),
-  uspecial: move('uspecial', 44, [hp(6, 24, zone(0, 62, 26), 4, 85, 50, 40)], { vel: { s: 6, e: 24, vy: -8.6 }, helpless: true, ledgeFrom: 10, once: 'up' }),
+  // Cocorico : elle se dresse et pousse un cri strident. Qui l'entend de près, les pieds au sol, reste sonné sur place (d'autant plus longtemps qu'il est blessé) ;
+  // en l'air, le cri ne fait que repousser. Il ne la fait plus monter : ses cinq sauts et son vol plané s'en chargent.
+  uspecial: move('uspecial', 60, [hp(20, 23, zone(0, 46, 82, { magic: 1 }), 3, 55, 42, 30, { dir: 'away', daze: 34 })], { pose: 'crow', fxAt: [[20, 'crow']], noRecover: true }),
+  // Tourbillon de plumes : au sol, le stick la laisse glisser de quelques pas pendant qu'elle tourne.
   dspecial: move('dspecial', 46, [
     hp(6, 9, zone(0, 36, 52, { magic: 1 }), 2.5, 95, 22, 10, { dir: 'away', hl: 0.5 }),
     hp(12, 15, zone(0, 36, 52, { magic: 1 }), 2.5, 95, 22, 10, { dir: 'away', hl: 0.5, g: 1 }),
-    hp(20, 24, zone(0, 36, 58, { magic: 1 }), 8, 60, 60, 86, { dir: 'away', g: 2 })], { pose: 'spin' }),
+    hp(20, 24, zone(0, 36, 58, { magic: 1 }), 8, 60, 60, 86, { dir: 'away', g: 2 })], { pose: 'spin', creep: { s: 2, e: 30, v: 3.4 } }),
 }));
 
 // ---------- GAROK : gorille cuirassé — boxeur lourd. Tout son kit suit les animations de son modèle 3D (src/gorilla.js). ----------
@@ -897,7 +901,7 @@ defChar('morvane', {
 // ---------- ZIG : diablotin — rapide, fragile, se soigne en frappant. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('zig', {
-  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, grand bond. Gueule (spécial neutre) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick. Diablerie (spécial bas) : il disparaît dans une bouffée de soufre et resurgit dans le dos de l\'adversaire, massue levée.',
+  name: 'Zig', title: 'Le diablotin', desc: 'Léger et teigneux : chaque coup porté le soigne de près d\'un tiers des dégâts. Trois coups de massue enchaînés, glissade qui passe sous les tirs, grand bond. Gueule (spécial neutre) : sa tête enfle, il avale l\'adversaire, le mâche en se soignant, puis le recrache où pointe le stick — spécial tenu, il garde la gueule ouverte et avance à petits pas. Diablerie (spécial bas) : il disparaît dans une bouffée de soufre et resurgit dans le dos de l\'adversaire, massue levée.',
   trait: 'Vol de vie', leech: 0.3, blunt: true,
   weight: 89, walk: 6.4, initDash: 12.6, run: 11.8, dashLen: 10, traction: 0.56,
   air: 6.6, airAdd: 0.5, airFric: 0.07, grav: 0.56, fall: 10.2, jump: 13.4, shorthop: 9.2, djump: 13.0,
@@ -925,7 +929,9 @@ defChar('zig', {
   uair: move('uair', 26, [hp(5, 9, arc('wpn', -10, 85, 69, 14, { px: 0, py: 52 }), 8, 84, 30, 90)], { air: true, landLag: 7, ac: [3, 20] }),
   dair: move('dair', 40, [hp(11, 15, arc('wpn', 60, -45, 67, 15, { px: 6, py: 41 }), 12, 272, 26, 80)], { air: true, landLag: 14, ac: [5, 32] }),
   // Gueule : sa tête enfle, il happe l'adversaire à travers la garde, le mâche (chaque coup de dents le soigne) puis le recrache — devant lui, ou là où pointe le stick.
-  nspecial: move('nspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })]),
+  // Spécial tenu : il garde la gueule béante (un peu plus d'une seconde au plus) et peut avancer à petits pas ; elle claque dès qu'on relâche.
+  nspecial: move('nspecial', 52, [hp(13, 17, zone(46, 64, 25), 0, 0, 0, 0, { grab: true, cmd: { dmg: 7, ang: 42, bkb: 80, kbg: 72, dir: 'face', leech: 0.9, aim: true, chew: { n: 3, every: 11, dmg: 2.5 } } })],
+    { sustain: { s: 13, e: 14, max: 70 }, creep: { s: 13, e: 13, v: 2.3 } }),
   // Glissade : au ras du sol, sous les tirs, et elle soulève ce qu'elle touche.
   sspecial: move('sspecial', 46, [hp(8, 26, thrust('foot', 0, 16, 46, 15, { px: 0, py: 12 }), 8, 76, 58, 58)], { vel: { s: 6, e: 26, vx: 11.5 }, low: [6, 30], lowK: 0.27 }),   // plus grand qu'avant, mais aussi ras du sol en glissant
   // Bond du diable : il jaillit, puis frappe vers le haut.
@@ -1099,7 +1105,7 @@ defChar('brom', {
 // ---------- MIREL : runiste — baguette et grimoire, elle joue avec les positions ----------
 const MIREL_PILIER = { kind: 'pillar', r: 48, dmg: 13, ang: 86, bkb: 55, kbg: 84, life: 9, pierce: true, arm: 0, lift: 36, vx: 0, vy: 0 };
 defChar('mirel', {
-  name: 'Mirel', title: 'La runiste', desc: 'Baguette et grimoire. Permutation : un orbe lent qui échange sa place avec celle de la cible. Glyphe : une rune posée au sol, qu\'une seconde pression fait jaillir en pilier. Rappel (spécial haut) : elle se téléporte sur son glyphe, qui explose à l\'arrivée — sans glyphe, un simple clignement. Météore : il tombe du ciel en biais.',
+  name: 'Mirel', title: 'La runiste', desc: 'Baguette et grimoire. Permutation : un orbe lent qui échange sa place avec celle de la cible. Glyphe : une rune posée au sol, qu\'une seconde pression fait jaillir en pilier. Rappel (spécial haut) : elle se téléporte sur son glyphe, qui explose à l\'arrivée — sans glyphe, un simple clignement. Météore : il tombe du ciel en biais — le stick règle la portée — et laisse un cratère de braises.',
   trait: 'Permutation', blunt: true, ownKit: true,
   weight: 91, walk: 5.6, initDash: 9.8, run: 9.4, dashLen: 11, traction: 0.5,
   air: 6.0, airAdd: 0.4, airFric: 0.05, grav: 0.42, fall: 7.6, jump: 12.4, shorthop: 8.4, djump: 13,
@@ -1145,14 +1151,16 @@ defChar('mirel', {
   // Rappel : elle se téléporte sur son glyphe, qui explose à son arrivée. Sans glyphe : un clignement dans la direction du stick.
   uspecial: move('uspecial', 46, [], { aim: { at: 10, speed: 24, dur: 8 }, recall: { kind: 'rune', burst: MIREL_PILIER }, intang: [8, 19], hidden: [10, 17], fxAt: [[10, 'shade'], [18, 'shade']],
     helpless: true, ledgeFrom: 18, once: 'up', pose: 'cast' }),
-  // Météore : il tombe du ciel en biais, loin devant, et explose au sol.
-  dspecial: move('dspecial', 52, [], { proj: { at: 22, x: 70, y: 330, vx: 6.5, vy: 11, r: 24, life: 60, dmg: 12, ang: 300, bkb: 30, kbg: 70, kind: 'meteor', uniq: true, crash: true,
-    burst: { kind: 'blast', r: 60, dmg: 10, ang: 70, bkb: 50, kbg: 76, life: 7, arm: 0 } }, pose: 'cast' }),
+  // Météore : il tombe du ciel en biais et explose au sol. Le stick règle la portée pendant l'incantation (vers l'arrière : plus près ; vers l'avant : plus loin),
+  // et le cratère reste en braises une seconde : qui y reste se brûle.
+  dspecial: move('dspecial', 50, [], { proj: { at: 20, x: 70, y: 330, vx: 6.5, vy: 11, r: 24, life: 60, dmg: 12, ang: 300, bkb: 30, kbg: 70, kind: 'meteor', uniq: true, crash: true, reach: [0.46, 0.46],
+    burst: { kind: 'blast', r: 64, dmg: 10, ang: 70, bkb: 50, kbg: 76, life: 7, arm: 0,
+      then: { kind: 'cinder', r: 44, dmg: 1.3, ang: 82, bkb: 16, kbg: 5, life: 62, rehit: 12, arm: 0, lift: -13, quiet: true } } }, pose: 'cast' }),
 }));
 
 // ---------- ALDRIC : porte-glaive — espadon à deux mains, lent, longue allonge ; une lame affûtée frappe bien plus fort ----------
 defChar('aldric', {
-  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame ; son prochain coup d\'épée éjecte bien plus fort mais blesse moins — à garder pour achever. Brise-garde : fendoir blindé qui fait voler un bouclier en éclats. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il plante l\'espadon, encaisse sans broncher, puis l\'arrache du sol en taillant vers le haut — bien plus fort s\'il a encaissé un coup.',
+  name: 'Aldric', title: 'Le porte-glaive', desc: 'Chevalier à l\'espadon : lent, lourd, une allonge immense. Affûtage : il passe la pierre sur sa lame ; son prochain coup d\'épée éjecte bien plus fort mais blesse moins — à garder pour achever. Brise-garde : fendoir blindé qui fait voler en éclats un bouclier déjà entamé. Vrille : il monte en tournant, l\'épée dressée. Aplomb : il plante l\'espadon, encaisse sans broncher, puis l\'arrache du sol en taillant vers le haut — bien plus fort s\'il a encaissé un coup.',
   trait: 'Lame affûtée', hone: 0.6, honeKb: 1.6, blunt: false, ownKit: true,
   weight: 109, walk: 5.1, initDash: 9.6, run: 9.4, dashLen: 13, traction: 0.64,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.54, fall: 9.5, jump: 12.7, shorthop: 8.6, djump: 12.0,
@@ -1195,8 +1203,8 @@ defChar('aldric', {
     hp(13, 16, zone(4, -82, 20), 15, 275, 28, 84), hp(13, 18, zone(4, -30, 26), 11, 290, 26, 70)], { air: true, landLag: 18, ac: [6, 40] }),
   // Affûtage : la pierre court sur la lame. Le prochain coup d'épée éjecte comme s'il frappait 60 % plus fort, mais n'inflige que 60 % de ses dégâts : un coup pour achever, pas pour user (perdu avec la vie).
   nspecial: move('nspecial', 50, [], { hone: 34 }),
-  // Brise-garde : un pas, puis le fendoir. Blindé pendant l'élan ; un bouclier n'y résiste pas.
-  sspecial: move('sspecial', 68, [hp(27, 31, arc('wpn', 118, -28, 106, 23, { px: 6, py: 54 }), 15, 42, 44, 90, { sdf: 45 })],
+  // Brise-garde : un pas, puis le fendoir. Blindé pendant l'élan ; un bouclier déjà entamé (tenu depuis un quart de seconde, ou abîmé) n'y résiste pas — un bouclier levé au dernier moment tient de justesse.
+  sspecial: move('sspecial', 68, [hp(27, 31, arc('wpn', 118, -28, 106, 23, { px: 6, py: 54 }), 15, 42, 44, 90, { sdf: 28 })],
     { vel: { s: 15, e: 26, vx: 6.5, keep: true }, armor: [14, 29] }),
   // Vrille : il monte en tournant, la lame dressée entraîne tout ce qu'elle accroche.
   uspecial: move('uspecial', 54, [
@@ -1210,7 +1218,7 @@ defChar('aldric', {
 
 // ---------- SENN : vieux maître — mains nues, coups courts et rapides, onde de souffle, contre ----------
 defChar('senn', {
-  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Poing de pierre : il s\'ancre et encaisse les coups sans être éjecté, puis frappe loin devant — à tenir pour frapper plus fort. Retournement : il saisit, même derrière un bouclier, et jette derrière lui. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
+  name: 'Senn', title: 'Le vieux maître', desc: 'Moine aux mains nues : rapide, précis, peu d\'allonge mais presque pas de temps mort. Poing de pierre : il s\'ancre et encaisse les coups sans être éjecté, puis frappe loin devant — à tenir pour frapper plus fort. Tourbillon : il part en toupie droit devant, trois coups de talon qui emportent la cible puis un quatrième qui l\'éjecte. Envol : coup de pied tournoyant qui l\'emporte vers le haut. Paume différée : une tape presque sans force, mais la marque qu\'elle laisse éclate deux secondes plus tard.',
   trait: 'Mains nues', ownKit: true,
   weight: 92, walk: 6.4, initDash: 11.6, run: 11.2, dashLen: 11, traction: 0.62,
   air: 6.2, airAdd: 0.42, airFric: 0.07, grav: 0.5, fall: 9.2, jump: 13.2, shorthop: 9.0, djump: 12.8,
@@ -1254,8 +1262,11 @@ defChar('senn', {
   // Spécial tenu : il reste campé et le coup grossit. Une saisie le prend quand même ; raté, le poing le laisse découvert.
   nspecial: move('nspecial', 54, [hp(20, 23, thrust('hand', 0, 18, 62, 21, { py: 46 }), 12, 40, 48, 86)],
     { charge: 12, chargeMax: 50, chargeMul: 0.7, armor: [5, 23], chargeArmor: 'full', vel: { s: 17, e: 19, vx: 4.5 } }),
-  // Retournement : il saisit le bras tendu — même derrière un bouclier — pivote et jette derrière lui.
-  sspecial: move('sspecial', 46, [hp(10, 12, thrust('hand', -8, 14, 52, 15, { py: 46 }), 0, 0, 0, 0, { grab: true, cmd: { dmg: 11, ang: 50, bkb: 70, kbg: 66, dir: 'back' } })], { vel: { s: 4, e: 9, vx: 5.5 }, turn: true }),
+  // Tourbillon : il part en toupie droit devant, jambe tendue. Trois coups de talon emportent la cible avec lui, le quatrième l'éjecte. En l'air il file à l'horizontale (une fois par envol).
+  sspecial: move('sspecial', 54, [
+    hp(9, 11, zone(16, 50, 36), 2.5, 30, 20, 8, { hl: 0.6, link: [30, 46, 7] }), hp(15, 17, zone(16, 50, 36), 2.5, 30, 20, 8, { hl: 0.6, g: 1, link: [30, 46, 7] }),
+    hp(21, 23, zone(16, 50, 36), 2.5, 30, 20, 8, { hl: 0.6, g: 2, link: [30, 46, 7] }), hp(27, 31, zone(20, 52, 38), 6, 42, 56, 98, { g: 3 })],
+    { vel: [{ s: 8, e: 30, vx: 6.2, vy: 0 }], once: 'side', turn: true }),
   // Envol : coup de pied tournoyant qui l'emporte vers le haut.
   uspecial: move('uspecial', 50, [
     hp(7, 9, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, link: [0, 70, 7] }), hp(12, 14, zone(8, 60, 30), 2, 88, 22, 8, { hl: 0.7, g: 1, link: [0, 70, 7] }),
@@ -1374,7 +1385,7 @@ defChar('yoru', {
 
 // ---------- Tibur : pirate (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
 defChar('tibur', {
-  name: 'Tibur', title: 'Le flibustier', desc: 'Sabre d\'abordage et jambe de bois : bonne allonge, coups francs. Tromblon : une décharge en cône, terrible de près, dont le recul le repousse. Ancre : il la fait tournoyer et l\'abat loin devant — elle plante dans le sol qui s\'y trouve, frappe en l\'air sur son passage, et hors du terrain s\'accroche au rebord pour le haler. Coup de canon : la poudre explose sous ses pieds et l\'envoie en l\'air. Poudrière : un baril à mèche incassable, qui saute au bout de deux secondes ou dès qu\'un adversaire le touche.',
+  name: 'Tibur', title: 'Le flibustier', desc: 'Sabre d\'abordage et jambe de bois : bonne allonge, coups francs. Tromblon : une décharge en cône, terrible de près, dont le recul le repousse. Ancre : il la fait tournoyer et l\'abat loin devant — elle plante dans le sol qui s\'y trouve, frappe en l\'air sur son passage, et hors du terrain s\'accroche au rebord pour le haler. Coup de canon : la poudre explose sous ses pieds et l\'envoie en l\'air. Poudrière : un baril à mèche incassable, qui saute au bout de deux secondes ou dès qu\'un adversaire le touche — un seul à la fois.',
   trait: 'Poudre', ownKit: true,
   weight: 104, walk: 5.6, initDash: 10.6, run: 10.2, dashLen: 12, traction: 0.64,
   air: 5.2, airAdd: 0.38, airFric: 0.06, grav: 0.56, fall: 9.6, jump: 13.0, shorthop: 8.8, djump: 12.4,
@@ -1423,8 +1434,9 @@ defChar('tibur', {
   uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],
     { vel: [{ s: 6, e: 6, vy: -17 }, { s: 7, e: 40, drift: 4.6 }], jetFx: [5, 13], fxAt: [[6, 'boost']], helpless: true, ledgeFrom: 12, once: 'up' }),
   // Poudrière : un baril à mèche posé devant lui. Il saute au bout de deux secondes, ou dès qu'un adversaire le touche ; rien ne l'entame avant (ni coup, ni projectile).
+  // Un seul à la fois : tant que le baril n'a pas sauté, il ne peut pas en poser un autre.
   dspecial: move('dspecial', 40, [], { proj: { at: 16, x: 30, y: 34, vx: 3.2, vy: -4, grav: 0.5, stick: true, arm: 9999, r: 17, life: 120, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'keg', uniq: true, fuse: true, solid: true, touch: 8,
-    burst: { kind: 'blast', r: 72, dmg: 15, ang: 72, bkb: 60, kbg: 84, life: 7, lift: 22 } } }),
+    burst: { kind: 'blast', r: 72, dmg: 15, ang: 72, bkb: 60, kbg: 84, life: 7, lift: 22 } }, single: true }),
 }));
 
 // ---------- Ortie : sorcière (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
@@ -1712,7 +1724,7 @@ class Game {
       p.gone = true; this.ev('land', (p.x1 + p.x2) / 2, p.y);
     }
     if (this.plats.some(p => p.gone)) { this.plats = this.plats.filter(p => !p.gone); this.surfaces = [this.main, ...this.plats]; }
-    for (const f of this.fighters) { if (f.mark && --f.mark.t <= 0) f.mark = null; if (f.noBurst > 0) f.noBurst--; }
+    for (const f of this.fighters) { if (f.mark && --f.mark.t <= 0) f.mark = null; if (f.noBurst > 0) f.noBurst--; if (f.noDaze > 0) f.noDaze--; }
     for (const f of this.fighters) f.ctl.update(raws[f.id] || blankRaw());
     for (const f of this.fighters) { f.jx = f.x; f.jSolid = this.solid(f); }
     for (const f of this.fighters) this.stepFighter(f);
@@ -1841,6 +1853,7 @@ class Game {
     else if (m.minHeat && f.heat < m.minHeat) { name = m.lowVersion; m = f.ch.moves[name]; }
     else if (!f.grounded && m.airVersion) { name = m.airVersion; m = f.ch.moves[name]; }
     if (m.once && !f.grounded && f.used[m.once]) return false;
+    if (m.single && this.projs.some(q => q.owner === f.id && q.kind === m.proj.kind && q.life > 0)) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; }   // un seul à la fois : pas de second tant que le premier est là
     if (m.cool) { if (f.cool[name] > 0) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; } f.cool[name] = m.cool; }   // délai avant de pouvoir le relancer
     if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
     if (m.once) f.used[m.once] = true;
@@ -2351,7 +2364,13 @@ class Game {
     f.mt++;
     if (m.sustain && f.mt === m.sustain.e && c.d.special && f.loops < m.sustain.max) { f.mt = m.sustain.s; f.loops++; f.hitIds = {}; }   // coup tenu : la fenêtre active reprend tant que spécial reste enfoncé
     const t = f.mt;
-    if (f.grounded) f.vx = approach(f.vx, 0, ch.traction * 0.9);
+    if (f.grounded) {
+      const cr = m.creep;
+      if (cr && t >= cr.s && t <= cr.e && Math.abs(c.lx) > 0.2) {      // coup qui laisse faire quelques pas, sans quitter le sol
+        const sf = f.plat || this.main;
+        f.vx = clamp(approach(f.vx, c.lx * cr.v, 0.8), Math.min(0, sf.x1 + 8 - f.x), Math.max(0, sf.x2 - 8 - f.x));
+      } else f.vx = approach(f.vx, 0, ch.traction * 0.9);
+    }
     else this.airPhysics(f, 1);
     if (m.steer && t === m.steer.at) {
       const pr = this.spawnProj(f, m.steer.proj); pr.steer = true; f.steerP = pr; f.steerT = 0;
@@ -2433,6 +2452,7 @@ class Game {
     if (m.hook && t >= m.hook.at && t <= m.hook.to && this.tryHook(f, m.hook)) return;
     if (m.proj && t === m.proj.at) {
       const k = f.charge / (m.chargeMax || 60), pr = this.spawnProj(f, m.proj, m.projCharge ? 1 + m.projCharge * k : 1);
+      if (pr && m.proj.reach) { const a = clamp(f.ctl.lx * f.facing, -1, 1); pr.vx *= 1 + a * m.proj.reach[a < 0 ? 0 : 1]; }   // portée réglée au stick (arrière : plus près ; avant : plus loin)
       if (pr && m.proj.tilt) tiltProj(pr, -clamp(f.ctl.ly, -1, 1) * m.proj.tilt);                     // tir visé : le stick incline la flèche
       if (pr && m.proj.fan) for (const a of m.proj.fan) { const q = this.spawnProj(f, m.proj, 1); if (q) tiltProj(q, a); }   // volée : d'autres traits en éventail
       if (pr && m.projGrow) { const q = m.projGrow; pr.r *= 1 + q.r * k; pr.dmg *= 1 + q.dmg * k; pr.kbg *= 1 + (q.kbg || 0) * k; pr.y -= pr.r - m.proj.r; pr.big = k; }   // caillou chargé : plus gros, plus lourd
@@ -2814,6 +2834,15 @@ class Game {
       this.ev('hit', hx, hy, 40, dirx); this.ev('snare', v.x, v.y);
       return;
     }
+    if (h.daze && v.grounded && !v.armor && !(v.noDaze > 0) && v.state !== 'stun' && v.state !== 'buried' && v.state !== 'held' && v.state !== 'holding') {   // cri strident : la cible au sol reste sonnée sur place
+      const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8; v.cloak = 0;
+      if (v.grabbed) { const q = v.grabbed; q.grabbedBy = null; v.grabbed = null; this.setState(q, q.grounded ? 'ground' : 'air'); }
+      v.stun = Math.min(h.daze + 55, h.daze + Math.floor(v.pct * 0.45)); v.noDaze = v.stun + 170; this.setState(v, 'stun');   // puis près de trois secondes à l'abri d'un second étourdissement v.vx = v.lvx = v.lvy = 0;
+      v.hitlag = hl; if (!proj) a.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame;
+      if (sKey) this.staleAdd(a, sKey, proj ? this.frame : a.moveSeq);
+      this.ev('hit', hx, hy, 30, dirx); this.ev('daze', v.x, v.y - v.ch.h);
+      return;
+    }
     if (sKey) this.staleAdd(a, sKey, proj ? this.frame : a.moveSeq);
     const back = !proj && a.ch.backstab && (a.x - v.x) * v.facing < -3;          // coup dans le dos : la cible tourne le dos à l'attaquant
     if (back) dmg *= a.ch.backstab;
@@ -2960,7 +2989,7 @@ class Game {
       if (p.steer) { const o = this.fighters[p.owner]; if (o.state !== 'attack' || o.steerP !== p) p.life = 0; }
       if (p.fin && p.life <= 5) { Object.assign(p, p.fin, { rehit: 0, hit: {}, fin: null }); }      // dernier souffle de la colonne : il éjecte
       if (p.rehit && p.hit && p.t % p.rehit === 0) p.hit = {};
-      if (p.fuse && p.burst && (p.life <= 0 || (p.touch && p.t >= p.touch && this.fighters.some(v => v.id !== p.owner && this.hittable(v) && this.overlap(p.x, p.y, p.r, v))))) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r); }   // mèche consumée, ou un adversaire le touche : il saute
+      if (p.fuse && p.burst && (p.life <= 0 || (p.touch && p.t >= p.touch && this.fighters.some(v => v.id !== p.owner && this.hittable(v) && this.overlap(p.x, p.y, p.r, v))))) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; if (!b.quiet) this.ev('blast', p.x, p.y, p.r); }   // mèche consumée, ou un adversaire le touche : il saute
       if (p.mud) for (const v of this.fighters) if (v.id !== p.owner && v.grounded && Math.abs(v.x - p.x) < p.r + 8 && Math.abs(v.y - (p.y + p.r * 0.55)) < 16) v.mud = 3;   // flaque de boue : qui marche dedans s'englue
       if (p.pulse && p.t > 0 && p.t % p.pulse.every === 0 && p.life > 0) {                           // chaudron : il crache un bouillon à intervalles réguliers
         const b = p.pulse.burst; this.projs.push(Object.assign({ owner: p.owner, x: p.x, y: p.y - (b.lift || 0), vx: 0, vy: 0, t: 0, g: 0, dir: 'face', grav: 0, stick: false, arm: 0, wind: 0, pierce: true, stuck: null, hit: {}, boom: 0, v0: 0, back: false }, b));
@@ -3008,7 +3037,7 @@ class Game {
         }
         if (p.crash && p.burst && p.vy > 0) for (const sf of this.surfaces) {   // se brise au sol : devient son éclat
           if (py <= sf.y + 0.01 && p.y >= sf.y - 4 && p.x >= sf.x1 && p.x <= sf.x2) { const b = p.burst; if (b.mud) for (const q of this.projs) if (q !== p && q.mud && q.owner === p.owner) q.life = 0;   // une seule flaque à la fois
-            Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, crash: false }); this.ev(b.mud ? 'splash' : 'blast', p.x, b.mud ? sf.y : p.y, p.r); break; }
+            Object.assign(p, b, { y: sf.y - b.r * 0.55, vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: b.then || null, fuse: !!b.then, crash: false }); this.ev(b.mud ? 'splash' : 'blast', p.x, b.mud ? sf.y : p.y, p.r); break; }
         }
         if (p.stick && p.vy > 0) for (const sf of this.surfaces) {
           if (py <= sf.y + 0.01 && p.y >= sf.y && p.x >= sf.x1 && p.x <= sf.x2) { p.y = sf.y; p.vx = p.vy = 0; p.stuck = sf; this.ev('land', p.x, p.y); break; }
@@ -3074,7 +3103,7 @@ class Game {
     if (f.grabbed) { const g = f.grabbed; g.grabbedBy = null; f.grabbed = null; this.setState(g, g.grounded ? 'ground' : 'air'); }
     this.setState(f, 'dead');
     f.pct = 0; f.sips = 0; f.honed = 0; f.vx = f.vy = f.lvx = f.lvy = 0; f.lastHit = null; f.hitlag = 0; f.grounded = false; f.plat = null; f.tumble = false; f.stale = [];
-    f.cloak = 0; f.hex = 0; f.haste = 0; f.mud = 0; f.doom = null; f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0;
+    f.cloak = 0; f.hex = 0; f.haste = 0; f.mud = 0; f.doom = null; f.heat *= 0.5; f.curse = 0; f.store = 0; f.carry = false; f.mark = null; f.steerP = null; f.reel = null; f.noBurst = 0; f.noDaze = 0;
   }
   finish(timeout) {
     if (this.over) return;
@@ -3174,7 +3203,8 @@ class AI {
       if (adx > 140 && !own('wisp') && !(o.curse >= 60) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 30);                                // feu follet
       if (adx > 210 && !own('skull') && rnd() < p * 0.06) return sp(0, 1, 30);                                                        // crâne veilleur
     } else if (id === 'zig') {
-      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50);   // morsure : passe la garde et rend des forces
+      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50, Math.floor(rnd(12)));   // morsure : passe la garde et rend des forces
+      if (f.grounded && o.grounded && adx > 62 && adx < 150 && ady < 36 && o.vx * dir < -2.5 && rnd() < p * 0.09) return sp(dir * 0.3, 0, 60, 16 + Math.floor(rnd(30)));   // l'adversaire accourt : il l'attend gueule ouverte
       const shot = g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 190 && Math.abs(q.y - (f.y - 60)) < 34 && sgn(q.vx) === sgn(f.x - q.x));
       if (adx > 100 && adx < 240 && ady < 36 && o.grounded && rnd() < p * (shot ? 0.6 : 0.06)) return sp(dir, 0, 50);                // glissade, sous les projectiles
       if (adx > 95 && adx < 300 && ady < 60 && f.grounded && o.grounded && !oOff && !f.used.down && (o.state === 'shield' || shot ? rnd() < p * 0.3 : rnd() < p * 0.045)) return sp(0, 1, 50);   // diablerie : dans le dos d'une garde, ou pour esquiver un tir
@@ -3198,9 +3228,9 @@ class AI {
       const rune = own('rune'), off = f.x < g.main.x1 || f.x > g.main.x2;
       if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
       if (!own('swap') && adx > 110 && adx < 560 && ady < 70 && rnd() < p * (oOff && !off ? 0.02 : 0.1)) return sp(dir * 0.3, 0, 40); // permutation
-      if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
+      if (adx > 160 && adx < 365 && dy > -60 && dy < 60 && rnd() < p * (o.state === 'stun' || o.state === 'buried' || o.state === 'down' ? 0.3 : 0.08)) return sp(dir * 0.3, 1, 60);   // météore (la portée se règle pendant l'incantation)
     } else if (id === 'senn') {
-      if (f.grounded && o.grounded && adx > 40 && adx < 78 && ady < 30 && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.07)) return sp(dir, 0, 50);   // retournement, surtout sur un bouclier
+      if (adx > 70 && adx < 190 && ady < 34 && o.state !== 'shield' && !(f.used.side && !f.grounded) && rnd() < p * (o.state === 'attack' || o.state === 'lag' ? 0.16 : 0.07)) return sp(dir, 0, 56);   // tourbillon : il comble la distance en toupie
       if (o.state === 'attack' && o.move && !o.move.parts.some(q => q.grab) && adx < 125 && ady < 46 && f.pct < 110 && rnd() < p * 0.13) return sp(dir * 0.3, 0, 62, 6 + Math.floor(rnd(16)));   // poing de pierre : il encaisse le coup qui part et riposte
       if (adx > 58 && adx < 118 && ady < 34 && o.state !== 'shield' && rnd() < p * 0.07) return sp(dir * 0.3, 0, 58, Math.floor(rnd(18)));                                          // … ou le lance à bonne distance
       if (!o.doom && adx < 78 && ady < 36 && o.state !== 'shield' && rnd() < p * 0.2) return sp(0, 1, 44);                                                                         // paume différée
@@ -3224,10 +3254,49 @@ class AI {
       if (adx > 50 && adx < 140 && ady < 46 && !o.hex && rnd() < p * 0.1) return sp(dir * 0.3, 0, 44);                                                       // maléfice
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
+      if (f.grounded && o.grounded && adx < 84 && ady < 40 && o.state !== 'stun' && o.state !== 'shield' && rnd() < p * (o.pct > 45 ? 0.16 : 0.05)) return sp(0, -1, 64);   // cocorico : sonne l'adversaire au sol, surtout s'il est déjà blessé
+      if (f.grounded && adx < 70 && ady < 30 && rnd() < p * 0.05) return sp(dir * 0.3, 1, 50);                                        // tourbillon de plumes, au contact
     }
     return false;
   }
-  act(g, f) {
+  act(g, f) { return this.wary(g, f, this.think(g, f)); }
+  // Baril à mèche adverse : il ne fonce plus dedans — il s'arrête avant, s'en écarte quand la mèche finit, et lève sa garde s'il est trop tard.
+  wary(g, f, r) {
+    if (this.lv < 4 || g.over) return r;
+    let kg = null; for (const q of g.projs) if (q.owner !== f.id && q.life > 0 && (q.fuse && q.touch && q.burst || q.kind === 'blast' && q.r > 60)) { kg = q; break; }
+    if (!kg) return r;
+    const boom = !kg.burst, m = g.main, S = f.state, kd = kg.x - f.x, ka = Math.abs(kd), ks = kd >= 0 ? 1 : -1, half = f.ch.w * 0.5, R = (boom ? kg.r : kg.burst.r) + half, up = f.y - kg.y;
+    if (f.x < m.x1 || f.x > m.x2 || ka > R + 150 || Math.abs(up) > 170) return r;            // hors du terrain, revenir passe avant tout
+    if (S !== 'ground' && S !== 'air' && S !== 'shield' && S !== 'jumpsquat') return r;
+    const ow = g.fighters.find(q => q.id === kg.owner), beyond = !!ow && (ow.x - kg.x) * ks > 0;   // le baril est entre lui et son poseur
+    const calm = () => { r.attack = r.special = r.grab = false; r.rx = r.ry = 0; };
+    const lx0 = r.lx, soon = kg.life < 64;
+    if (boom) {                                                                               // il vient de sauter : ne pas entrer dans le souffle
+      if (ka < R + 20 + Math.max(Math.abs(f.vx), f.ch.run || 7) * 6 && Math.abs(up) < 130) { if (lx0 * ks > 0.1) r.lx = 0; if ((r.special && Math.abs(lx0) > 0.5 && lx0 * ks > 0) || ((r.attack || r.grab) && f.vx * ks > 3.5)) calm(); }
+      return r;
+    }
+    if (f.grounded) {
+      if (soon && ka < R + 16 && Math.abs(up) < 90) {                                         // la mèche s'achève : il sort du souffle, ou lève sa garde s'il est trop tard
+        calm(); r.jump = false; this.jumpHold = 0;
+        if (kg.life < 12) { r.shield = true; this.shieldT = 3; r.lx = 0; } else if (!r.shield) r.lx = -ks;
+        return r;
+      }
+      const brake = Math.max(Math.abs(f.vx), f.ch.run || 7) * 6, hold = (beyond ? R + 12 : kg.r + half + 12) + brake;
+      if (ka < hold && Math.abs(up) < 70) {
+        if (lx0 * ks > 0.1) r.lx = 0;                                                         // il allait marcher dedans : il s'arrête avant
+        if (beyond && r.jump) { r.jump = false; this.jumpHold = 0; }                          // et ne saute pas par-dessus
+      }
+      if (ka < hold + 70 && Math.abs(up) < 70 && ((r.special && Math.abs(lx0) > 0.5 && lx0 * ks > 0) || ((r.attack || r.grab) && f.vx * ks > 3.5))) calm();   // ni ruée, ni attaque ou saisie en course à travers le baril
+    } else if (S === 'air') {
+      const near = kg.r + half + 40;
+      if (ka < near + 50 && up > -150 && up < 30) calm();                                    // pas de coup aérien qui l'emporterait dessus
+      if (ka < near && up < -8 && f.vy >= -2) { r.lx = ka < 4 ? (f.x < (m.x1 + m.x2) / 2 ? 1 : -1) : -ks; r.ly = 0; }   // il retombe dessus : il s'écarte en l'air
+      else if (soon && ka < R + 16) { r.lx = -ks; r.ly = 0; }                                // la mèche s'achève : il dérive hors du souffle
+      else if (lx0 * ks > 0.1 && ka < near + 30 && up > -120) r.lx = 0;
+    }
+    return r;
+  }
+  think(g, f) {
     const r = this.raw, lv = this.lv;
     r.attack = r.special = r.grab = false; r.taunt = false; r.rx = r.ry = 0; r.ly = 0;
     r.jump = this.jumpHold > 0; if (this.jumpHold > 0) this.jumpHold--;
@@ -3257,6 +3326,14 @@ class AI {
       if (S !== 'ground' && S !== 'attack') this.spHold = 0;
     }
     if (S === 'attack' && f.move && f.move.proj && f.move.proj.tilt && f.mt <= f.move.proj.at) r.ly = this.aimLy || 0;   // tir visé : garde l'inclinaison jusqu'au départ de la flèche
+    if (S === 'attack' && f.move && f.move.proj && f.move.proj.reach && f.mt <= f.move.proj.at && lv >= 3) {      // météore : il règle la portée sur l'adversaire
+      const pj = f.move.proj, fall = pj.y * (ch.h / 92) / pj.vy, lead = fall + pj.at - f.mt, tx = o.x + (o.grounded ? o.vx * lead * 0.35 : o.vx * lead * 0.6);
+      const k = ((tx - f.x) * f.facing - pj.x) / fall / pj.vx - 1;
+      r.lx = clamp(k / pj.reach[k < 0 ? 0 : 1], -1, 1) * f.facing; return r;
+    }
+    if (S === 'attack' && f.move && f.move.sustain && f.move.creep && this.spHold > 0) {                          // gueule ouverte : il la tient tant que l'adversaire est devant, et avance à petits pas
+      if (dx * f.facing < -20 || adx > 230 || o.state === 'dead') this.spHold = 0; else { r.special = true; r.lx = adx > 56 ? f.facing : 0; return r; }
+    }
     if (S === 'attack' && f.move && f.move.burrow) { r.lx = adx > 16 ? dir : 0; return r; }                    // terrier : file sous l'adversaire
     if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
     if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) {
@@ -3365,6 +3442,7 @@ class AI {
         } else if (f.y > -10 && f.vy >= 0) {
           if (f.jumps > 0) { r.jump = true; this.cd = 10; }
           else if (ch.glide && f.glideT < 140 && hdist > 90 && f.y < 0) { this.jumpHold = 12; r.jump = true; }   // plane vers le terrain
+          else if (ch.moves.uspecial.noRecover) { if (sm.once === 'side' && sm.vel && !f.used.side && hdist > 60) { r.special = true; r.lx = toward; this.cd = 12; } }   // pas de spécial haut pour remonter : le piqué, en dernier recours
           else if (!f.used.up && (f.y > 60 || hdist < 120)) {
             r.special = true; r.ly = -1; r.lx = toward * (hdist > 160 ? 0.8 : 0.35); this.cd = 10;
           }
@@ -3764,6 +3842,15 @@ function consumeEvents(g, snd) {
       case 'shade':                                     // pas de l'ombre : bouffée de fumée sombre
         for (let i = 0; i < 10; i++) addPart({ kind: 'smoke', x: e.x + rnd(-16, 16), y: e.y + rnd(-30, 30), vx: rnd(-1.2, 1.2) - (e.a || 0) * 0.8, vy: rnd(-1.2, 0.2), life: rnd(14, 22), max: 22, col: i % 3 ? '#3b3152' : '#7c6aa6', size: rnd(8, 15) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#a78bfa', size: 40 }); snd && snd.play('shade'); break;
+      case 'crow': {                                    // cocorico : des ondes qui s'élargissent autour d'elle, et des notes aigres
+        for (let i = 0; i < 3; i++) addPart({ kind: 'ring', x: e.x, y: e.y, life: 12 + i * 5, max: 12 + i * 5, col: i % 2 ? '#fde68a' : '#ffffff', size: 50 + i * 20 });
+        for (let i = 0; i < 10; i++) { const a = rnd(-Math.PI, 0) + (i % 2 ? 0.5 : -0.5), sp = rnd(4, 8); addPart({ kind: 'sparkle', x: e.x + Math.cos(a) * 20, y: e.y - 20 + Math.sin(a) * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(12, 20), max: 20, col: i % 2 ? '#ffffff' : '#fde68a', size: rnd(6, 11) }); }
+        View.shake = Math.max(View.shake, 4);
+        const cf = g.fighters.find(q => q.state === 'attack' && q.move && q.move.pose === 'crow' && Math.abs(q.x - e.x) < 4);
+        if (snd) { if (cf && snd.voice) { snd.voice(cf, 'taunt', 1, true); } snd.play('parry'); }
+        break;
+      }
+      case 'daze': for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; addPart({ kind: 'sparkle', x: e.x + Math.cos(a) * 18, y: e.y - 6 + Math.sin(a) * 8, vx: Math.cos(a) * 2.5, vy: -1.5 + Math.sin(a), life: 18, max: 18, col: i % 2 ? '#ffffff' : '#fde68a', size: 9 }); } break;
       case 'snap': case 'snare':                        // piège à mâchoires : il claque
         for (let i = 0; i < 8; i++) { const a = rnd(-Math.PI, 0), sp = rnd(2, 6); addPart({ kind: 'spark', x: e.x, y: e.y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#cbd5e1', size: rnd(2, 4) }); }
         addPart({ kind: 'ring', x: e.x, y: e.y - 6, life: 10, max: 10, col: '#e2e8f0', size: 30 }); View.shake = Math.max(View.shake, 4); snd && snd.play('snap'); break;
@@ -4393,6 +4480,19 @@ function drawProj(ctx, p, g) {
     ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.ellipse(0, r * 0.5, r * 1.05, r * 0.3, 0, 0, TAU); ctx.fill();
     for (let i = 0; i < 9; i++) { const a = i * 2.4 + p.x * 0.01, ph = (p.t * 0.09 + i * 0.37) % 1, bx = Math.cos(a) * r * 0.85, by = r * 0.45 - ph * r * (0.9 + (i % 3) * 0.3), br = (4 + (i % 4) * 2.2) * (1 - ph * 0.5);
       ctx.globalAlpha = (1 - ph) * fade; ctx.fillStyle = i % 3 ? '#fffaf0' : '#f6d58a'; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(120,80,30,0.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  } else if (p.kind === 'cinder') {            // cratère de braises : un lit rougeoyant et des flammes qui dansent au ras du sol
+    const fade = clamp(p.life / 10, 0, 1), grow = clamp(p.t / 4, 0, 1), r = p.r * grow, y0 = p.r * 0.5;
+    const gr = ctx.createRadialGradient(0, y0, r * 0.1, 0, y0, r * 1.15); gr.addColorStop(0, 'rgba(255,226,150,0.95)'); gr.addColorStop(0.5, 'rgba(249,115,22,0.75)'); gr.addColorStop(1, 'rgba(249,115,22,0)');
+    ctx.globalAlpha = fade; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.26); ctx.translate(0, -y0); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, y0, r * 1.15, 0, TAU); ctx.fill(); ctx.restore();
+    for (let i = 0; i < 9; i++) {
+      const bx = (i - 4) / 4 * r * 0.88 + Math.sin(p.t * 0.13 + i * 1.9) * 2.5, fl = 0.72 + 0.28 * Math.sin(p.t * 0.45 + i * 2.3), fw = (9 + (i % 3) * 3.5) * grow, fh = (26 + ((i * 7) % 4) * 9) * fl * grow * (1 - Math.abs(i - 4) * 0.09);
+      const tip = bx + Math.sin(p.t * 0.3 + i) * 4;
+      for (let k = 0; k < 2; k++) { const w2 = fw * (k ? 0.5 : 1), h2 = fh * (k ? 0.55 : 1);
+        ctx.globalAlpha = fade * (k ? 0.95 : 0.85); ctx.fillStyle = k ? '#fff3c4' : i % 2 ? '#fb923c' : L.accent;
+        ctx.beginPath(); ctx.moveTo(bx - w2, y0); ctx.quadraticCurveTo(bx - w2 * 0.9, y0 - h2 * 0.45, tip, y0 - h2); ctx.quadraticCurveTo(bx + w2 * 0.9, y0 - h2 * 0.45, bx + w2, y0); ctx.closePath(); ctx.fill(); }
+    }
+    for (let i = 0; i < 5; i++) { const ph = (p.t * 0.05 + i * 0.23) % 1, ex = Math.cos(i * 2.4 + p.x * 0.013) * r * 0.7 + Math.sin(p.t * 0.2 + i) * 4; ctx.globalAlpha = (1 - ph) * fade; ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(ex, y0 - 18 - ph * 52, 2.2 * (1 - ph * 0.5), 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 1;
   } else if (p.kind === 'swap') {              // orbe de permutation : deux moitiés qui se poursuivent
     const r = p.r * (1 + Math.sin(p.t * 0.3) * 0.06), a = p.t * 0.22;
@@ -5445,6 +5545,30 @@ function attackPose(P, f, U) {
   let own = false;                           // la pose gère déjà tout le corps
   const golem = ch.look.kind === 'brute';
   switch (m.pose) {
+    case 'peck': case 'peckUp': {            // coups de bec : la tête recule, puis tout le corps part derrière le bec (devant, ou vers le ciel)
+      own = true;
+      const k = t < s0 ? -0.6 * easeOut(u) : t <= e1 ? 1 : 1 - easeIO((t - e1) / Math.max(1, m.total - e1)), kp = Math.max(0, k), kn = Math.max(0, -k) / 0.6;
+      if (m.pose === 'peck') {
+        P.lean = 0.1 + 0.6 * kp - 0.25 * kn; P.hx = w * (0.5 * kp - 0.2 * kn); P.head = 0.2 * kp - 0.4 * kn; P.hy -= H * 0.06 * kp;
+        P.hF = { x: -w * (0.15 + 0.7 * kp), y: P.hy + T * (0.3 + 0.5 * kp) }; P.hB = { x: -w * (0.35 + 0.6 * kp), y: P.hy + T * (0.25 + 0.45 * kp) };
+      } else {
+        P.hy += H * (0.16 * kp - 0.2 * kn); P.sy = 1 + 0.16 * kp - 0.1 * kn; P.lean = -0.2 * kp + 0.12 * kn; P.head = -1.3 * kp + 0.35 * kn;
+        P.hF = { x: w * (0.3 - 0.35 * kp), y: P.hy + T * (0.35 - 0.2 * kp) }; P.hB = { x: -w * (0.35 + 0.1 * kp), y: P.hy + T * (0.3 - 0.2 * kp) };
+      }
+      P.beak = t >= s0 - 1 && t <= e1 + 1 ? 0.3 : 0.06; P.face = 'atk'; if (kind === 'bird') P.magic = 0;
+      break;
+    }
+    case 'crow': {                           // cocorico : elle se ramasse, puis se dresse d'un coup, bec au ciel, ailes écartées qui battent
+      own = true;
+      if (t < s0) { const k = easeIO(u); P.hy -= H * 0.16 * k; P.lean = 0.22 * k; P.head = 0.35 * k; P.hF = { x: w * 0.25, y: H + T * (0.5 - 0.2 * k) }; P.hB = { x: -w * 0.35, y: H + T * (0.45 - 0.2 * k) }; P.sy = 1 - 0.07 * k; P.face = 'focus'; }
+      else {
+        const k = t <= e1 + 14 ? 1 : 1 - easeIO((t - e1 - 14) / Math.max(1, m.total - e1 - 14)), up = easeOut(clamp((t - s0) / 4, 0, 1)), fl = Math.sin((t - s0) * 1.1) * 0.22 * k;
+        P.hy += H * 0.07 * up * k; P.lean = -0.3 * up * k; P.head = -1.0 * up * k; P.sy = 1 + 0.08 * up * k; if (t <= e1 + 14) P.beak = 0.5 + 0.12 * Math.sin((t - s0) * 1.6);
+        P.hF = { x: w * (0.5 + 0.55 * k), y: H + T * (0.55 + (0.75 + fl) * k) }; P.hB = { x: -w * (0.45 + 0.6 * k), y: H + T * (0.5 + (0.8 - fl) * k) };
+        P.face = k > 0.4 ? 'shout' : 'atk'; if (kind === 'bird') P.magic = 0;
+      }
+      break;
+    }
     case 'spin': {
       own = true;
       const flipSpin = air && (kind === 'scarf' || kind === 'ember');
@@ -7022,7 +7146,7 @@ SKIN3D.bird = function (c) {
     g3ell(at(0.2, 0.24, s * 0.8), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.2), vmul(hf.S, hr * 0.24), L.accent, { ol: 0 });           // marque de l'œil, étirée vers l'arrière
     g3ell(at(0.6, -0.38, s * 0.62), vmul(hf.F, hr * 0.14), vmul(hf.U, hr * 0.14), vmul(hf.S, hr * 0.2), g3mixc(L.main, L.accent, 0.5), { ol: 0 });   // joue
   }
-  const open = ex === 'shout' || ex === 'hurt' ? 0.3 : ex === 'atk' ? 0.12 : 0;
+  const open = P.beak !== undefined ? P.beak : ex === 'shout' || ex === 'hurt' ? 0.3 : ex === 'atk' ? 0.12 : 0;
   g3tube(at(0.72, -0.34, 0), at(1.5, -0.3 - open, 0), hr * 0.25, hr * 0.03, shade(L.skin, -0.22), { ol: 1.1 });                       // bec inférieur
   g3tube(at(0.7, -0.14, 0), at(1.9, -0.2 + open * 0.4, 0), hr * 0.36, hr * 0.03, L.skin, { ol: 1.1 });                               // bec supérieur
   g3ball(at(0.76, -0.14, 0), hr * 0.36, L.skin, { ol: 0 });
@@ -8250,7 +8374,7 @@ SQU.moves = {
   jab: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 6, k: [[0, 5], [4, 10.5], [5.9, 13], [18, 18]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 3, out: 10, k: [[0, 3], [6, 7], [8.8, 10], [17, 16], [28, 30]] },
   ftilt: { clip: 'Melee_Block_Attack', blend: 3, k: [[0, 2], [7, 10], [9.8, 14.5], [17.1, 18], [30, 32]] },
-  utilt: { clip: 'Melee_1H_Attack_Chop', out: 8, k: [[0, 1], [6, 5.5], [9.8, 13.5], [14.6, 13.5], [28, 2]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [6, 17], [11, 9], [18, 7], [28, 3]] },                                    // coupe montante : la hache remonte du sol
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [6, 12], [8.6, 14], [24, 0]], k: [[0, 4], [6, 11], [8.6, 14], [24, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [38, 20]] },
   fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 14, lunge: [[0, 0], [10.5, -4], [14, 10], [17.8, 14], [50, 0]], k: [[0, 0], [10.5, 10], [14, 13], [17.8, 17.5], [31.1, 24], [50, 36]] },
@@ -8280,8 +8404,8 @@ SQU.custom = {
 };
 NEC.moves = {
   jab: { clip: 'Melee_1H_Attack_Stab', blend: 3, out: 6, k: [[0, 5], [4, 12.5], [5.9, 14.5], [18, 24]] },
-  ftilt: { clip: 'Ranged_Magic_Shoot', blend: 3, out: 8, k: [[0, 1], [8, 9], [10.9, 12], [19.5, 18], [31, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', out: 10, k: [[0, 4], [7, 16], [11.8, 22], [20.4, 40], [30, 60]] },
+  ftilt: { clip: 'Melee_2H_Attack_Stab', blend: 3, out: 8, k: [[0, 0], [8, 5], [11, 13], [19.5, 22], [31, 36]] },                                // estoc de la hampe
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 10, k: [[0, 19], [7, 17], [12, 9], [20, 7], [30, 3]] },                                   // la hampe remonte du sol jusqu'au-dessus de la tête
   dtilt: { clip: 'PickUp', blend: 3, out: 8, k: [[0, 3], [6, 12], [8.9, 16], [16.5, 22], [26, 36]] },
   dash: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [9, 13], [18, 24], [40, 46]] },
   fsmash: { clip: 'Ranged_Magic_Shoot', s0: 17, k: [[0, 0], [13.6, 5], [17, 9], [20.9, 13], [36.5, 18], [54, 28]] },
@@ -8310,7 +8434,7 @@ ROG.moves = {
   jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 2, out: 6, k: [[0, 5], [2, 7.5], [4, 10], [17, 18]] },
   jab3: { clip: 'Melee_Dualwield_Attack_Stab', blend: 3, out: 8, lunge: [[0, 0], [4, 8], [7, 10], [30, 0]], k: [[0, 6], [4, 11], [6.9, 14], [16, 20], [30, 40]] },
   ftilt: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 5], [5, 10.5], [8.5, 13], [16, 17], [26, 22]] },
-  utilt: { clip: 'Melee_Dualwield_Attack_Slice', blend: 3, out: 8, k: [[0, 3], [4, 6.5], [10, 14], [16, 15.5], [24, 4]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [4, 17], [10, 9], [16, 7], [24, 3]] },                                   // coupe montante d'une seule dague
   dtilt: { clip: 'PickUp', blend: 3, out: 6, k: [[0, 5], [4, 12], [6.5, 16], [12, 22], [18, 32]] },
   dash: { clip: 'Melee_2H_Attack_Stab', blend: 3, out: 8, pitch: -0.22, k: [[0, 6], [5, 13], [12, 16], [22, 24], [34, 44]] },
   fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 12, out: 10, lunge: [[0, 0], [9, -3], [12, 8], [15.5, 12], [44, 0]], k: [[0, 2], [9, 10], [12, 13], [15.5, 17.5], [26, 28], [44, 38]] },
@@ -8513,7 +8637,7 @@ MIN.moves = {
   jab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 2, out: 5, k: [[0, 8], [3, 16], [5, 18], [16, 30]] },
   jab2: { clip: 'Melee_Block_Attack', blend: 2, out: 8, k: [[0, 6], [4, 12], [6, 14.5], [14, 18], [26, 32]] },
   ftilt: { clip: 'Ranged_Magic_Shoot', blend: 3, out: 8, k: [[0, 1], [7, 9], [9, 12], [18, 18], [28, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', out: 8, k: [[0, 4], [5, 16], [10, 22], [18, 40], [26, 60]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [5, 17], [10, 9], [18, 7], [26, 3]] },                                    // un revers de main qui remonte au-dessus d'elle
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [5, 10], [7, 12], [20, 0]], k: [[0, 4], [5, 11], [7, 14], [20, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
@@ -8596,7 +8720,7 @@ MEC.moves = {
   dtilt: { clip: 'Pickup', blend: 3, out: 7, k: [[0, 6], [7, 15], [10, 22], [20, 36], [30, 48]] },
   dash: { clip: 'Run_Holding', loop: true, blend: 3, out: 8, pitch: -0.16, k: [[0, 0], [42, 46]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 16, out: 10, k: [[0, 3], [10, 13], [16, 20], [19, 27], [32, 38], [52, 49]] },
-  usmash: { clip: 'Ranged_Magic_Raise', s0: 12, out: 12, k: [[0, 2], [12, 10], [16, 18], [30, 40], [48, 62]] },
+  usmash: { clip: 'Cheering', s0: 12, out: 12, k: [[0, 4], [12, 11], [17, 17], [30, 30], [48, 44]] },                                              // les deux poings jetés vers le ciel (le coup normal ne lève qu'un bras)
   dsmash: { clip: 'Melee_2H_Attack_Spin', s0: 10, pitch: 0.14, out: 10, k: [[0, 12], [10, 21], [12, 24], [16, 28], [18, 31], [30, 44], [50, 62]] },
   nair: { clip: 'Melee_Blocking', loop: true, spin: [4, 24, 2], out: 10, k: [[0, 0], [42, 30]] },
   fair: { clip: 'SwordSlash', pitch: -0.15, out: 8, k: [[0, 3], [9, 9], [12, 12.5], [24, 17], [38, 23]] },
@@ -8662,7 +8786,7 @@ PIR.moves = Object.assign({}, UAG, {
   jab: { clip: 'Melee_Block_Attack', blend: 2, out: 6, k: [[0, 3], [4, 8], [6, 11], [18, 26]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 5], [5, 10.5], [8, 13], [18, 17], [30, 22]] },
   ftilt: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 3, out: 8, k: [[0, 2], [7, 6.5], [10, 10.5], [14, 13], [22, 24], [30, 36]] },
-  utilt: { clip: 'Melee_Dualwield_Attack_Slice', blend: 3, out: 8, k: [[0, 3], [6, 6.5], [11, 14], [19, 15.5], [28, 4]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [6, 17], [11, 9], [19, 7], [28, 3]] },                                  // coupe montante : le fendoir joué à rebours, du sol jusqu'au-dessus de la tête
   dtilt: { clip: 'Melee_2H_Attack_Stab', pitch: -0.4, blend: 3, out: 8, k: [[0, 0], [6, 5], [9, 13], [16, 22], [24, 36]] },
   dash: { clip: 'Melee_1H_Attack_Stab', blend: 3, out: 10, k: [[0, 5], [7, 12], [10, 17], [13, 17.5], [26, 24], [38, 40]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 15, out: 10, k: [[0, 2], [11, 13], [15, 20], [18, 27], [32, 36], [50, 49]] },
@@ -8708,7 +8832,7 @@ MNK.moves = {
   jab: { clip: 'Attack', blend: 2, out: 5, k: [[0, 10], [3, 14.5], [5, 16], [16, 23]] },
   jab2: { clip: 'Attack2', blend: 2, out: 7, lunge: [[0, 0], [5, 7], [8, 9], [30, 0]], k: [[0, 9], [5, 14.5], [7, 16.5], [18, 20], [30, 25]] },
   ftilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, out: 8, k: [[0, 5], [7, 12], [10, 15.5], [18, 21], [28, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', blend: 3, out: 8, k: [[0, 3], [5, 10], [10, 15], [18, 34], [26, 56]] },
+  utilt: { clip: 'Melee_Unarmed_Attack_Kick', pitch: 0.6, blend: 3, out: 8, k: [[0, 5], [5, 12], [10, 15.5], [18, 21], [26, 28]] },               // coup de pied haut, buste en arrière
   dtilt: { clip: 'PickUp', blend: 3, out: 6, k: [[0, 5], [5, 12], [7, 16], [14, 22], [22, 32]] },
   dash: { clip: 'Roll', blend: 3, out: 8, k: [[0, 6], [8, 12], [16, 20], [26, 26], [38, 30]] },
   fsmash: { clip: 'Attack2', s0: 14, out: 10, lunge: [[0, 0], [10, -4], [14, 10], [17, 14], [46, 0]], k: [[0, 3], [10, 10], [14, 14.5], [17, 16.5], [30, 20], [46, 25]] },
@@ -8720,7 +8844,7 @@ MNK.moves = {
   uair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: 1.25, out: 8, k: [[0, 6], [5, 12], [9, 15.5], [18, 21], [30, 28]] },
   dair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: -1.9, out: 10, k: [[0, 5], [10, 12.5], [20, 15.5], [28, 20], [40, 27]] },
   nspecial: { clip: 'Attack', blend: 3, out: 10, lunge: [[0, 0], [12, -7], [17, -7], [20, 9], [23, 12], [54, 0]], k: [[0, 6], [12, 11], [17, 11.5], [20, 14.5], [23, 16], [36, 20], [54, 23]] },   // poing de pierre : campé, bras armé, puis le poing part
-  sspecial: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, out: 8, k: [[0, 6], [10, 16], [13, 18], [46, 34]] },                                     // retournement : la saisie
+  sspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [8, 31, 4], blend: 3, out: 10, k: [[0, 5], [8, 12.5], [31, 15.5], [40, 20], [54, 26]] },                                     // tourbillon : la toupie qui avance
   uspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [5, 24, 3], out: 10, k: [[0, 5], [6, 12], [24, 15.5], [36, 20], [50, 26]] },
   dspecial: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 3], [8, 9], [11, 13], [14, 16], [24, 22], [36, 31]] },                                 // paume différée : la main levée s'abat à plat
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [6, 16], [9, 18], [34, 34]] },
@@ -8868,7 +8992,7 @@ BAR.moves = {
   jab: { clip: 'Melee_2H_Attack_Stab', blend: 2, out: 6, k: [[0, 5], [4, 12], [6, 15], [20, 31]] },
   jab2: { clip: 'Chop', blend: 3, out: 8, k: [[0, 16], [8, 25], [11, 30], [34, 40]] },
   ftilt: { clip: 'Melee_2H_Attack_Slice', blend: 3, out: 8, k: [[0, 2], [10, 10.5], [14, 15], [24, 20], [38, 33]] },
-  utilt: { clip: 'Pickaxe', blend: 3, out: 8, k: [[0, 6], [8, 9], [14, 19], [24, 22], [36, 28]] },
+  utilt: { clip: 'Melee_2H_Attack_Chop', blend: 3, out: 8, k: [[0, 29], [8, 27], [14, 19], [24, 16], [36, 6]] },                                 // fauchée montante : la hache remonte à deux mains
   dtilt: { clip: 'Dig', blend: 3, out: 8, k: [[0, 6], [8, 15], [11, 23], [20, 31], [30, 36]] },
   dash: { clip: 'Dodge_Forward', pitch: -0.3, out: 10, k: [[0, 0], [8, 6], [18, 9], [44, 12]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 19, out: 10, k: [[0, 1], [15, 18], [19, 22], [22, 27], [34, 30], [58, 49]] },
@@ -8893,7 +9017,7 @@ ARC.moves = {
   jab: { clip: 'Ranged_1H_Shoot', blend: 2, out: 5, k: [[0, 2], [3, 8], [5, 13], [16, 22]] },
   jab2: { clip: 'Interact', blend: 2, out: 8, k: [[0, 4], [5, 11], [8, 15], [28, 34]] },
   ftilt: { clip: 'Melee_Block_Attack', blend: 3, out: 8, k: [[0, 6], [7, 12], [10, 15], [18, 20], [30, 32]] },
-  utilt: { clip: 'Ranged_Magic_Summon', blend: 3, out: 8, k: [[0, 90], [6, 100], [12, 108], [28, 124]] },
+  utilt: { clip: 'Ranged_Magic_Raise', blend: 3, out: 8, k: [[0, 4], [6, 16], [12, 22], [20, 40], [28, 60]] },                                    // la baguette levée d'un geste bref
   dtilt: { clip: 'Fishing_Cast', pitch: -0.35, blend: 3, out: 6, k: [[0, 4], [6, 13], [9, 19], [16, 26], [24, 34]] },
   dash: { clip: 'Ranged_Magic_Spellcasting', loop: true, pitch: -0.4, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Ranged_Magic_Summon', s0: 14, out: 10, k: [[0, 2], [14, 16], [18, 30], [30, 50], [50, 66]] },
@@ -8923,7 +9047,7 @@ MQF.moves = {
   dtilt: { clip: 'Farm_Harvest', blend: 3, out: 6, k: [[0, 6], [5, 15], [7, 20], [14, 30], [20, 40]] },
   dash: { clip: 'Idle_Lantern_Loop', loop: true, legs: 1, pitch: -0.4, k: [[0, 0], [40, 30]] },
   fsmash: { clip: 'OverhandThrow', ramp: 3, s0: 16, out: 10, lunge: [[0, 0], [12, -4], [16, 8], [19, 12], [50, 0]], k: [[0, 2], [12, 10], [16, 15], [19, 22], [32, 30], [50, 40]] },
-  usmash: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Sword_Heavy_Combo', ka: [[0, 63], [17, 70], [23, 78], [52, 79]] },
+  usmash: { clip: 'Sword_Heavy_Combo', blend: 3, out: 10, k: [[0, 63], [17, 70], [23, 78], [52, 79]] },                                            // tout le corps s'y met (les coups normaux ne sont qu'un geste des bras)
   dsmash: { clip: 'Farm_PlantSeed', s0: 10, out: 10, k: [[0, 4], [10, 16], [13, 20], [30, 40], [46, 70]] },
   nair: { clip: 'Idle_Lantern_Loop', legs: 1, spin: [4, 24, 2], out: 10, k: [[0, 0], [42, 20]] },
   fair: { clip: 'OverhandThrow', ramp: 3, legs: 1, out: 10, k: [[0, 4], [7, 14], [10, 20], [20, 26], [40, 38]] },
@@ -10254,7 +10378,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v73' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v74' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;

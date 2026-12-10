@@ -326,7 +326,7 @@ SKIN3D.bird = function (c) {
     g3ell(at(0.2, 0.24, s * 0.8), vmul(hf.F, hr * 0.62), vmul(hf.U, hr * 0.2), vmul(hf.S, hr * 0.24), L.accent, { ol: 0 });           // marque de l'œil, étirée vers l'arrière
     g3ell(at(0.6, -0.38, s * 0.62), vmul(hf.F, hr * 0.14), vmul(hf.U, hr * 0.14), vmul(hf.S, hr * 0.2), g3mixc(L.main, L.accent, 0.5), { ol: 0 });   // joue
   }
-  const open = ex === 'shout' || ex === 'hurt' ? 0.3 : ex === 'atk' ? 0.12 : 0;
+  const open = P.beak !== undefined ? P.beak : ex === 'shout' || ex === 'hurt' ? 0.3 : ex === 'atk' ? 0.12 : 0;
   g3tube(at(0.72, -0.34, 0), at(1.5, -0.3 - open, 0), hr * 0.25, hr * 0.03, shade(L.skin, -0.22), { ol: 1.1 });                       // bec inférieur
   g3tube(at(0.7, -0.14, 0), at(1.9, -0.2 + open * 0.4, 0), hr * 0.36, hr * 0.03, L.skin, { ol: 1.1 });                               // bec supérieur
   g3ball(at(0.76, -0.14, 0), hr * 0.36, L.skin, { ol: 0 });

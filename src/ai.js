@@ -67,7 +67,8 @@ class AI {
       if (adx > 140 && !own('wisp') && !(o.curse >= 60) && rnd() < p * 0.12) return sp(dir * 0.3, 0, 30);                                // feu follet
       if (adx > 210 && !own('skull') && rnd() < p * 0.06) return sp(0, 1, 30);                                                        // crâne veilleur
     } else if (id === 'zig') {
-      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50);   // morsure : passe la garde et rend des forces
+      if (adx < 62 && ady < 36 && o.grounded && (o.state === 'shield' ? rnd() < p * 0.5 : rnd() < p * (f.pct > 40 ? 0.1 : 0.05))) return sp(0, 0, 50, Math.floor(rnd(12)));   // morsure : passe la garde et rend des forces
+      if (f.grounded && o.grounded && adx > 62 && adx < 150 && ady < 36 && o.vx * dir < -2.5 && rnd() < p * 0.09) return sp(dir * 0.3, 0, 60, 16 + Math.floor(rnd(30)));   // l'adversaire accourt : il l'attend gueule ouverte
       const shot = g.projs.some(q => q.owner !== f.id && q.dmg > 0 && Math.abs(q.x - f.x) < 190 && Math.abs(q.y - (f.y - 60)) < 34 && sgn(q.vx) === sgn(f.x - q.x));
       if (adx > 100 && adx < 240 && ady < 36 && o.grounded && rnd() < p * (shot ? 0.6 : 0.06)) return sp(dir, 0, 50);                // glissade, sous les projectiles
       if (adx > 95 && adx < 300 && ady < 60 && f.grounded && o.grounded && !oOff && !f.used.down && (o.state === 'shield' || shot ? rnd() < p * 0.3 : rnd() < p * 0.045)) return sp(0, 1, 50);   // diablerie : dans le dos d'une garde, ou pour esquiver un tir
@@ -91,9 +92,9 @@ class AI {
       const rune = own('rune'), off = f.x < g.main.x1 || f.x > g.main.x2;
       if (!rune && f.grounded && !off && !oOff && adx > 90 && adx < 380 && ady < 80 && rnd() < p * 0.08) return sp(dir, 0, 36);                           // pose un glyphe
       if (!own('swap') && adx > 110 && adx < 560 && ady < 70 && rnd() < p * (oOff && !off ? 0.02 : 0.1)) return sp(dir * 0.3, 0, 40); // permutation
-      if (adx > 215 && adx < 320 && dy > -60 && dy < 60 && rnd() < p * 0.07) return sp(dir * 0.3, 1, 60);                           // météore
+      if (adx > 160 && adx < 365 && dy > -60 && dy < 60 && rnd() < p * (o.state === 'stun' || o.state === 'buried' || o.state === 'down' ? 0.3 : 0.08)) return sp(dir * 0.3, 1, 60);   // météore (la portée se règle pendant l'incantation)
     } else if (id === 'senn') {
-      if (f.grounded && o.grounded && adx > 40 && adx < 78 && ady < 30 && (o.state === 'shield' ? rnd() < p * 0.6 : rnd() < p * 0.07)) return sp(dir, 0, 50);   // retournement, surtout sur un bouclier
+      if (adx > 70 && adx < 190 && ady < 34 && o.state !== 'shield' && !(f.used.side && !f.grounded) && rnd() < p * (o.state === 'attack' || o.state === 'lag' ? 0.16 : 0.07)) return sp(dir, 0, 56);   // tourbillon : il comble la distance en toupie
       if (o.state === 'attack' && o.move && !o.move.parts.some(q => q.grab) && adx < 125 && ady < 46 && f.pct < 110 && rnd() < p * 0.13) return sp(dir * 0.3, 0, 62, 6 + Math.floor(rnd(16)));   // poing de pierre : il encaisse le coup qui part et riposte
       if (adx > 58 && adx < 118 && ady < 34 && o.state !== 'shield' && rnd() < p * 0.07) return sp(dir * 0.3, 0, 58, Math.floor(rnd(18)));                                          // … ou le lance à bonne distance
       if (!o.doom && adx < 78 && ady < 36 && o.state !== 'shield' && rnd() < p * 0.2) return sp(0, 1, 44);                                                                         // paume différée
@@ -117,10 +118,49 @@ class AI {
       if (adx > 50 && adx < 140 && ady < 46 && !o.hex && rnd() < p * 0.1) return sp(dir * 0.3, 0, 44);                                                       // maléfice
     } else if (id === 'plume') {
       if (oOff && adx < 380 && ady < 70 && rnd() < p * 0.18) return sp(dir * 0.3, 0, 30);                                             // bourrasque sur un adversaire hors terrain
+      if (f.grounded && o.grounded && adx < 84 && ady < 40 && o.state !== 'stun' && o.state !== 'shield' && rnd() < p * (o.pct > 45 ? 0.16 : 0.05)) return sp(0, -1, 64);   // cocorico : sonne l'adversaire au sol, surtout s'il est déjà blessé
+      if (f.grounded && adx < 70 && ady < 30 && rnd() < p * 0.05) return sp(dir * 0.3, 1, 50);                                        // tourbillon de plumes, au contact
     }
     return false;
   }
-  act(g, f) {
+  act(g, f) { return this.wary(g, f, this.think(g, f)); }
+  // Baril à mèche adverse : il ne fonce plus dedans — il s'arrête avant, s'en écarte quand la mèche finit, et lève sa garde s'il est trop tard.
+  wary(g, f, r) {
+    if (this.lv < 4 || g.over) return r;
+    let kg = null; for (const q of g.projs) if (q.owner !== f.id && q.life > 0 && (q.fuse && q.touch && q.burst || q.kind === 'blast' && q.r > 60)) { kg = q; break; }
+    if (!kg) return r;
+    const boom = !kg.burst, m = g.main, S = f.state, kd = kg.x - f.x, ka = Math.abs(kd), ks = kd >= 0 ? 1 : -1, half = f.ch.w * 0.5, R = (boom ? kg.r : kg.burst.r) + half, up = f.y - kg.y;
+    if (f.x < m.x1 || f.x > m.x2 || ka > R + 150 || Math.abs(up) > 170) return r;            // hors du terrain, revenir passe avant tout
+    if (S !== 'ground' && S !== 'air' && S !== 'shield' && S !== 'jumpsquat') return r;
+    const ow = g.fighters.find(q => q.id === kg.owner), beyond = !!ow && (ow.x - kg.x) * ks > 0;   // le baril est entre lui et son poseur
+    const calm = () => { r.attack = r.special = r.grab = false; r.rx = r.ry = 0; };
+    const lx0 = r.lx, soon = kg.life < 64;
+    if (boom) {                                                                               // il vient de sauter : ne pas entrer dans le souffle
+      if (ka < R + 20 + Math.max(Math.abs(f.vx), f.ch.run || 7) * 6 && Math.abs(up) < 130) { if (lx0 * ks > 0.1) r.lx = 0; if ((r.special && Math.abs(lx0) > 0.5 && lx0 * ks > 0) || ((r.attack || r.grab) && f.vx * ks > 3.5)) calm(); }
+      return r;
+    }
+    if (f.grounded) {
+      if (soon && ka < R + 16 && Math.abs(up) < 90) {                                         // la mèche s'achève : il sort du souffle, ou lève sa garde s'il est trop tard
+        calm(); r.jump = false; this.jumpHold = 0;
+        if (kg.life < 12) { r.shield = true; this.shieldT = 3; r.lx = 0; } else if (!r.shield) r.lx = -ks;
+        return r;
+      }
+      const brake = Math.max(Math.abs(f.vx), f.ch.run || 7) * 6, hold = (beyond ? R + 12 : kg.r + half + 12) + brake;
+      if (ka < hold && Math.abs(up) < 70) {
+        if (lx0 * ks > 0.1) r.lx = 0;                                                         // il allait marcher dedans : il s'arrête avant
+        if (beyond && r.jump) { r.jump = false; this.jumpHold = 0; }                          // et ne saute pas par-dessus
+      }
+      if (ka < hold + 70 && Math.abs(up) < 70 && ((r.special && Math.abs(lx0) > 0.5 && lx0 * ks > 0) || ((r.attack || r.grab) && f.vx * ks > 3.5))) calm();   // ni ruée, ni attaque ou saisie en course à travers le baril
+    } else if (S === 'air') {
+      const near = kg.r + half + 40;
+      if (ka < near + 50 && up > -150 && up < 30) calm();                                    // pas de coup aérien qui l'emporterait dessus
+      if (ka < near && up < -8 && f.vy >= -2) { r.lx = ka < 4 ? (f.x < (m.x1 + m.x2) / 2 ? 1 : -1) : -ks; r.ly = 0; }   // il retombe dessus : il s'écarte en l'air
+      else if (soon && ka < R + 16) { r.lx = -ks; r.ly = 0; }                                // la mèche s'achève : il dérive hors du souffle
+      else if (lx0 * ks > 0.1 && ka < near + 30 && up > -120) r.lx = 0;
+    }
+    return r;
+  }
+  think(g, f) {
     const r = this.raw, lv = this.lv;
     r.attack = r.special = r.grab = false; r.taunt = false; r.rx = r.ry = 0; r.ly = 0;
     r.jump = this.jumpHold > 0; if (this.jumpHold > 0) this.jumpHold--;
@@ -150,6 +190,14 @@ class AI {
       if (S !== 'ground' && S !== 'attack') this.spHold = 0;
     }
     if (S === 'attack' && f.move && f.move.proj && f.move.proj.tilt && f.mt <= f.move.proj.at) r.ly = this.aimLy || 0;   // tir visé : garde l'inclinaison jusqu'au départ de la flèche
+    if (S === 'attack' && f.move && f.move.proj && f.move.proj.reach && f.mt <= f.move.proj.at && lv >= 3) {      // météore : il règle la portée sur l'adversaire
+      const pj = f.move.proj, fall = pj.y * (ch.h / 92) / pj.vy, lead = fall + pj.at - f.mt, tx = o.x + (o.grounded ? o.vx * lead * 0.35 : o.vx * lead * 0.6);
+      const k = ((tx - f.x) * f.facing - pj.x) / fall / pj.vx - 1;
+      r.lx = clamp(k / pj.reach[k < 0 ? 0 : 1], -1, 1) * f.facing; return r;
+    }
+    if (S === 'attack' && f.move && f.move.sustain && f.move.creep && this.spHold > 0) {                          // gueule ouverte : il la tient tant que l'adversaire est devant, et avance à petits pas
+      if (dx * f.facing < -20 || adx > 230 || o.state === 'dead') this.spHold = 0; else { r.special = true; r.lx = adx > 56 ? f.facing : 0; return r; }
+    }
     if (S === 'attack' && f.move && f.move.burrow) { r.lx = adx > 16 ? dir : 0; return r; }                    // terrier : file sous l'adversaire
     if (S === 'attack' && f.move && f.move.wind) { r.lx = 0; if (adx < 180 && !(o.x < m.x1 - 10 || o.x > m.x2 + 10)) { r.shield = true; this.shieldT = 3; } return r; }   // moulinet : garde la charge si on approche
     if (S === 'attack' && f.move && f.move.nextBtn && f.mt >= f.move.nextFrom && f.mt <= f.move.nextFrom + 6) {
@@ -258,6 +306,7 @@ class AI {
         } else if (f.y > -10 && f.vy >= 0) {
           if (f.jumps > 0) { r.jump = true; this.cd = 10; }
           else if (ch.glide && f.glideT < 140 && hdist > 90 && f.y < 0) { this.jumpHold = 12; r.jump = true; }   // plane vers le terrain
+          else if (ch.moves.uspecial.noRecover) { if (sm.once === 'side' && sm.vel && !f.used.side && hdist > 60) { r.special = true; r.lx = toward; this.cd = 12; } }   // pas de spécial haut pour remonter : le piqué, en dernier recours
           else if (!f.used.up && (f.y > 60 || hdist < 120)) {
             r.special = true; r.ly = -1; r.lx = toward * (hdist > 160 ? 0.8 : 0.35); this.cd = 10;
           }

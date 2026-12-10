@@ -638,6 +638,30 @@ function attackPose(P, f, U) {
   let own = false;                           // la pose gère déjà tout le corps
   const golem = ch.look.kind === 'brute';
   switch (m.pose) {
+    case 'peck': case 'peckUp': {            // coups de bec : la tête recule, puis tout le corps part derrière le bec (devant, ou vers le ciel)
+      own = true;
+      const k = t < s0 ? -0.6 * easeOut(u) : t <= e1 ? 1 : 1 - easeIO((t - e1) / Math.max(1, m.total - e1)), kp = Math.max(0, k), kn = Math.max(0, -k) / 0.6;
+      if (m.pose === 'peck') {
+        P.lean = 0.1 + 0.6 * kp - 0.25 * kn; P.hx = w * (0.5 * kp - 0.2 * kn); P.head = 0.2 * kp - 0.4 * kn; P.hy -= H * 0.06 * kp;
+        P.hF = { x: -w * (0.15 + 0.7 * kp), y: P.hy + T * (0.3 + 0.5 * kp) }; P.hB = { x: -w * (0.35 + 0.6 * kp), y: P.hy + T * (0.25 + 0.45 * kp) };
+      } else {
+        P.hy += H * (0.16 * kp - 0.2 * kn); P.sy = 1 + 0.16 * kp - 0.1 * kn; P.lean = -0.2 * kp + 0.12 * kn; P.head = -1.3 * kp + 0.35 * kn;
+        P.hF = { x: w * (0.3 - 0.35 * kp), y: P.hy + T * (0.35 - 0.2 * kp) }; P.hB = { x: -w * (0.35 + 0.1 * kp), y: P.hy + T * (0.3 - 0.2 * kp) };
+      }
+      P.beak = t >= s0 - 1 && t <= e1 + 1 ? 0.3 : 0.06; P.face = 'atk'; if (kind === 'bird') P.magic = 0;
+      break;
+    }
+    case 'crow': {                           // cocorico : elle se ramasse, puis se dresse d'un coup, bec au ciel, ailes écartées qui battent
+      own = true;
+      if (t < s0) { const k = easeIO(u); P.hy -= H * 0.16 * k; P.lean = 0.22 * k; P.head = 0.35 * k; P.hF = { x: w * 0.25, y: H + T * (0.5 - 0.2 * k) }; P.hB = { x: -w * 0.35, y: H + T * (0.45 - 0.2 * k) }; P.sy = 1 - 0.07 * k; P.face = 'focus'; }
+      else {
+        const k = t <= e1 + 14 ? 1 : 1 - easeIO((t - e1 - 14) / Math.max(1, m.total - e1 - 14)), up = easeOut(clamp((t - s0) / 4, 0, 1)), fl = Math.sin((t - s0) * 1.1) * 0.22 * k;
+        P.hy += H * 0.07 * up * k; P.lean = -0.3 * up * k; P.head = -1.0 * up * k; P.sy = 1 + 0.08 * up * k; if (t <= e1 + 14) P.beak = 0.5 + 0.12 * Math.sin((t - s0) * 1.6);
+        P.hF = { x: w * (0.5 + 0.55 * k), y: H + T * (0.55 + (0.75 + fl) * k) }; P.hB = { x: -w * (0.45 + 0.6 * k), y: H + T * (0.5 + (0.8 - fl) * k) };
+        P.face = k > 0.4 ? 'shout' : 'atk'; if (kind === 'bird') P.magic = 0;
+      }
+      break;
+    }
     case 'spin': {
       own = true;
       const flipSpin = air && (kind === 'scarf' || kind === 'ember');

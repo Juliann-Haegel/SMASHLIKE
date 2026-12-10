@@ -170,7 +170,7 @@ SQU.moves = {
   jab: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 6, k: [[0, 5], [4, 10.5], [5.9, 13], [18, 18]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 3, out: 10, k: [[0, 3], [6, 7], [8.8, 10], [17, 16], [28, 30]] },
   ftilt: { clip: 'Melee_Block_Attack', blend: 3, k: [[0, 2], [7, 10], [9.8, 14.5], [17.1, 18], [30, 32]] },
-  utilt: { clip: 'Melee_1H_Attack_Chop', out: 8, k: [[0, 1], [6, 5.5], [9.8, 13.5], [14.6, 13.5], [28, 2]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [6, 17], [11, 9], [18, 7], [28, 3]] },                                    // coupe montante : la hache remonte du sol
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [6, 12], [8.6, 14], [24, 0]], k: [[0, 4], [6, 11], [8.6, 14], [24, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [38, 20]] },
   fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 14, lunge: [[0, 0], [10.5, -4], [14, 10], [17.8, 14], [50, 0]], k: [[0, 0], [10.5, 10], [14, 13], [17.8, 17.5], [31.1, 24], [50, 36]] },
@@ -200,8 +200,8 @@ SQU.custom = {
 };
 NEC.moves = {
   jab: { clip: 'Melee_1H_Attack_Stab', blend: 3, out: 6, k: [[0, 5], [4, 12.5], [5.9, 14.5], [18, 24]] },
-  ftilt: { clip: 'Ranged_Magic_Shoot', blend: 3, out: 8, k: [[0, 1], [8, 9], [10.9, 12], [19.5, 18], [31, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', out: 10, k: [[0, 4], [7, 16], [11.8, 22], [20.4, 40], [30, 60]] },
+  ftilt: { clip: 'Melee_2H_Attack_Stab', blend: 3, out: 8, k: [[0, 0], [8, 5], [11, 13], [19.5, 22], [31, 36]] },                                // estoc de la hampe
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 10, k: [[0, 19], [7, 17], [12, 9], [20, 7], [30, 3]] },                                   // la hampe remonte du sol jusqu'au-dessus de la tête
   dtilt: { clip: 'PickUp', blend: 3, out: 8, k: [[0, 3], [6, 12], [8.9, 16], [16.5, 22], [26, 36]] },
   dash: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [9, 13], [18, 24], [40, 46]] },
   fsmash: { clip: 'Ranged_Magic_Shoot', s0: 17, k: [[0, 0], [13.6, 5], [17, 9], [20.9, 13], [36.5, 18], [54, 28]] },
@@ -230,7 +230,7 @@ ROG.moves = {
   jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 2, out: 6, k: [[0, 5], [2, 7.5], [4, 10], [17, 18]] },
   jab3: { clip: 'Melee_Dualwield_Attack_Stab', blend: 3, out: 8, lunge: [[0, 0], [4, 8], [7, 10], [30, 0]], k: [[0, 6], [4, 11], [6.9, 14], [16, 20], [30, 40]] },
   ftilt: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 5], [5, 10.5], [8.5, 13], [16, 17], [26, 22]] },
-  utilt: { clip: 'Melee_Dualwield_Attack_Slice', blend: 3, out: 8, k: [[0, 3], [4, 6.5], [10, 14], [16, 15.5], [24, 4]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [4, 17], [10, 9], [16, 7], [24, 3]] },                                   // coupe montante d'une seule dague
   dtilt: { clip: 'PickUp', blend: 3, out: 6, k: [[0, 5], [4, 12], [6.5, 16], [12, 22], [18, 32]] },
   dash: { clip: 'Melee_2H_Attack_Stab', blend: 3, out: 8, pitch: -0.22, k: [[0, 6], [5, 13], [12, 16], [22, 24], [34, 44]] },
   fsmash: { clip: 'Melee_Dualwield_Attack_Chop', s0: 12, out: 10, lunge: [[0, 0], [9, -3], [12, 8], [15.5, 12], [44, 0]], k: [[0, 2], [9, 10], [12, 13], [15.5, 17.5], [26, 28], [44, 38]] },
@@ -433,7 +433,7 @@ MIN.moves = {
   jab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 2, out: 5, k: [[0, 8], [3, 16], [5, 18], [16, 30]] },
   jab2: { clip: 'Melee_Block_Attack', blend: 2, out: 8, k: [[0, 6], [4, 12], [6, 14.5], [14, 18], [26, 32]] },
   ftilt: { clip: 'Ranged_Magic_Shoot', blend: 3, out: 8, k: [[0, 1], [7, 9], [9, 12], [18, 18], [28, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', out: 8, k: [[0, 4], [5, 16], [10, 22], [18, 40], [26, 60]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [5, 17], [10, 9], [18, 7], [26, 3]] },                                    // un revers de main qui remonte au-dessus d'elle
   dtilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, lunge: [[0, 0], [5, 10], [7, 12], [20, 0]], k: [[0, 4], [5, 11], [7, 14], [20, 26]] },
   dash: { clip: 'Melee_Blocking', loop: true, pitch: -0.3, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Melee_2H_Attack_Slice', s0: 15, out: 10, k: [[0, 1], [11, 9], [15, 11.5], [18, 15], [28, 20], [50, 33]] },
@@ -516,7 +516,7 @@ MEC.moves = {
   dtilt: { clip: 'Pickup', blend: 3, out: 7, k: [[0, 6], [7, 15], [10, 22], [20, 36], [30, 48]] },
   dash: { clip: 'Run_Holding', loop: true, blend: 3, out: 8, pitch: -0.16, k: [[0, 0], [42, 46]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 16, out: 10, k: [[0, 3], [10, 13], [16, 20], [19, 27], [32, 38], [52, 49]] },
-  usmash: { clip: 'Ranged_Magic_Raise', s0: 12, out: 12, k: [[0, 2], [12, 10], [16, 18], [30, 40], [48, 62]] },
+  usmash: { clip: 'Cheering', s0: 12, out: 12, k: [[0, 4], [12, 11], [17, 17], [30, 30], [48, 44]] },                                              // les deux poings jetés vers le ciel (le coup normal ne lève qu'un bras)
   dsmash: { clip: 'Melee_2H_Attack_Spin', s0: 10, pitch: 0.14, out: 10, k: [[0, 12], [10, 21], [12, 24], [16, 28], [18, 31], [30, 44], [50, 62]] },
   nair: { clip: 'Melee_Blocking', loop: true, spin: [4, 24, 2], out: 10, k: [[0, 0], [42, 30]] },
   fair: { clip: 'SwordSlash', pitch: -0.15, out: 8, k: [[0, 3], [9, 9], [12, 12.5], [24, 17], [38, 23]] },
@@ -582,7 +582,7 @@ PIR.moves = Object.assign({}, UAG, {
   jab: { clip: 'Melee_Block_Attack', blend: 2, out: 6, k: [[0, 3], [4, 8], [6, 11], [18, 26]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 5], [5, 10.5], [8, 13], [18, 17], [30, 22]] },
   ftilt: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 3, out: 8, k: [[0, 2], [7, 6.5], [10, 10.5], [14, 13], [22, 24], [30, 36]] },
-  utilt: { clip: 'Melee_Dualwield_Attack_Slice', blend: 3, out: 8, k: [[0, 3], [6, 6.5], [11, 14], [19, 15.5], [28, 4]] },
+  utilt: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 19], [6, 17], [11, 9], [19, 7], [28, 3]] },                                  // coupe montante : le fendoir joué à rebours, du sol jusqu'au-dessus de la tête
   dtilt: { clip: 'Melee_2H_Attack_Stab', pitch: -0.4, blend: 3, out: 8, k: [[0, 0], [6, 5], [9, 13], [16, 22], [24, 36]] },
   dash: { clip: 'Melee_1H_Attack_Stab', blend: 3, out: 10, k: [[0, 5], [7, 12], [10, 17], [13, 17.5], [26, 24], [38, 40]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 15, out: 10, k: [[0, 2], [11, 13], [15, 20], [18, 27], [32, 36], [50, 49]] },
@@ -628,7 +628,7 @@ MNK.moves = {
   jab: { clip: 'Attack', blend: 2, out: 5, k: [[0, 10], [3, 14.5], [5, 16], [16, 23]] },
   jab2: { clip: 'Attack2', blend: 2, out: 7, lunge: [[0, 0], [5, 7], [8, 9], [30, 0]], k: [[0, 9], [5, 14.5], [7, 16.5], [18, 20], [30, 25]] },
   ftilt: { clip: 'Melee_Unarmed_Attack_Kick', blend: 3, out: 8, k: [[0, 5], [7, 12], [10, 15.5], [18, 21], [28, 28]] },
-  utilt: { clip: 'Ranged_Magic_Raise', blend: 3, out: 8, k: [[0, 3], [5, 10], [10, 15], [18, 34], [26, 56]] },
+  utilt: { clip: 'Melee_Unarmed_Attack_Kick', pitch: 0.6, blend: 3, out: 8, k: [[0, 5], [5, 12], [10, 15.5], [18, 21], [26, 28]] },               // coup de pied haut, buste en arrière
   dtilt: { clip: 'PickUp', blend: 3, out: 6, k: [[0, 5], [5, 12], [7, 16], [14, 22], [22, 32]] },
   dash: { clip: 'Roll', blend: 3, out: 8, k: [[0, 6], [8, 12], [16, 20], [26, 26], [38, 30]] },
   fsmash: { clip: 'Attack2', s0: 14, out: 10, lunge: [[0, 0], [10, -4], [14, 10], [17, 14], [46, 0]], k: [[0, 3], [10, 10], [14, 14.5], [17, 16.5], [30, 20], [46, 25]] },
@@ -640,7 +640,7 @@ MNK.moves = {
   uair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: 1.25, out: 8, k: [[0, 6], [5, 12], [9, 15.5], [18, 21], [30, 28]] },
   dair: { clip: 'Melee_Unarmed_Attack_Kick', pitch: -1.9, out: 10, k: [[0, 5], [10, 12.5], [20, 15.5], [28, 20], [40, 27]] },
   nspecial: { clip: 'Attack', blend: 3, out: 10, lunge: [[0, 0], [12, -7], [17, -7], [20, 9], [23, 12], [54, 0]], k: [[0, 6], [12, 11], [17, 11.5], [20, 14.5], [23, 16], [36, 20], [54, 23]] },   // poing de pierre : campé, bras armé, puis le poing part
-  sspecial: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, out: 8, k: [[0, 6], [10, 16], [13, 18], [46, 34]] },                                     // retournement : la saisie
+  sspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [8, 31, 4], blend: 3, out: 10, k: [[0, 5], [8, 12.5], [31, 15.5], [40, 20], [54, 26]] },                                     // tourbillon : la toupie qui avance
   uspecial: { clip: 'Melee_Unarmed_Attack_Kick', spin: [5, 24, 3], out: 10, k: [[0, 5], [6, 12], [24, 15.5], [36, 20], [50, 26]] },
   dspecial: { clip: 'Melee_1H_Attack_Chop', blend: 3, out: 8, k: [[0, 3], [8, 9], [11, 13], [14, 16], [24, 22], [36, 31]] },                                 // paume différée : la main levée s'abat à plat
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', ramp: 3, blend: 4, k: [[0, 6], [6, 16], [9, 18], [34, 34]] },
@@ -788,7 +788,7 @@ BAR.moves = {
   jab: { clip: 'Melee_2H_Attack_Stab', blend: 2, out: 6, k: [[0, 5], [4, 12], [6, 15], [20, 31]] },
   jab2: { clip: 'Chop', blend: 3, out: 8, k: [[0, 16], [8, 25], [11, 30], [34, 40]] },
   ftilt: { clip: 'Melee_2H_Attack_Slice', blend: 3, out: 8, k: [[0, 2], [10, 10.5], [14, 15], [24, 20], [38, 33]] },
-  utilt: { clip: 'Pickaxe', blend: 3, out: 8, k: [[0, 6], [8, 9], [14, 19], [24, 22], [36, 28]] },
+  utilt: { clip: 'Melee_2H_Attack_Chop', blend: 3, out: 8, k: [[0, 29], [8, 27], [14, 19], [24, 16], [36, 6]] },                                 // fauchée montante : la hache remonte à deux mains
   dtilt: { clip: 'Dig', blend: 3, out: 8, k: [[0, 6], [8, 15], [11, 23], [20, 31], [30, 36]] },
   dash: { clip: 'Dodge_Forward', pitch: -0.3, out: 10, k: [[0, 0], [8, 6], [18, 9], [44, 12]] },
   fsmash: { clip: 'Melee_2H_Attack_Chop', s0: 19, out: 10, k: [[0, 1], [15, 18], [19, 22], [22, 27], [34, 30], [58, 49]] },
@@ -813,7 +813,7 @@ ARC.moves = {
   jab: { clip: 'Ranged_1H_Shoot', blend: 2, out: 5, k: [[0, 2], [3, 8], [5, 13], [16, 22]] },
   jab2: { clip: 'Interact', blend: 2, out: 8, k: [[0, 4], [5, 11], [8, 15], [28, 34]] },
   ftilt: { clip: 'Melee_Block_Attack', blend: 3, out: 8, k: [[0, 6], [7, 12], [10, 15], [18, 20], [30, 32]] },
-  utilt: { clip: 'Ranged_Magic_Summon', blend: 3, out: 8, k: [[0, 90], [6, 100], [12, 108], [28, 124]] },
+  utilt: { clip: 'Ranged_Magic_Raise', blend: 3, out: 8, k: [[0, 4], [6, 16], [12, 22], [20, 40], [28, 60]] },                                    // la baguette levée d'un geste bref
   dtilt: { clip: 'Fishing_Cast', pitch: -0.35, blend: 3, out: 6, k: [[0, 4], [6, 13], [9, 19], [16, 26], [24, 34]] },
   dash: { clip: 'Ranged_Magic_Spellcasting', loop: true, pitch: -0.4, k: [[0, 0], [36, 20]] },
   fsmash: { clip: 'Ranged_Magic_Summon', s0: 14, out: 10, k: [[0, 2], [14, 16], [18, 30], [30, 50], [50, 66]] },
@@ -843,7 +843,7 @@ MQF.moves = {
   dtilt: { clip: 'Farm_Harvest', blend: 3, out: 6, k: [[0, 6], [5, 15], [7, 20], [14, 30], [20, 40]] },
   dash: { clip: 'Idle_Lantern_Loop', loop: true, legs: 1, pitch: -0.4, k: [[0, 0], [40, 30]] },
   fsmash: { clip: 'OverhandThrow', ramp: 3, s0: 16, out: 10, lunge: [[0, 0], [12, -4], [16, 8], [19, 12], [50, 0]], k: [[0, 2], [12, 10], [16, 15], [19, 22], [32, 30], [50, 40]] },
-  usmash: { clip: 'Idle_FoldArms_Loop', blend: 3, out: 8, k: [[0, 0], [60, 20]], arms: 'Sword_Heavy_Combo', ka: [[0, 63], [17, 70], [23, 78], [52, 79]] },
+  usmash: { clip: 'Sword_Heavy_Combo', blend: 3, out: 10, k: [[0, 63], [17, 70], [23, 78], [52, 79]] },                                            // tout le corps s'y met (les coups normaux ne sont qu'un geste des bras)
   dsmash: { clip: 'Farm_PlantSeed', s0: 10, out: 10, k: [[0, 4], [10, 16], [13, 20], [30, 40], [46, 70]] },
   nair: { clip: 'Idle_Lantern_Loop', legs: 1, spin: [4, 24, 2], out: 10, k: [[0, 0], [42, 20]] },
   fair: { clip: 'OverhandThrow', ramp: 3, legs: 1, out: 10, k: [[0, 4], [7, 14], [10, 20], [20, 26], [40, 38]] },

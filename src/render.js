@@ -178,6 +178,15 @@ function consumeEvents(g, snd) {
       case 'shade':                                     // pas de l'ombre : bouffée de fumée sombre
         for (let i = 0; i < 10; i++) addPart({ kind: 'smoke', x: e.x + rnd(-16, 16), y: e.y + rnd(-30, 30), vx: rnd(-1.2, 1.2) - (e.a || 0) * 0.8, vy: rnd(-1.2, 0.2), life: rnd(14, 22), max: 22, col: i % 3 ? '#3b3152' : '#7c6aa6', size: rnd(8, 15) });
         addPart({ kind: 'ring', x: e.x, y: e.y, life: 10, max: 10, col: '#a78bfa', size: 40 }); snd && snd.play('shade'); break;
+      case 'crow': {                                    // cocorico : des ondes qui s'élargissent autour d'elle, et des notes aigres
+        for (let i = 0; i < 3; i++) addPart({ kind: 'ring', x: e.x, y: e.y, life: 12 + i * 5, max: 12 + i * 5, col: i % 2 ? '#fde68a' : '#ffffff', size: 50 + i * 20 });
+        for (let i = 0; i < 10; i++) { const a = rnd(-Math.PI, 0) + (i % 2 ? 0.5 : -0.5), sp = rnd(4, 8); addPart({ kind: 'sparkle', x: e.x + Math.cos(a) * 20, y: e.y - 20 + Math.sin(a) * 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(12, 20), max: 20, col: i % 2 ? '#ffffff' : '#fde68a', size: rnd(6, 11) }); }
+        View.shake = Math.max(View.shake, 4);
+        const cf = g.fighters.find(q => q.state === 'attack' && q.move && q.move.pose === 'crow' && Math.abs(q.x - e.x) < 4);
+        if (snd) { if (cf && snd.voice) { snd.voice(cf, 'taunt', 1, true); } snd.play('parry'); }
+        break;
+      }
+      case 'daze': for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; addPart({ kind: 'sparkle', x: e.x + Math.cos(a) * 18, y: e.y - 6 + Math.sin(a) * 8, vx: Math.cos(a) * 2.5, vy: -1.5 + Math.sin(a), life: 18, max: 18, col: i % 2 ? '#ffffff' : '#fde68a', size: 9 }); } break;
       case 'snap': case 'snare':                        // piège à mâchoires : il claque
         for (let i = 0; i < 8; i++) { const a = rnd(-Math.PI, 0), sp = rnd(2, 6); addPart({ kind: 'spark', x: e.x, y: e.y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd(8, 14), max: 14, col: i % 2 ? '#ffffff' : '#cbd5e1', size: rnd(2, 4) }); }
         addPart({ kind: 'ring', x: e.x, y: e.y - 6, life: 10, max: 10, col: '#e2e8f0', size: 30 }); View.shake = Math.max(View.shake, 4); snd && snd.play('snap'); break;
@@ -807,6 +816,19 @@ function drawProj(ctx, p, g) {
     ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.ellipse(0, r * 0.5, r * 1.05, r * 0.3, 0, 0, TAU); ctx.fill();
     for (let i = 0; i < 9; i++) { const a = i * 2.4 + p.x * 0.01, ph = (p.t * 0.09 + i * 0.37) % 1, bx = Math.cos(a) * r * 0.85, by = r * 0.45 - ph * r * (0.9 + (i % 3) * 0.3), br = (4 + (i % 4) * 2.2) * (1 - ph * 0.5);
       ctx.globalAlpha = (1 - ph) * fade; ctx.fillStyle = i % 3 ? '#fffaf0' : '#f6d58a'; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(120,80,30,0.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  } else if (p.kind === 'cinder') {            // cratère de braises : un lit rougeoyant et des flammes qui dansent au ras du sol
+    const fade = clamp(p.life / 10, 0, 1), grow = clamp(p.t / 4, 0, 1), r = p.r * grow, y0 = p.r * 0.5;
+    const gr = ctx.createRadialGradient(0, y0, r * 0.1, 0, y0, r * 1.15); gr.addColorStop(0, 'rgba(255,226,150,0.95)'); gr.addColorStop(0.5, 'rgba(249,115,22,0.75)'); gr.addColorStop(1, 'rgba(249,115,22,0)');
+    ctx.globalAlpha = fade; ctx.save(); ctx.translate(0, y0); ctx.scale(1, 0.26); ctx.translate(0, -y0); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, y0, r * 1.15, 0, TAU); ctx.fill(); ctx.restore();
+    for (let i = 0; i < 9; i++) {
+      const bx = (i - 4) / 4 * r * 0.88 + Math.sin(p.t * 0.13 + i * 1.9) * 2.5, fl = 0.72 + 0.28 * Math.sin(p.t * 0.45 + i * 2.3), fw = (9 + (i % 3) * 3.5) * grow, fh = (26 + ((i * 7) % 4) * 9) * fl * grow * (1 - Math.abs(i - 4) * 0.09);
+      const tip = bx + Math.sin(p.t * 0.3 + i) * 4;
+      for (let k = 0; k < 2; k++) { const w2 = fw * (k ? 0.5 : 1), h2 = fh * (k ? 0.55 : 1);
+        ctx.globalAlpha = fade * (k ? 0.95 : 0.85); ctx.fillStyle = k ? '#fff3c4' : i % 2 ? '#fb923c' : L.accent;
+        ctx.beginPath(); ctx.moveTo(bx - w2, y0); ctx.quadraticCurveTo(bx - w2 * 0.9, y0 - h2 * 0.45, tip, y0 - h2); ctx.quadraticCurveTo(bx + w2 * 0.9, y0 - h2 * 0.45, bx + w2, y0); ctx.closePath(); ctx.fill(); }
+    }
+    for (let i = 0; i < 5; i++) { const ph = (p.t * 0.05 + i * 0.23) % 1, ex = Math.cos(i * 2.4 + p.x * 0.013) * r * 0.7 + Math.sin(p.t * 0.2 + i) * 4; ctx.globalAlpha = (1 - ph) * fade; ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(ex, y0 - 18 - ph * 52, 2.2 * (1 - ph * 0.5), 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 1;
   } else if (p.kind === 'swap') {              // orbe de permutation : deux moitiés qui se poursuivent
     const r = p.r * (1 + Math.sin(p.t * 0.3) * 0.06), a = p.t * 0.22;

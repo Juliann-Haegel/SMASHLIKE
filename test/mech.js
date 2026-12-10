@@ -193,8 +193,9 @@ for (const id of CHAR_IDS) {
   const g = mk(id, 'kael', 'socle'), f = g.fighters[0], m = g.main;
   air(f, m.x1 - 230, 150); f.jumps = 0;
   let got = false; const bot = new AI(9);        // Mio doit guider sa comète : c'est l'IA qui pilote
-  for (let i = 0; i < 260 && !got; i++) { run(g, 1, () => id === 'mio' ? bot.act(g, f) : ({ lx: 0.7, ly: -0.7, special: i === 1 ? 1 : 0 })); if (f.state === 'ledge' || (f.grounded && f.state !== 'dead')) got = true; }
-  ok(`${id} : remonte avec spécial haut (sans double saut)`, got, f.state + ` x=${f.x.toFixed(0)} y=${f.y.toFixed(0)}`);
+  if (id === 'plume') f.jumps = 2;                // son spécial haut ne fait plus monter : deux de ses cinq sauts suffisent
+  for (let i = 0; i < 260 && !got; i++) { run(g, 1, () => id === 'mio' ? bot.act(g, f) : id === 'plume' ? ({ lx: 0.7, jump: i % 30 < 16 ? 1 : 0 }) : ({ lx: 0.7, ly: -0.7, special: i === 1 ? 1 : 0 })); if (f.state === 'ledge' || (f.grounded && f.state !== 'dead')) got = true; }
+  ok(id === 'plume' ? 'plume : remonte avec deux sauts (sans spécial haut)' : `${id} : remonte avec spécial haut (sans double saut)`, got, f.state + ` x=${f.x.toFixed(0)} y=${f.y.toFixed(0)}`);
   if (f.state === 'ledge') {
     run(g, 12); run(g, 50, i => ({ lx: i < 6 ? 1 : 0 })); ok(`${id} : remontée depuis le rebord`, f.grounded && f.x > m.x1, f.state);
   }
@@ -299,7 +300,7 @@ console.log('Nouveautés');
     let stuck = 0;
     for (const x0 of [-400, -300, -200, -120, 120, 200, 300, 400]) {
       if (id === 'brak' && Math.abs(x0) < 250) continue;
-      if (id === 'mio') continue;                              // comète guidée : testée à part       // sa remontée monte peu : sous le centre du terrain, il est trop bas
+      if (id === 'mio' || id === 'plume') continue;            // comète guidée : testée à part ; Plume n'a plus de spécial haut qui remonte       // sa remontée monte peu : sous le centre du terrain, il est trop bas
       const g = mk(id, 'kael', 'socle'), f = g.fighters[0]; air(f, x0, 260); f.jumps = 1;
       let done = false, up = -1;
       for (let i = 0; i < 260 && !done && f.state !== 'dead'; i++) {
@@ -892,8 +893,11 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
     ok('senn : tenu, le poing frappe plus fort', a1 > a0 * 1.5 && a0 > 10, a0.toFixed(1) + ' → ' + a1.toFixed(1) + ' %'); }
   { [g, f, v] = duo('senn', 'kael', 56); run(g, 10, () => ({ special: 1 })); run(g, 30, () => ({ special: 1 }), i => ({ grab: i < 2 ? 1 : 0 })); ok('senn : une saisie le prend malgré l’armure', f.state === 'held', f.state); }
   [g, f, v] = duo('senn', 'kael', 90); air(f, f.x, -300); air(v, v.x, -300); run(g, 30, sp(0, 0)); ok('senn : le poing de pierre part aussi en l’air', v.pct > 10, v.state + ' ' + v.pct.toFixed(1));
-  [g, f, v] = duo('senn', 'kael', 60); const sx = v.x; let held = false; for (let i = 0; i < 70; i++) { run(g, 1, sp(1, 0), () => ({ shield: i < 40 ? 1 : 0 })); if (v.state === 'held') held = true; }
-  ok('senn : le retournement saisit à travers le bouclier et jette derrière lui', held && v.pct > 10 && v.x < f.x, `${v.pct.toFixed(1)} %, cible à ${(v.x - f.x).toFixed(0)}`);
+  { [g, f, v] = duo('senn', 'kael', 120); const x0 = f.x, vx0 = v.x; let n = 0, p0 = 0, carried = 0, kb = 0; for (let i = 0; i < 56; i++) { run(g, 1, sp(1, 0)); if (v.pct > p0) { n++; p0 = v.pct; } if (n === 3 && !carried) carried = v.x - vx0; if (n === 4) kb = Math.max(kb, Math.hypot(v.lvx, v.lvy)); }
+    ok('senn : le tourbillon avance et touche quatre fois une cible à 120 px', n === 4 && f.x - x0 > 110 && carried > 40, `${n} coups, ${v.pct.toFixed(1)} %, avancé de ${(f.x - x0).toFixed(0)}, cible emportée de ${carried.toFixed(0)}`);
+    ok('senn : … et le dernier coup éjecte', kb > 6, kb.toFixed(1)); }
+  { [g, f, v] = duo('senn', 'kael', 300); air(f, f.x, -300); const y0 = f.y; run(g, 3, sp(1, 0)); run(g, 24); const dy = f.y - y0, dxa = f.x; run(g, 40); const again = (run(g, 3, sp(1, 0)), f.state === 'attack' && f.move.name === 'sspecial' && f.mt < 6);
+    ok('senn : en l’air le tourbillon file à l’horizontale, une seule fois par envol', dy < 40 && !again, `chute de ${dy.toFixed(0)} px, relancé : ${again}`); }
   ok('senn, rivet : plus de course en spécial côté', !CHARS.senn.moves.sspecial.vel.vx || CHARS.senn.moves.sspecial.vel.vx < 7 && !CHARS.rivet.moves.sspecial.vel, '');
   // --- Rivet
   [g, f, v] = duo('rivet', 'tonk', 180); run(g, 60, sp(0, 0)); ok('rivet : le rayon touche plusieurs fois à distance puis éjecte', v.pct > 11 && Math.abs(v.x - 90) > 30, `${v.pct.toFixed(1)} %, déplacé de ${(v.x - 90).toFixed(0)}`);
@@ -1071,6 +1075,65 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
     ok('rotin : le coup sec qui finit le moulinet éjecte plus fort (16,7 avant)', sp > 17.5, sp.toFixed(1)); }
   { const r = first('sspecial', 240, { special: 1, lx: 1 }); ok('rotin : la grande fauche touche à 240 px (228 avant), dès la 14e image', r.t >= 14 && r.t <= 18, 'image ' + r.t); }
   ok('rotin : fauche et moulinet reviennent plus vite', CHARS.rotin.moves.sspecial.total === 47 && CHARS.rotin.moves.dspecial.total === 43);
+}
+console.log('v74');
+{ const duo = (a, b, dx) => { const g = mk(a, b, 'socle'), [f, v] = g.fighters; f.x = -dx / 2; v.x = dx / 2; f.facing = 1; v.facing = -1; return [g, f, v]; };
+  const sp = (lx, ly) => i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? lx : 0, ly: i < 2 ? ly : 0 });
+  const free = (f, g, inp, max = 300) => { let e = -1; for (let i = 0; i < max && e < 0; i++) { run(g, 1, () => inp(i)); if (i > 3 && f.state !== 'attack') e = i; } return e; };
+  // Zig : gueule tenue
+  { let [g, f, v] = duo('zig', 'kael', 400); const e0 = free(f, g, i => ({ special: i < 2 ? 1 : 0 }));
+    [g, f, v] = duo('zig', 'kael', 400); const e1 = free(f, g, i => ({ special: i < 40 ? 1 : 0 }));
+    [g, f, v] = duo('zig', 'kael', 400); const e2 = free(f, g, () => ({ special: 1 }));
+    ok('zig : la gueule se tient ouverte tant que spécial est enfoncé, puis claque', e0 === 52 && e1 === 78 && e2 > 110 && e2 < 130, `simple ${e0}, tenu 40 → ${e1}, tenu sans fin → ${e2}`);
+    [g, f, v] = duo('zig', 'kael', 240); let at = -1; for (let i = 0; i < 90 && at < 0; i++) { run(g, 1, () => ({ special: 1 }), () => ({ lx: i > 34 ? -1 : 0 })); if (v.state === 'held') at = i; }
+    ok('zig : gueule tenue, il happe l’adversaire qui arrive bien plus tard', at > 40, 'image ' + at);
+    [g, f, v] = duo('zig', 'kael', 600); const x0 = f.x; run(g, 60, i => ({ special: 1, lx: i > 2 ? 1 : 0 })); const dxz = f.x - x0;
+    [g, f, v] = duo('zig', 'kael', 600); f.x = g.main.x2 - 30; run(g, 80, i => ({ special: 1, lx: i > 2 ? 1 : 0 }));
+    ok('zig : gueule ouverte, il avance à petits pas sans quitter le terrain', dxz > 60 && dxz < 130 && f.grounded && f.x < g.main.x2, `${dxz.toFixed(0)} px ; au bord x=${f.x.toFixed(0)}`); }
+  // Plume : cocorico et tourbillon mobile
+  { const coco = (pct, dx) => { const [g, f, v] = duo('plume', 'kael', dx); v.pct = pct; let st = -1, fr = -1, pf = -1; for (let i = 0; i < 260; i++) { run(g, 1, sp(0, -1)); if (st < 0 && v.state === 'stun') st = i; if (st >= 0 && fr < 0 && v.state !== 'stun') fr = i; if (pf < 0 && i > 3 && f.state !== 'attack') pf = i; } return { st, adv: fr - pf, dmg: v.pct - pct }; };
+    const c0 = coco(0, 70), c1 = coco(100, 70), far = coco(100, 130);
+    ok('plume : le cocorico sonne une cible au sol, plus longtemps si elle est blessée', c0.st > 0 && c0.adv < 5 && c1.adv > 30 && c1.adv < 60 && c0.dmg > 2 && c0.dmg < 6, `avantage ${c0.adv} à 0 %, ${c1.adv} à 100 %, ${c0.dmg.toFixed(1)} %`);
+    ok('plume : … mais pas à 130 px', far.st < 0 && far.dmg === 0);
+    let [g, f, v] = duo('plume', 'kael', 100); for (let i = 0; i < 60; i++) run(g, 1, sp(0, -1), () => ({ shield: 1 }));
+    ok('plume : … ni derrière un bouclier', v.pct === 0 && v.state !== 'stun' && v.shield < K.SHIELD_MAX - 2, v.state + ' ' + v.shield.toFixed(1));
+    [g, f, v] = duo('plume', 'kael', 80); air(v, f.x + 40, -90); v.vy = -6; v.pct = 80; let hs = false; for (let i = 0; i < 40; i++) { run(g, 1, sp(0, -1)); if (v.state === 'hitstun') hs = true; }
+    ok('plume : … et une cible en l’air est seulement repoussée', hs && v.state !== 'stun');
+    { let again = 0; for (const wait of [28, 31, 34, 40, 60, 120]) { [g, f, v] = duo('plume', 'kael', 70); v.pct = 60; run(g, 40, sp(0, -1)); run(g, wait); run(g, 30, sp(0, -1)); if (v.state === 'stun' && v.t < 20) again++; }
+      [g, f, v] = duo('plume', 'kael', 70); v.pct = 60; run(g, 40, sp(0, -1)); run(g, 300); v.x = f.x + 70; v.vx = 0; run(g, 30, sp(0, -1));
+      ok('plume : pas de second étourdissement à la suite (immunité de près de trois secondes), mais plus tard oui', again === 0 && v.state === 'stun', again + ' enchaînement(s), plus tard : ' + v.state); }
+    [g, f, v] = duo('plume', 'kael', 500); air(f, 0, -300); const y0 = f.y; run(g, 30, sp(0, -1));
+    ok('plume : le spécial haut ne fait plus monter et ne laisse pas sans défense', f.y > y0 + 40 && !CHARS.plume.moves.uspecial.helpless, 'dy ' + (f.y - y0).toFixed(0));
+    [g, f, v] = duo('plume', 'kael', 600); const x0 = f.x; run(g, 46, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0, lx: i >= 2 ? 1 : 0 })); const dxp = f.x - x0;
+    [g, f, v] = duo('plume', 'kael', 600); const x1 = f.x; run(g, 46, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const dx0 = f.x - x1;
+    [g, f, v] = duo('plume', 'kael', 600); f.x = g.main.x2 - 20; run(g, 46, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0, lx: i >= 2 ? 1 : 0 }));
+    ok('plume : tourbillon au sol, le stick la déplace un peu (sans quitter le terrain)', dxp > 70 && dxp < 140 && Math.abs(dx0) < 4 && f.grounded && f.x < g.main.x2, `${dxp.toFixed(0)} px (0 sans stick : ${dx0.toFixed(0)}) ; au bord x=${f.x.toFixed(0)}`);
+    const bot = new AI(9); [g, f, v] = duo('plume', 'kael', 300); air(f, g.main.x1 - 200, 60); f.jumps = 0; let crow = false, got = false; for (let i = 0; i < 300 && !got; i++) { run(g, 1, () => bot.act(g, f)); if (f.state === 'attack' && f.move.name === 'uspecial') crow = true; if (f.grounded || f.state === 'dead' || f.state === 'ledge') got = true; }
+    ok('plume (IA) : ne pousse pas son cri pour remonter', !crow); }
+  // Aldric : brise-garde
+  { const br = pre => { const [g, f, v] = duo('aldric', 'kael', 150); let broke = false; for (let i = 0; i < 60; i++) { run(g, 1, sp(1, 0), () => ({ shield: i >= 27 - pre ? 1 : 0 })); if (v.state === 'stun') broke = true; } return broke; };
+    ok('aldric : le brise-garde brise un bouclier tenu, plus un bouclier levé au dernier moment', !br(2) && !br(8) && br(20) && br(40), [2, 8, 20, 40].map(br).join(' ')); }
+  // Braise
+  { const kb = (inp, dx) => { const [g, f, v] = duo('braise', 'kael', dx); v.pct = 100; f.heat = 99; let s = 0; for (let i = 0; i < 80; i++) { run(g, 1, () => (i < 3 ? inp : {})); if (v.state === 'hitstun') s = Math.max(s, Math.hypot(v.lvx, v.lvy)); } return [s, v.pct - 100]; };
+    const a = kb({ special: 1, lx: 1 }, 90), b = kb({ special: 1 }, 70);
+    ok('braise : crochet-fusée un peu moins expéditif (27,6 avant), rafale un peu plus forte (23,4 et 21,6 % avant)', a[0] > 24.5 && a[0] < 26.5 && b[0] > 24.5 && b[0] < 26.5 && b[1] > 22.5 && b[1] < 25, `${a[0].toFixed(1)} ; ${b[0].toFixed(1)} et ${b[1].toFixed(1)} %`); }
+  // Mirel : météore
+  { const land = lx => { const [g, f, v] = duo('mirel', 'kael', 900); let x = null; for (let i = 0; i < 80 && x === null; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0, lx: i >= 3 && i < 24 ? lx : 0 })); const b = g.projs.find(q => q.kind === 'blast'); if (b) x = b.x - f.x; } return x; };
+    const n = land(-1), m0 = land(0), fa = land(1);
+    ok('mirel : le stick règle la portée du météore', n > 160 && n < 200 && m0 > 250 && m0 < 285 && fa > 335 && fa < 375, `${n.toFixed(0)} / ${m0.toFixed(0)} / ${fa.toFixed(0)} px`);
+    const [g, f, v] = duo('mirel', 'tonk', 800); v.x = f.x + 400; let cin = 0, hits = 0, p0 = 0;
+    for (let i = 0; i < 170; i++) { run(g, 1, () => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 }), () => ({ lx: i > 62 && v.state !== 'hitstun' && v.x > f.x + 280 ? -1 : 0 })); if (g.projs.some(q => q.kind === 'cinder')) cin++; if (v.pct > p0) { hits++; p0 = v.pct; } }
+    ok('mirel : le cratère reste en braises une seconde et brûle qui y entre', cin > 50 && cin < 70 && hits >= 2 && v.pct > 2 && v.pct < 12, `${cin} images, ${hits} brûlures, ${v.pct.toFixed(1)} %`); }
+  // Tibur : un seul baril
+  { const [g, f, v] = duo('tibur', 'kael', 700); run(g, 45, sp(0, 1)); const k1 = g.projs.find(q => q.kind === 'keg'), l1 = k1 && k1.life; run(g, 30, sp(0, 1)); const k2 = g.projs.filter(q => q.kind === 'keg');
+    ok('tibur : pas de second baril tant que le premier n’a pas sauté', k1 && k2.length === 1 && k2[0] === k1 && k1.life === l1 - 30 && f.state !== 'attack', `mèche ${l1} → ${k1 && k1.life}, ${f.state}`);
+    run(g, 110); run(g, 20, sp(0, 1)); ok('tibur : … puis il peut en reposer un', g.projs.filter(q => q.kind === 'keg').length === 1 && g.projs.find(q => q.kind === 'keg') !== k1); }
+  // IA : le baril
+  { let blown = 0, n = 0; for (const id of ['kael', 'garok', 'senn', 'braise', 'vif', 'osgar', 'zig', 'tonk']) for (const kx of [60, 110]) { n++;
+      const g = mk(id, 'tibur', 'socle'), [f, t] = g.fighters, bot = new AI(9); f.x = -160; t.x = 180; t.facing = -1; run(g, 45, () => ({}), i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const k = g.projs.find(q => q.kind === 'keg'); if (k) { k.x = kx; }
+      const p0 = f.pct; let touched = false; for (let i = 0; i < 100; i++) { const kk = g.projs.find(q => q.kind === 'keg'); run(g, 1, () => bot.act(g, f)); if (kk && kk.life > 3 && !g.projs.includes(kk) || g.projs.some(q => q.kind === 'blast' && kk && kk.life > 3)) touched = true; }
+      if (f.pct > p0 + 5) blown++; }
+    ok('IA : ne fonce presque plus dans le baril posé entre elle et Tibur (12 sur 16 avant)', blown <= 5, `${blown} sur ${n} soufflées`); }
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
