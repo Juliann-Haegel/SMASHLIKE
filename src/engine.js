@@ -1358,7 +1358,7 @@ class Game {
     };
     pr.snare = p.snare || 0; if (p.held) f.heldP = pr; pr.swap = !!p.swap; pr.crash = !!p.crash;
     pr.orbit = p.orbit ? { r: p.orbit.r, w: p.orbit.w * f.facing, a: f.facing > 0 ? -0.5 : Math.PI + 0.5 } : null;   // satellite : tourne autour de son lanceur                       // arme lancée : sa main reste vide tant qu'elle vole
-    pr.groundOnly = !!p.groundOnly; pr.solid = !!p.solid; pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
+    pr.groundOnly = !!p.groundOnly; pr.solid = !!p.solid; pr.touch = p.touch || 0; pr.drag = p.drag || 0; pr.fuse = !!p.fuse; pr.roll = !!p.roll; pr.zip = p.zip || null; pr.pulse = p.pulse || null; pr.bubble = p.bubble || 0; pr.hex = p.hex || 0;
     pr.burst = p.burst || null; pr.rehit = p.rehit || 0; pr.curse = p.curse || 0; pr.home = p.home || 0; pr.bounce = p.bounce || 0; pr.spin = p.spin || 0;
     if (p.ground) {                                                          // surgit du sol devant le lanceur : il faut un sol à cet endroit
       let best = null; for (const sf of this.surfaces) if (pr.x >= sf.x1 && pr.x <= sf.x2 && sf.y >= f.y - 40 && sf.y <= f.y + 90 && (!best || sf.y < best.y)) best = sf;
@@ -1377,7 +1377,7 @@ class Game {
       if (p.steer) { const o = this.fighters[p.owner]; if (o.state !== 'attack' || o.steerP !== p) p.life = 0; }
       if (p.fin && p.life <= 5) { Object.assign(p, p.fin, { rehit: 0, hit: {}, fin: null }); }      // dernier souffle de la colonne : il éjecte
       if (p.rehit && p.hit && p.t % p.rehit === 0) p.hit = {};
-      if (p.fuse && p.burst && p.life <= 0) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r); }   // mèche consumée : il saute
+      if (p.fuse && p.burst && (p.life <= 0 || (p.touch && p.t >= p.touch && this.fighters.some(v => v.id !== p.owner && this.hittable(v) && this.overlap(p.x, p.y, p.r, v))))) { const b = p.burst; Object.assign(p, b, { vx: 0, vy: 0, grav: 0, hit: {}, t: 0, pierce: true, burst: null, fuse: false, stick: false, stuck: null, roll: false, arm: 0 }); if (b.lift) p.y -= b.lift; this.ev('blast', p.x, p.y, p.r); }   // mèche consumée, ou un adversaire le touche : il saute
       if (p.mud) for (const v of this.fighters) if (v.id !== p.owner && v.grounded && Math.abs(v.x - p.x) < p.r + 8 && Math.abs(v.y - (p.y + p.r * 0.55)) < 16) v.mud = 3;   // flaque de boue : qui marche dedans s'englue
       if (p.pulse && p.t > 0 && p.t % p.pulse.every === 0 && p.life > 0) {                           // chaudron : il crache un bouillon à intervalles réguliers
         const b = p.pulse.burst; this.projs.push(Object.assign({ owner: p.owner, x: p.x, y: p.y - (b.lift || 0), vx: 0, vy: 0, t: 0, g: 0, dir: 'face', grav: 0, stick: false, arm: 0, wind: 0, pierce: true, stuck: null, hit: {}, boom: 0, v0: 0, back: false }, b));

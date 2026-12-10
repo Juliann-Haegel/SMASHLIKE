@@ -1336,7 +1336,7 @@ defChar('yoru', {
 
 // ---------- Tibur : pirate (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
 defChar('tibur', {
-  name: 'Tibur', title: 'Le flibustier', desc: 'Sabre d\'abordage et jambe de bois : bonne allonge, coups francs. Tromblon : une décharge en cône, terrible de près, dont le recul le repousse. Ancre : il la fait tournoyer et l\'abat loin devant — elle plante dans le sol qui s\'y trouve, frappe en l\'air sur son passage, et hors du terrain s\'accroche au rebord pour le haler. Coup de canon : la poudre explose sous ses pieds et l\'envoie en l\'air. Poudrière : un baril à mèche incassable, qui saute au bout de deux secondes.',
+  name: 'Tibur', title: 'Le flibustier', desc: 'Sabre d\'abordage et jambe de bois : bonne allonge, coups francs. Tromblon : une décharge en cône, terrible de près, dont le recul le repousse. Ancre : il la fait tournoyer et l\'abat loin devant — elle plante dans le sol qui s\'y trouve, frappe en l\'air sur son passage, et hors du terrain s\'accroche au rebord pour le haler. Coup de canon : la poudre explose sous ses pieds et l\'envoie en l\'air. Poudrière : un baril à mèche incassable, qui saute au bout de deux secondes ou dès qu\'un adversaire le touche.',
   trait: 'Poudre', ownKit: true,
   weight: 104, walk: 5.6, initDash: 10.6, run: 10.2, dashLen: 12, traction: 0.64,
   air: 5.2, airAdd: 0.38, airFric: 0.06, grav: 0.56, fall: 9.6, jump: 13.0, shorthop: 8.8, djump: 12.4,
@@ -1383,8 +1383,8 @@ defChar('tibur', {
   // Coup de canon : la poudre explose sous ses pieds et l'envoie en l'air.
   uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],
     { vel: [{ s: 6, e: 6, vy: -17 }, { s: 7, e: 40, drift: 4.6 }], jetFx: [5, 13], fxAt: [[6, 'boost']], helpless: true, ledgeFrom: 12, once: 'up' }),
-  // Poudrière : un baril à mèche posé devant lui. Il saute au bout de deux secondes ; rien ne l'entame avant (ni coup, ni projectile).
-  dspecial: move('dspecial', 40, [], { proj: { at: 16, x: 30, y: 34, vx: 3.2, vy: -4, grav: 0.5, stick: true, arm: 9999, r: 17, life: 120, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'keg', uniq: true, fuse: true, solid: true,
+  // Poudrière : un baril à mèche posé devant lui. Il saute au bout de deux secondes, ou dès qu'un adversaire le touche ; rien ne l'entame avant (ni coup, ni projectile).
+  dspecial: move('dspecial', 40, [], { proj: { at: 16, x: 30, y: 34, vx: 3.2, vy: -4, grav: 0.5, stick: true, arm: 9999, r: 17, life: 120, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'keg', uniq: true, fuse: true, solid: true, touch: 8,
     burst: { kind: 'blast', r: 72, dmg: 15, ang: 72, bkb: 60, kbg: 84, life: 7, lift: 22 } } }),
 }));
 

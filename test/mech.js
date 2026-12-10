@@ -862,7 +862,7 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   [g, f, v] = duo('tibur', 'kael', 125); air(f, f.x, -300); air(v, v.x, -300); run(g, 27, i => ({ special: i < 2 ? 1 : 0, lx: i < 2 ? 0.7 : 0 })); ok('tibur : en l’air, l’ancre rabat vers le bas', v.pct > 12 && v.state !== 'buried' && v.lvy >= 0, v.state + ' vy ' + v.lvy.toFixed(1));
   [g, f, v] = duo('tibur', 'kael', 900); run(g, 60, sp(0, 1)); p = g.projs.find(q => q.kind === 'keg'); const kx = p ? p.x : 0;
   ok('tibur : le baril se pose devant lui', p && p.stuck && kx - f.x > 40 && kx - f.x < 200, p ? `à ${(kx - f.x).toFixed(0)} px` : 'aucun');
-  v.x = kx + 20; run(g, 50); const before = v.pct; run(g, 60);
+  v.x = kx + 60; run(g, 50); const before = v.pct; run(g, 60);          // à côté du baril, sans le toucher
   ok('tibur : le baril saute au bout de sa mèche, pas avant', before === 0 && v.pct > 13, `${before} → ${v.pct.toFixed(1)} %`);
   [g, f, v] = duo('tibur', 'kael', 900); air(f, 0, -100); f.jumps = 0; let top = 0; for (let i = 0; i < 50; i++) { run(g, 1, sp(0, -1)); top = Math.min(top, f.y); }
   ok('tibur : le coup de canon l’envoie en l’air', top < -300, 'monte à ' + (-top).toFixed(0));
@@ -1010,6 +1010,17 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
       for (let i = 0; i < 90; i++) { run(g, 1, () => (i < 2 ? mv : {}), () => (v.hitlag > 0 || v.state === 'hitstun' ? { ly: i % 2 ? 1 : 0 } : {}));
         if (!v.grounded && v.y > 0.5 && v.x > g.main.x1 + 30 && v.x < g.main.x2 - 30) through++; worst = Math.max(worst, v.y); } }
     ok('stick secoué vers le bas pendant un coup : on ne passe jamais sous le sol', through === 0 && worst <= 0.5, 'images sous le sol ' + through + ', y max ' + worst.toFixed(1)); }
+}
+// --- v69 : le baril de Tibur saute au contact d'un adversaire
+{
+  console.log('v69');
+  const keg = g => g.projs.find(q => q.kind === 'keg');
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 50, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = keg(g), had = !!p, t0 = p ? p.t : 0;
+    v.x = p.x + 8; run(g, 6); ok('tibur : le baril saute dès qu’un adversaire le touche', had && t0 < 60 && !keg(g) && v.pct > 12, 'baril à ' + t0 + ' images, cible ' + v.pct.toFixed(1) + ' %'); }
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 50, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = keg(g);
+    a.x = p.x; run(g, 30); const still = !!keg(g); run(g, 80); ok('tibur : le baril ne saute pas au contact de Tibur, et saute toujours à la fin de la mèche', still && !keg(g) && a.pct === 0, still + ' ' + a.pct); }
+  { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 50, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = keg(g);
+    v.x = p.x + 30; v.facing = -1; run(g, 3, null, () => ({ shield: 1 })); v.x = p.x + 8; run(g, 8, null, () => ({ shield: 1 })); ok('tibur : le baril saute aussi sur un bouclier, sans blesser', !keg(g) && v.pct === 0, v.state + ' ' + v.pct); }
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
