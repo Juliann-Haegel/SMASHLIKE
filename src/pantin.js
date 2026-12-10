@@ -63,8 +63,8 @@ PAN.moves = {
   uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 8], [6, 15], [10, 19], [20, 30], [32, 48]] },
   dair: { clip: 'Melee_2H_Attack_Chop', legs: 1, out: 12, pitch: -0.55, k: [[0, 12], [10, 21], [13, 27], [18, 28.5], [30, 32], [46, 40]] },
   nspecial: { clip: 'Throw', k: [[0, 4], [10, 16], [18, 24], [26, 30], [50, 41]] },
-  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [12, 9], [16, 11.2], [20, 14.5], [30, 19], [50, 33]] },          // grande fauche : penché, le bâton rase le sol
-  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [8, 4], [20, 25], [27, 37], [46, 42]] },                    // moulinet tenu : un tour par reprise
+  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [10, 9], [14, 11.2], [18, 14.5], [28, 19], [47, 33]] },          // grande fauche : penché, le bâton rase le sol
+  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [5, 4], [17, 25], [24, 37], [43, 42]] },                    // moulinet tenu : un tour par reprise
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },
   ledgeAtk: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [20, 10], [25, 14], [54, 46]] },

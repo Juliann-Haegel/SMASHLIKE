@@ -781,7 +781,7 @@ defChar('rotin', {
   // Javelot : il lance son bâton droit devant, puis en sort un autre de son dos.
   nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 55, y: 55, vx: 13, r: 13, life: 30, dmg: 9, ang: 42, bkb: 42, kbg: 66, kind: 'staff', uniq: true } }),
   // Grande fauche : le bâton tenu par le bout rase le sol très loin devant. Qui a les pieds par terre tombe à la renverse.
-  sspecial: move('sspecial', 50, [hp(16, 20, thrust('wpn', -3, 30, 132, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
+  sspecial: move('sspecial', 47, [hp(14, 18, thrust('wpn', -3, 30, 146, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
   // Hélice : le bâton tournoie au-dessus de sa tête et l'emporte.
   uspecial: move('uspecial', 60, [
     hp(8, 10, zone(0, 78, 44), 3, 88, 70, 10, { dir: 'away' }),
@@ -790,9 +790,9 @@ defChar('rotin', {
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
   // Moulinet : le bâton tourne devant lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche, renvoie les projectiles, et finit d'un coup sec.
-  dspecial: move('dspecial', 46, [
-    hp(8, 9, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5 }), hp(12, 13, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(16, 17, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
-    hp(23, 26, zone(42, 42, 34), 6, 42, 58, 88, { g: 3 })], { sustain: { s: 8, e: 20, max: 4 }, deflect: { s: 6, e: 22, x: 20, r: 50 } }),
+  dspecial: move('dspecial', 43, [
+    hp(5, 6, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5 }), hp(9, 10, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(13, 14, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
+    hp(20, 23, zone(52, 42, 38), 7, 42, 64, 98, { g: 3 })], { sustain: { s: 5, e: 17, max: 4 }, deflect: { s: 3, e: 19, x: 26, r: 54 } }),
 }));
 
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
@@ -1414,10 +1414,10 @@ defChar('tibur', {
   // En l'air elle rabat en biais, vers le large plus que vers le bas, et sans grande force : elle gêne un retour, elle ne le condamne pas.
   sspecial: move('sspecial', 62, [
     hp(17, 18, zone(60, 104, 25, { nofx: 1 }), 10, 62, 50, 62, { airOnly: true }),
-    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
-    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
-    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 300, 30, 48, { airOnly: true }),
-    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 300, 30, 50, { bury: true }),
+    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 310, 34, 52, { airOnly: true }),
+    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 310, 34, 52, { airOnly: true }),
+    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 295, 34, 54, { airOnly: true }),
+    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 295, 34, 56, { bury: true }),
     hp(24, 26, zone(96, 36, 22, { nofx: 1 }), 8, 60, 44, 50)], { anchor: [14, 24, 34, 160], turn: true, hook: { at: 14, to: 24, reach: 215, wait: 7, pull: 17, kind: 'anchor' } }),
   // Coup de canon : la poudre explose sous ses pieds et l'envoie en l'air.
   uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],
@@ -3154,8 +3154,8 @@ class AI {
     } else if (id === 'rotin') {
       if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40, 24);   // moulinet : renvoie le projectile
       if (adx > 170 && adx < 400 && ady < 40 && rnd() < p * 0.06) return sp(0, 0, 50);                                                // javelot
-      if (adx > 90 && adx < 165 && ady < 30 && o.grounded && f.grounded && rnd() < p * 0.08) return sp(dir, 0, 60);                   // grande fauche
-      if (adx < 78 && ady < 50 && rnd() < p * 0.06) return sp(0, 1, 60, 20 + Math.floor(rnd(30)));                                     // moulinet tenu au contact
+      if (adx > 90 && adx < 225 && ady < 30 && o.grounded && f.grounded && rnd() < p * 0.08) return sp(dir, 0, 60);                   // grande fauche
+      if (adx < 90 && ady < 50 && rnd() < p * 0.06) return sp(0, 1, 60, 20 + Math.floor(rnd(30)));                                     // moulinet tenu au contact
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé
@@ -7996,8 +7996,8 @@ PAN.moves = {
   uair: { clip: 'Ranged_Magic_Raise', legs: 1, out: 10, k: [[0, 8], [6, 15], [10, 19], [20, 30], [32, 48]] },
   dair: { clip: 'Melee_2H_Attack_Chop', legs: 1, out: 12, pitch: -0.55, k: [[0, 12], [10, 21], [13, 27], [18, 28.5], [30, 32], [46, 40]] },
   nspecial: { clip: 'Throw', k: [[0, 4], [10, 16], [18, 24], [26, 30], [50, 41]] },
-  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [12, 9], [16, 11.2], [20, 14.5], [30, 19], [50, 33]] },          // grande fauche : penché, le bâton rase le sol
-  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [8, 4], [20, 25], [27, 37], [46, 42]] },                    // moulinet tenu : un tour par reprise
+  sspecial: { clip: 'Melee_2H_Attack_Slice', pitch: -0.5, blend: 3, out: 10, k: [[0, 1], [10, 9], [14, 11.2], [18, 14.5], [28, 19], [47, 33]] },          // grande fauche : penché, le bâton rase le sol
+  dspecial: { clip: 'Melee_2H_Attack_Spinning', loop: true, blend: 3, out: 8, k: [[0, 0], [5, 4], [17, 25], [24, 37], [43, 42]] },                    // moulinet tenu : un tour par reprise
   grab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [7, 16], [10, 18], [35, 34]] },
   dashGrab: { clip: 'Melee_Unarmed_Attack_Punch_A', blend: 4, k: [[0, 6], [10, 16], [14, 18], [43, 34]] },
   ledgeAtk: { clip: 'Melee_2H_Attack_Stab', k: [[0, 3], [20, 10], [25, 14], [54, 46]] },
@@ -10254,7 +10254,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v72' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v73' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;

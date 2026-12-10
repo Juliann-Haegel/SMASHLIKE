@@ -1057,8 +1057,20 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
     const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters, z = sp.parts[part].sw; a.x = g.main.x2 - 24; a.facing = 1; v.pct = 90; let hit = null;
     for (let i = 0; i < 40 && !hit; i++) { v.x = a.x + z.x; v.y = -z.y + v.ch.h * 0.5; v.vx = v.vy = 0; v.grounded = false; v.plat = null; if (v.state !== 'air') g.setState(v, 'air');
       const p0 = v.pct; run(g, 1, () => (i < 2 ? { special: 1, lx: 1 } : {})); if (v.pct > p0) hit = [v.lvx || v.vx, v.lvy || v.vy]; }
-    ok('tibur : ' + nm + ' rabat en biais, sans condamner le retour', hit && hit[1] > 3 && hit[1] < 12 && hit[0] > hit[1] * 0.5, hit && hit.map(q => q.toFixed(1)).join(' / '));
+    ok('tibur : ' + nm + ' rabat en biais, sans condamner le retour', hit && hit[1] > 3 && hit[1] < 14.5 && hit[0] > hit[1] * 0.42, hit && hit.map(q => q.toFixed(1)).join(' / '));
   }
+}
+{
+  console.log('v73');
+  // Rotin : moulinet plus vif, plus long et plus fort ; grande fauche plus longue et plus vive
+  const first = (name, dist, inp, vic = 'kael') => { const g = mk('rotin', vic, 'socle'), [a, v] = g.fighters; a.x = -dist / 2; v.x = dist / 2; a.facing = 1; v.facing = -1; let t = -1;
+    for (let i = 0; i < 60 && t < 0; i++) { const p0 = v.pct; run(g, 1, () => (i < 2 ? inp : {})); if (v.pct > p0) t = a.mt; } return { t, g, a, v }; };
+  { const r = first('dspecial', 60, { special: 1, ly: 1 }); ok('rotin : le moulinet touche dès la 5e image (8e avant)', r.t >= 5 && r.t <= 6, 'image ' + r.t); }
+  { const r = first('dspecial', 104, { special: 1, ly: 1 }); ok('rotin : le moulinet touche à 104 px (92 avant)', r.t > 0, 'image ' + r.t); }
+  { const g = mk('rotin', 'kael', 'socle'), [a, v] = g.fighters; a.x = -30; v.x = 30; a.facing = 1; v.pct = 80; let sp = 0; for (let i = 0; i < 70; i++) { run(g, 1, () => (i < 2 ? { special: 1, ly: 1 } : {})); sp = Math.max(sp, Math.hypot(v.lvx, v.lvy)); }
+    ok('rotin : le coup sec qui finit le moulinet éjecte plus fort (16,7 avant)', sp > 17.5, sp.toFixed(1)); }
+  { const r = first('sspecial', 240, { special: 1, lx: 1 }); ok('rotin : la grande fauche touche à 240 px (228 avant), dès la 14e image', r.t >= 14 && r.t <= 18, 'image ' + r.t); }
+  ok('rotin : fauche et moulinet reviennent plus vite', CHARS.rotin.moves.sspecial.total === 47 && CHARS.rotin.moves.dspecial.total === 43);
 }
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

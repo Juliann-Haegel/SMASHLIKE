@@ -47,8 +47,8 @@ class AI {
     } else if (id === 'rotin') {
       if (g.projs.some(q => q.owner !== f.id && q.dmg > 0 && !q.stuck && Math.abs(q.x - f.x) < 130 && Math.abs(q.y - (f.y - 45)) < 60 && sgn(q.vx) === sgn(f.x - q.x)) && rnd() < p * 0.5) return sp(0, 1, 40, 24);   // moulinet : renvoie le projectile
       if (adx > 170 && adx < 400 && ady < 40 && rnd() < p * 0.06) return sp(0, 0, 50);                                                // javelot
-      if (adx > 90 && adx < 165 && ady < 30 && o.grounded && f.grounded && rnd() < p * 0.08) return sp(dir, 0, 60);                   // grande fauche
-      if (adx < 78 && ady < 50 && rnd() < p * 0.06) return sp(0, 1, 60, 20 + Math.floor(rnd(30)));                                     // moulinet tenu au contact
+      if (adx > 90 && adx < 225 && ady < 30 && o.grounded && f.grounded && rnd() < p * 0.08) return sp(dir, 0, 60);                   // grande fauche
+      if (adx < 90 && ady < 50 && rnd() < p * 0.06) return sp(0, 1, 60, 20 + Math.floor(rnd(30)));                                     // moulinet tenu au contact
     } else if (id === 'mio') {
       if (adx > 150 && adx < 330 && ady < 50 && rnd() < p * 0.07) return sp(dir, 0, 40);                                              // étincelle
       if (adx > 240 && rnd() < p * 0.018) return sp(0, 0, 90);                                                                        // éclat guidé

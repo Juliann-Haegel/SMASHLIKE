@@ -11,6 +11,7 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 - Poing de pierre (Senn, spécial neutre) : il s'ancre et encaisse les coups sans être éjecté — les dégâts comptent, une saisie le prend — puis frappe loin devant ; tenu, le coup grossit
 - Stick droit réglable (écran des commandes, ligne « Stick droit (au sol) ») : coups puissants, qui se chargent en tenant le stick, ou coups normaux inclinés ; en l'air il donne toujours l'aérienne de la direction. En ligne, chaque joueur garde son réglage
 - Tibur : texture peinte à la place des aplats (visage, bandeau sur l'œil, chemise rayée, boutons, pantalon, botte, bois du pilon, sabre), dans ses quatre tenues ; en l'air son ancre rabat en biais et moins fort, elle gêne un retour sans le condamner
+- Rotin : moulinet (spécial bas) plus vif, plus long et qui éjecte plus fort ; grande fauche (spécial côté) plus longue et plus vive. Ancre de Tibur un peu plus forte en l'air qu'en v72
 - Grappin de rebord : hors du terrain, l'ancre de Tibur et le fil de Yoru (spécial côté, vers le terrain) se plantent dans le coin et ramènent au rebord ; la chute se suspend pendant le jet, on reste vulnérable pendant le trajet
 - Une IA qui sort du terrain pour finir un adversaire qui remonte (dès le niveau 3), et qui ne s'y risque que si elle peut revenir
 - Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement

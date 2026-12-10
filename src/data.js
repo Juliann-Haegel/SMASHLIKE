@@ -745,7 +745,7 @@ defChar('rotin', {
   // Javelot : il lance son bâton droit devant, puis en sort un autre de son dos.
   nspecial: move('nspecial', 50, [], { proj: { at: 18, x: 55, y: 55, vx: 13, r: 13, life: 30, dmg: 9, ang: 42, bkb: 42, kbg: 66, kind: 'staff', uniq: true } }),
   // Grande fauche : le bâton tenu par le bout rase le sol très loin devant. Qui a les pieds par terre tombe à la renverse.
-  sspecial: move('sspecial', 50, [hp(16, 20, thrust('wpn', -3, 30, 132, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
+  sspecial: move('sspecial', 47, [hp(14, 18, thrust('wpn', -3, 30, 146, 15, { py: 12 }), 9, 32, 40, 52, { trip: true })], { turn: true }),
   // Hélice : le bâton tournoie au-dessus de sa tête et l'emporte.
   uspecial: move('uspecial', 60, [
     hp(8, 10, zone(0, 78, 44), 3, 88, 70, 10, { dir: 'away' }),
@@ -754,9 +754,9 @@ defChar('rotin', {
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
   // Moulinet : le bâton tourne devant lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche, renvoie les projectiles, et finit d'un coup sec.
-  dspecial: move('dspecial', 46, [
-    hp(8, 9, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5 }), hp(12, 13, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(16, 17, zone(36, 44, 36), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
-    hp(23, 26, zone(42, 42, 34), 6, 42, 58, 88, { g: 3 })], { sustain: { s: 8, e: 20, max: 4 }, deflect: { s: 6, e: 22, x: 20, r: 50 } }),
+  dspecial: move('dspecial', 43, [
+    hp(5, 6, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5 }), hp(9, 10, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(13, 14, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
+    hp(20, 23, zone(52, 42, 38), 7, 42, 64, 98, { g: 3 })], { sustain: { s: 5, e: 17, max: 4 }, deflect: { s: 3, e: 19, x: 26, r: 54 } }),
 }));
 
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
@@ -1378,10 +1378,10 @@ defChar('tibur', {
   // En l'air elle rabat en biais, vers le large plus que vers le bas, et sans grande force : elle gêne un retour, elle ne le condamne pas.
   sspecial: move('sspecial', 62, [
     hp(17, 18, zone(60, 104, 25, { nofx: 1 }), 10, 62, 50, 62, { airOnly: true }),
-    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
-    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 315, 30, 46, { airOnly: true }),
-    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 300, 30, 48, { airOnly: true }),
-    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 300, 30, 50, { bury: true }),
+    hp(19, 20, zone(92, 110, 25, { nofx: 1 }), 10, 310, 34, 52, { airOnly: true }),
+    hp(21, 22, zone(120, 86, 25, { nofx: 1 }), 10, 310, 34, 52, { airOnly: true }),
+    hp(23, 23, zone(146, 44, 25, { nofx: 1 }), 12, 295, 34, 54, { airOnly: true }),
+    hp(24, 27, zone(160, 16, 32, { nofx: 1 }), 14, 295, 34, 56, { bury: true }),
     hp(24, 26, zone(96, 36, 22, { nofx: 1 }), 8, 60, 44, 50)], { anchor: [14, 24, 34, 160], turn: true, hook: { at: 14, to: 24, reach: 215, wait: 7, pull: 17, kind: 'anchor' } }),
   // Coup de canon : la poudre explose sous ses pieds et l'envoie en l'air.
   uspecial: move('uspecial', 48, [hp(6, 9, zone(0, -4, 40, { magic: 1 }), 9, 66, 62, 58)],
