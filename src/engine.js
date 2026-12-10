@@ -97,7 +97,7 @@ class Game {
     this.stage = STAGES[o.stage];
     this.frame = 0; this.projs = []; this.events = [];
     this.timeLimit = o.time > 0 ? o.time * 3600 : 0; this.timeLeft = this.timeLimit;
-    this.intro = 150; this.over = false; this.overT = 0; this.winner = -1; this.tapJump = !!o.tapJump;
+    this.intro = 150; this.over = false; this.overT = 0; this.winner = -1; this.tapJump = !!o.tapJump; this.cTilt = !!o.cTilt;
     const m = this.stage.main;
     this.main = { x1: m.x1, x2: m.x2, y: 0, soft: false, vx: 0, depth: m.depth, lip: m.lip, ins: m.ins };
     this.sudden = false; this.banner = 0;
@@ -344,8 +344,8 @@ class Game {
       case 'jumpsquat': {
         f.vx = approach(f.vx, 0, tr * 0.15);
         if (c.ly < -0.5 && c.use('special')) { this.startSpecial(f); break; }
-        const cs = c.useC();
-        if (cs === 'u') { this.startMove(f, 'usmash', 'c'); break; }
+        const cs = c.useC(), ct = f.cTilt === undefined ? this.cTilt : f.cTilt;      // stick droit réglé sur les coups normaux : pas de smash haut en sortie de saut
+        if (cs === 'u' && !ct) { this.startMove(f, 'usmash', 'c'); break; }
         if (cs) f.bufAir = cs;
         if (c.buf.attack > 0) {
           c.buf.attack = 0;
@@ -621,7 +621,11 @@ class Game {
     if (c.use('jump') || ((f.tapJump === undefined ? this.tapJump : f.tapJump) && c.fyT > 0 && c.fy < 0 && (c.fyT = 0, true))) { this.startJump(f); return true; }
     const cs = c.useC();
     if (cs) {
-      if (cs === 'l' || cs === 'r') { f.facing = cs === 'r' ? 1 : -1; this.startMove(f, 'fsmash', 'c'); }
+      if (f.cTilt === undefined ? this.cTilt : f.cTilt) {                      // réglage « stick droit = coups normaux » : il donne les coups inclinés
+        if (cs === 'l' || cs === 'r') { f.facing = cs === 'r' ? 1 : -1; f.vx *= 0.5; this.startMove(f, 'ftilt'); }
+        else this.startMove(f, cs === 'u' ? 'utilt' : 'dtilt');
+      }
+      else if (cs === 'l' || cs === 'r') { f.facing = cs === 'r' ? 1 : -1; this.startMove(f, 'fsmash', 'c'); }
       else this.startMove(f, cs === 'u' ? 'usmash' : 'dsmash', 'c');
       return true;
     }

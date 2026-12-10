@@ -6,7 +6,7 @@ const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 
 const DEFAULT_MAP = { attack: [1, -1], special: [0, -1], jump: [2, 3], shield: [6, 7], grab: [4, 5] };
-const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, sfx: 2, voice: 1, dummy: 'stand', dmg0: 0 };
+const DEFAULT_CFG = { p1: 'kael', skin1: 0, opp: 'cpu', level: 4, p2: 'random', skin2: 0, stage: 'random', stocks: 3, time: 7, tapJump: false, cTilt: false, layout: 0, dz: 0.22, map: null, fx: 2, g3: 1, cadre: 1, music: 2, sfx: 2, voice: 1, dummy: 'stand', dmg0: 0 };
 const DUMMY_NAMES = { stand: 'Immobile', jump: 'Saute', shield: 'Se protège', cpu: 'Attaque (ordi)' };
 function cloneMap(m) { const o = {}; for (const k in DEFAULT_MAP) o[k] = (m && Array.isArray(m[k]) ? m[k] : DEFAULT_MAP[k]).slice(0, 2); return o; }
 function loadCfg() {
@@ -78,7 +78,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v70' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v71' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -277,7 +277,7 @@ function startFight(again) {
   let s2 = c.p2 === 'random' ? 0 : c.skin2; if (p2 === c.p1 && s2 === c.skin1) s2 = (s2 + 1) % 4;       // même perso, même tenue : on décale
   const players = [{ char: c.p1, kind: 'human', alt: c.skin1 }, { char: p2, kind: c.opp === 'human' ? 'human' : 'cpu', level: c.level, alt: s2 }];
   App.lastFight = { stage, p2 };
-  App.game = new Game({ stage, stocks: train ? 99 : c.stocks, time: train ? 0 : c.time, tapJump: c.tapJump, players });
+  App.game = new Game({ stage, stocks: train ? 99 : c.stocks, time: train ? 0 : c.time, tapJump: c.tapJump, cTilt: c.cTilt, players });
   App.game.training = train;
   App.ais = App.game.fighters.map(f => (f.kind === 'cpu' ? (train ? new Dummy(f.level) : new AI(f.level)) : null));
   App.train = train ? { n: 0, dmg: 0, last: 0, live: false, show: 0, pct: c.dmg0, dead: false } : null;
@@ -293,7 +293,7 @@ function localRaw() { const ps = pads(), r = ps[0] ? readPad(ps[0]) : blankRaw()
 function startNetFight(o) {
   const c = App.cfg; View.lit = c.fx !== 0; View.g3d = c.fx === 2;
   App.game = new Game({ stage: STAGES[o.stage] ? o.stage : STAGE_IDS[0], stocks: o.stocks, time: o.time, tapJump: false, players: o.p.map(q => ({ char: q.char, kind: 'human', alt: q.skin })) });
-  App.game.fighters.forEach((f, i) => { f.tapJump = !!o.p[i].tap; });
+  App.game.fighters.forEach((f, i) => { f.tapJump = !!o.p[i].tap; f.cTilt = !!o.p[i].ct; });
   App.ais = [null, null]; App.train = null; App.lastFight = null;
   Net.sess = new NetSession(Net.role, App.game, m => Net.send(m), o.d); Net.sess.onGame = g => { App.game = g; View.slowF = null; };
   Net.ready = false; Net.theirPause = false; Net.myPause = false; View.tags = Net.role === 'host' ? ['TOI', 'ADV'] : ['ADV', 'TOI'];
@@ -311,14 +311,14 @@ function netToLobby(again) { Net.sess = null; Net.ready = !!again; Net.send({ t:
 function netTick() {
   const c = App.cfg; Net.ver = PadDiag.ver;
   if (!Net.linked()) return;
-  Net.lobby({ char: CHARS[c.p1] ? c.p1 : CHAR_IDS[0], skin: c.skin1, tap: !!c.tapJump }, { stage: c.stage, stocks: c.stocks, time: c.time });
+  Net.lobby({ char: CHARS[c.p1] ? c.p1 : CHAR_IDS[0], skin: c.skin1, tap: !!c.tapJump, ct: !!c.cTilt }, { stage: c.stage, stocks: c.stocks, time: c.time });
   if (Net.sess) { const pz = App.paused || App.screen !== 'fight'; if (pz !== Net.myPause) { Net.myPause = pz; Net.send({ t: 'pz', on: pz }); } }
   const t = Net.them; if (App.screen !== 'setup' || !t) return;
   c.p2 = t.char; c.skin2 = t.skin;
   if (Net.role === 'guest' && t.rules) { if (t.rules.stage === 'random' || STAGES[t.rules.stage]) c.stage = t.rules.stage; c.stocks = t.rules.stocks; c.time = t.rules.time; }
   if (Net.role === 'host' && Net.ready && t.ready && Net.sameVersion()) {
     const mine = CHARS[c.p1] ? c.p1 : CHAR_IDS[0]; let s2 = t.skin; if (t.char === mine && s2 === c.skin1) s2 = (s2 + 1) % 4;
-    const o = { stage: c.stage === 'random' ? pick(STAGE_IDS) : c.stage, stocks: c.stocks, time: c.time, d: clamp(Math.ceil((Net.rtt || 20) / 2 / 16.7) + 2, 3, 10), p: [{ char: mine, skin: c.skin1, tap: !!c.tapJump }, { char: t.char, skin: s2, tap: t.tap }] };
+    const o = { stage: c.stage === 'random' ? pick(STAGE_IDS) : c.stage, stocks: c.stocks, time: c.time, d: clamp(Math.ceil((Net.rtt || 20) / 2 / 16.7) + 2, 3, 10), p: [{ char: mine, skin: c.skin1, tap: !!c.tapJump, ct: !!c.cTilt }, { char: t.char, skin: s2, tap: t.tap, ct: t.ct }] };
     Net.send({ t: 'start', o }); startNetFight(o);
   }
 }
@@ -357,12 +357,13 @@ const CTRL_ROWS = [
   { a: 'shield', i: 0, label: 'Bouclier' }, { a: 'shield', i: 1, label: 'Bouclier (2e bouton)' },
   { a: 'grab', i: 0, label: 'Saisie' }, { a: 'grab', i: 1, label: 'Saisie (2e bouton)' },
   { k: 'tapJump', label: 'Sauter avec le stick', vals: [false, true], fmt: v => (v ? 'Oui' : 'Non') },
+  { k: 'cTilt', label: 'Stick droit (au sol)', vals: [false, true], fmt: v => (v ? 'Coups normaux' : 'Coups puissants') },
   { k: 'dz', label: 'Zone morte des sticks', vals: [0.12, 0.22, 0.32], fmt: v => (v < 0.2 ? 'Petite' : v < 0.3 ? 'Normale' : 'Grande') },
   { k: 'reset', label: 'Rétablir les commandes par défaut' },
   { k: 'back', label: 'Retour' },
 ];
 function openControls(from) { App.ctrlFrom = from; App.ctrlSel = 0; App.capture = null; App.screen = 'controls'; Snd.play('ok'); }
-function closeControls() { saveCfg(); App.capture = null; App.screen = App.ctrlFrom === 'fight' ? 'fight' : 'setup'; if (App.game) App.game.tapJump = !!App.cfg.tapJump; Snd.play('tick'); }
+function closeControls() { saveCfg(); App.capture = null; App.screen = App.ctrlFrom === 'fight' ? 'fight' : 'setup'; if (App.game) { App.game.tapJump = !!App.cfg.tapJump; App.game.cTilt = !!App.cfg.cTilt; } Snd.play('tick'); }
 function padPressed() { for (const gp of pads()) for (let i = 0; i < Math.min(gp.buttons.length, 17); i++) if (padBtn(gp, i)) return i; return -1; }
 function assignButton(a, i, b) {
   const M = App.cfg.map, old = M[a][i];
@@ -372,7 +373,7 @@ function assignButton(a, i, b) {
 function ctrlActivate(row, d) {
   if (row.a) { App.capture = { a: row.a, i: row.i, armed: false, t: 0 }; Snd.play('ok'); }
   else if (row.vals) { const n = row.vals.length, j = row.vals.indexOf(App.cfg[row.k]); App.cfg[row.k] = row.vals[((j < 0 ? 0 : j) + (d || 1) + n) % n]; saveCfg(); Snd.play('tick'); }
-  else if (row.k === 'reset') { App.cfg.map = cloneMap(null); App.cfg.tapJump = false; App.cfg.dz = 0.22; saveCfg(); Snd.play('ok'); }
+  else if (row.k === 'reset') { App.cfg.map = cloneMap(null); App.cfg.tapJump = false; App.cfg.cTilt = false; App.cfg.dz = 0.22; saveCfg(); Snd.play('ok'); }
   else closeControls();
 }
 function tickControls(nav) {
@@ -418,7 +419,7 @@ function drawControls() {
     } else text(row.label, L + colW / 2, y + rh / 2, fs, '#ffffff', 'center', 900);
     region(L, y, colW, rh, () => { App.ctrlSel = i; ctrlActivate(row, 1); });
   });
-  text(App.capture ? 'Start ou Échap : annuler · la croix directionnelle reste réservée aux provocations' : 'A : modifier · B : retour · Stick droit = coups puissants / aériennes · Croix = provocation', L + colW / 2, H - V.inset.b - 10, 9.5, 'rgba(255,255,255,0.55)', 'center', 500);
+  text(App.capture ? 'Start ou Échap : annuler · la croix directionnelle reste réservée aux provocations' : 'A : modifier · B : retour · Stick droit = ' + (App.cfg.cTilt ? 'coups normaux' : 'coups puissants') + ' / aériennes · Croix = provocation', L + colW / 2, H - V.inset.b - 10, 9.5, 'rgba(255,255,255,0.55)', 'center', 500);
 }
 
 // ------------------------------------------------ choix des combattants : grille, curseur et réglages sur un seul écran
@@ -787,7 +788,7 @@ const HELP = [
   ['Attaque', 'Jab · + direction : coup incliné · en courant : attaque en course · en l’air : aérienne'],
   ['Saut + Attaque', 'Ensemble : petit saut + attaque aérienne immédiate, dans la direction du stick'],
   ['Saut', 'Bref : petit saut · maintenu : grand saut · re-saut en l’air · mur : saut mural (Vif, Braise) · sur la tête adverse : rebond'],
-  ['Stick droit', 'Au sol : coup puissant (maintenir pour charger) · en l’air : aérienne dans la direction'],
+  ['Stick droit', 'Au sol : coup puissant (maintenir pour charger), ou coup normal incliné selon le réglage · en l’air : aérienne dans la direction'],
   ['Spécial', 'Neutre, côté, bas, et HAUT pour remonter · propres à chaque perso (voir sa fiche) · certains se chargent ou s’enchaînent'],
   ['Bouclier', '+ côté : roulade · + bas : esquive · en l’air : esquive · relâché au bon moment : parade'],
   ['Saisie', 'Attrape (traverse le bouclier) · Attaque : coup · direction : projection · attrapé ? martèle les boutons pour te libérer'],

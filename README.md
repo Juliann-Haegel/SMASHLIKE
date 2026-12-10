@@ -9,6 +9,7 @@ Jeu de combat de plateformes jouable dans un navigateur (pensé pour iPhone avec
 - Au sol, les combattants ne se traversent pas : ils se poussent (le plus lourd pousse plus fort) ; roulades, esquives et coups qui déplacent passent à travers
 - Un joueur contre l'ordinateur (niveaux 1 à 9) ou deux joueurs
 - Poing de pierre (Senn, spécial neutre) : il s'ancre et encaisse les coups sans être éjecté — les dégâts comptent, une saisie le prend — puis frappe loin devant ; tenu, le coup grossit
+- Stick droit réglable (écran des commandes, ligne « Stick droit (au sol) ») : coups puissants, qui se chargent en tenant le stick, ou coups normaux inclinés ; en l'air il donne toujours l'aérienne de la direction. En ligne, chaque joueur garde son réglage
 - Grappin de rebord : hors du terrain, l'ancre de Tibur et le fil de Yoru (spécial côté, vers le terrain) se plantent dans le coin et ramènent au rebord ; la chute se suspend pendant le jet, on reste vulnérable pendant le trajet
 - Une IA qui sort du terrain pour finir un adversaire qui remonte (dès le niveau 3), et qui ne s'y risque que si elle peut revenir
 - Mode entraînement : mannequin (immobile, sauteur, en garde ou ordinateur), dégâts de départ réglables, vies infinies, compteur d'enchaînement

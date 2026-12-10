@@ -145,14 +145,14 @@ const Net = {
   // mine = { char, skin, tap } ; rules = { stage, stocks, time } (l'hôte décide des règles)
   lobby(mine, rules) {
     if (!this.linked()) return;
-    const now = Date.now(), msg = { t: 'hello', v: NET_PROTO, ver: this.ver, char: mine.char, skin: mine.skin, tap: !!mine.tap, ready: this.ready, rules: this.role === 'host' ? rules : null }, s = JSON.stringify(msg);
+    const now = Date.now(), msg = { t: 'hello', v: NET_PROTO, ver: this.ver, char: mine.char, skin: mine.skin, tap: !!mine.tap, ct: !!mine.ct, ready: this.ready, rules: this.role === 'host' ? rules : null }, s = JSON.stringify(msg);
     if (s !== this.sent || now - this.lastTx > 1500) { this.sent = s; msg.ts = now; if (this.peerTs) { msg.echo = this.peerTs; msg.hold = now - this.peerAt; } this.send(msg); }
     if (now - this.lastRx > 20000) this.fail('L’adversaire ne répond plus.');
   },
   rx(m) {
     this.lastRx = Date.now(); if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') { const now = Date.now(); this.peerTs = m.ts; this.peerAt = now; if (m.echo) { const rtt = Math.max(1, now - m.echo - (m.hold || 0)); this.rtt = Math.min(rtt, (this.rtt || 999) * 1.25 + 3); }   // aller-retour récent le plus court
-      this.them = { char: CHARS[m.char] ? m.char : CHAR_IDS[0], skin: m.skin | 0, tap: !!m.tap, ready: !!m.ready, rules: m.rules || null, v: m.v, ver: String(m.ver || '') }; }
+      this.them = { char: CHARS[m.char] ? m.char : CHAR_IDS[0], skin: m.skin | 0, tap: !!m.tap, ct: !!m.ct, ready: !!m.ready, rules: m.rules || null, v: m.v, ver: String(m.ver || '') }; }
     else if (m.t === 'start') { if (this.role === 'guest' && this.onStart) this.onStart(m.o); }
     else if (m.t === 'lobby') { this.theirPause = false; if (this.them) this.them.ready = false; if (this.onLobby) this.onLobby(); }
     else if (m.t === 'pz') this.theirPause = !!m.on;

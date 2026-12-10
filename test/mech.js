@@ -1030,5 +1030,24 @@ console.log('Yoru, Tibur, Ortie ; spéciaux de Senn et Rivet');
   { const g = mk('tibur', 'kael', 'socle'), [a, v] = g.fighters; a.x = -200; v.x = 400; run(g, 50, i => ({ special: i < 2 ? 1 : 0, ly: i < 2 ? 1 : 0 })); const p = keg(g);
     v.x = p.x + 30; v.facing = -1; run(g, 3, null, () => ({ shield: 1 })); v.x = p.x + 8; run(g, 8, null, () => ({ shield: 1 })); ok('tibur : le baril saute aussi sur un bouclier, sans blesser', !keg(g) && v.pct === 0, v.state + ' ' + v.pct); }
 }
+{
+  console.log('v71');
+  const first = (g, f, n, inp) => { let got = null; for (let i = 0; i < n; i++) { run(g, 1, () => inp(i)); if (f.move && !got) got = f.move.name; } return got; };
+  const mkT = on => { const g = new Game({ stage: 'socle', stocks: 3, time: 0, cTilt: on, players: [{ char: 'kael', kind: 'human' }, { char: 'kael', kind: 'human' }] }); g.intro = 0; g.fighters[1].x = 500; return g; };
+  { const g = mkT(false), f = g.fighters[0]; ok('stick droit par défaut : coup puissant', first(g, f, 6, i => ({ rx: i < 3 ? 1 : 0 })) === 'fsmash'); }
+  for (const [nm, inp, want, face] of [['côté', { rx: -1 }, 'ftilt', -1], ['haut', { ry: -1 }, 'utilt', 0], ['bas', { ry: 1 }, 'dtilt', 0]]) {
+    const g = mkT(true), f = g.fighters[0]; f.facing = 1; const got = first(g, f, 6, i => (i < 3 ? inp : {}));
+    ok('réglage coups normaux : stick droit ' + nm + ' → ' + want, got === want && (!face || f.facing === face), got + ' face ' + f.facing);
+  }
+  { const g = mkT(true), f = g.fighters[0]; run(g, 45, () => ({ rx: 1 })); ok('réglage coups normaux : pas de charge en tenant le stick, un seul coup', f.state !== 'attack' && !f.charge, f.state + ' charge=' + f.charge); }
+  { const g = mkT(true), f = g.fighters[0]; let got = null; for (let i = 0; i < 30; i++) { run(g, 1, () => ({ jump: i < 12 ? 1 : 0, ry: i >= 1 && i < 4 ? -1 : 0 })); if (f.move && !got) got = f.move.name; }
+    ok('réglage coups normaux : stick droit haut pendant l’élan du saut → aérienne haute, pas de coup puissant', got === 'uair', got); }
+  { const g = mkT(false), f = g.fighters[0]; let got = null; for (let i = 0; i < 30; i++) { run(g, 1, () => ({ jump: i < 12 ? 1 : 0, ry: i >= 1 && i < 4 ? -1 : 0 })); if (f.move && !got) got = f.move.name; }
+    ok('par défaut : stick droit haut pendant l’élan du saut → coup puissant haut', got === 'usmash', got); }
+  { const g = mkT(true), f = g.fighters[0]; air(f, 0, -150); ok('réglage coups normaux : en l’air, toujours l’aérienne de la direction', first(g, f, 6, i => ({ rx: i < 3 ? 1 : 0 })) === 'fair'); }
+  { const g = mkT(false), [a, b] = g.fighters; b.x = 300; a.cTilt = true; b.cTilt = false;
+    let ga = null, gb = null; for (let i = 0; i < 6; i++) { run(g, 1, () => ({ rx: i < 3 ? 1 : 0 }), () => ({ rx: i < 3 ? 1 : 0 })); ga = ga || (a.move && a.move.name); gb = gb || (b.move && b.move.name); }
+    ok('en ligne : chaque joueur garde son propre réglage', ga === 'ftilt' && gb === 'fsmash', ga + ' / ' + gb); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);
