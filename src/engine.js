@@ -1411,10 +1411,12 @@ class Game {
       }
       if (p.life > 0 && p.dmg > 0 && !p.stuck) for (const v of this.fighters) {  // bâton en travers : renvoie les projectiles adverses vers l'envoyeur
         const df = v.state === 'attack' && v.move && v.move.deflect;
-        if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e || Math.hypot(p.x - v.x - v.facing * df.x, p.y - (v.y - v.ch.h * 0.45)) > df.r + p.r) continue;
+        if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e) continue;
+        const dy = p.y - (v.y - v.ch.h * 0.45), far = sx => Math.hypot(p.x - v.x - sx * df.x, dy) > df.r + p.r;
+        if (far(v.facing) && (!df.both || far(-v.facing))) continue;              // both : le bâton couvre aussi le dos
         v.hitlag = Math.max(v.hitlag, 4); this.ev('clank', p.x, p.y, p.dmg + 6);
         if (p.steer || Math.abs(p.vx) < 2) { p.life = 0; break; }                 // guidé ou immobile : simplement dissipé
-        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * v.facing; if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;
+        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * (df.both ? -sgn(p.vx) : v.facing); if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;   // both : repart d'où il vient
         p.dmg = Math.round(p.dmg * 12) / 10; p.hit = {}; p.life = Math.max(p.life, 40); break;
       }
       if (p.stuck) {

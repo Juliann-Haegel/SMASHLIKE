@@ -1135,5 +1135,21 @@ console.log('v74');
       if (f.pct > p0 + 5) blown++; }
     ok('IA : ne fonce presque plus dans le baril posé entre elle et Tibur (12 sur 16 avant)', blown <= 5, `${blown} sur ${n} soufflées`); }
 }
+console.log('v77');
+{ // Rotin : le moulinet touche devant et derrière
+  const spin = (vx, hold) => { const g = mk('rotin', 'kael', 'socle'), [a, v] = g.fighters; a.x = 0; v.x = vx; a.facing = 1; v.facing = -sgn(vx) || -1; let n = 0, minX = vx, maxX = vx;
+    for (let i = 0; i < 110; i++) { const p0 = v.pct; run(g, 1, () => ({ ly: i < hold ? 1 : 0, special: i < hold ? 1 : 0 })); if (v.pct > p0) n++; minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); }
+    return { n, pct: v.pct, minX, maxX, face: a.facing }; };
+  const fr = spin(60, 2), bk = spin(-60, 2), mid = spin(8, 2), hb = spin(-60, 60);
+  ok('rotin : le moulinet touche aussi derrière lui, autant que devant', bk.n === fr.n && Math.abs(bk.pct - fr.pct) < 0.01 && fr.n === 4, `devant ${fr.n} touches ${fr.pct.toFixed(1)} %, derrière ${bk.n} touches ${bk.pct.toFixed(1)} %`);
+  ok('rotin : derrière, le coup sec éjecte vers l’arrière ; devant, vers l’avant', bk.minX < -150 && bk.maxX < 0 && fr.maxX > 150 && fr.minX > 0 && bk.face === 1, `derrière jusqu’à ${bk.minX.toFixed(0)}, devant jusqu’à ${fr.maxX.toFixed(0)}`);
+  ok('rotin : une cible collée à lui ne prend pas les deux côtés à la fois', mid.n === fr.n && Math.abs(mid.pct - fr.pct) < 0.01, `${mid.n} touches, ${mid.pct.toFixed(1)} %`);
+  ok('rotin : tenu, le moulinet hache aussi derrière', hb.n > bk.n + 4, `${bk.n} → ${hb.n} touches`);
+  // un projectile qui arrive dans son dos repart vers l'envoyeur
+  const g = mk('rotin', 'tonk', 'socle'), [f, v] = g.fighters; f.x = 0; v.x = -260; f.facing = 1; v.facing = 1; let back = false;
+  run(g, 40, null, i => ({ lx: 0.3, special: i < 30 ? 1 : 0 }));
+  for (let i = 0; i < 160 && !back; i++) { const near = g.projs.some(q => q.owner === 1 && Math.abs(q.x - f.x) < 110); run(g, 1, () => ({ ly: near && f.state !== 'attack' ? 1 : 0, special: near && f.state !== 'attack' ? 1 : 0 })); back = g.projs.some(q => q.owner === 0 && q.kind === 'rock' && q.vx < 0); }
+  ok('rotin : le moulinet renvoie aussi un projectile venu de derrière', back && f.pct === 0 && f.facing === 1, 'renvoyé ' + back + ', ' + f.pct.toFixed(1) + ' %');
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

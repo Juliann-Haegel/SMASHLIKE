@@ -741,7 +741,7 @@ defChar('tic', {
 // ---------- ROTIN : pantin d'entraînement — bâton long. Tout son kit suit les animations de son modèle (src/pantin.js). ----------
 // Mannequin et animations : « KayKit Character Animations » de Kay Lousberg (CC0). Les zones de frappe suivent le bâton (test/track.js).
 defChar('rotin', {
-  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice. Moulinet (spécial bas, à maintenir) : le bâton tourne devant lui, hache ce qui approche et renvoie les projectiles.',
+  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice. Moulinet (spécial bas, à maintenir) : le bâton tourne autour de lui, hache ce qui approche des deux côtés et renvoie les projectiles.',
   trait: 'Moulinet qui renvoie', tipper: 1.15, blunt: true,
   weight: 106, walk: 5.8, initDash: 10.4, run: 9.6, dashLen: 11, traction: 0.6,
   air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
@@ -793,10 +793,12 @@ defChar('rotin', {
     hp(24, 25, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
     { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
-  // Moulinet : le bâton tourne devant lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche, renvoie les projectiles, et finit d'un coup sec.
-  dspecial: move('dspecial', 43, [
-    hp(5, 6, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5 }), hp(9, 10, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 1 }), hp(13, 14, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g: 2 }),
-    hp(20, 23, zone(52, 42, 38), 7, 42, 64, 98, { g: 3 })], { sustain: { s: 5, e: 17, max: 4 }, deflect: { s: 3, e: 19, x: 26, r: 54 } }),
+  // Moulinet : le bâton tourne autour de lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche des deux côtés, renvoie les projectiles, et finit d'un coup sec.
+  // Chaque touche existe devant et derrière (même groupe : une cible n'en prend qu'une) ; derrière, elle éjecte vers l'arrière.
+  dspecial: move('dspecial', 43, [].concat(...[[5, 6, 0], [9, 10, 1], [13, 14, 2]].map(([s, e, g]) => [
+    hp(s, e, zone(44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g }), hp(s, e, zone(-44, 44, 40), 1.7, 75, 22, 6, { hl: 0.5, g, dir: 'back' })]),
+    [hp(20, 23, zone(52, 42, 38), 7, 42, 64, 98, { g: 3 }), hp(20, 23, zone(-52, 42, 38), 7, 42, 64, 98, { g: 3, dir: 'back' })]),
+    { sustain: { s: 5, e: 17, max: 4 }, deflect: { s: 3, e: 19, x: 26, r: 54, both: true } }),
 }));
 
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
@@ -3002,10 +3004,12 @@ class Game {
       }
       if (p.life > 0 && p.dmg > 0 && !p.stuck) for (const v of this.fighters) {  // bâton en travers : renvoie les projectiles adverses vers l'envoyeur
         const df = v.state === 'attack' && v.move && v.move.deflect;
-        if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e || Math.hypot(p.x - v.x - v.facing * df.x, p.y - (v.y - v.ch.h * 0.45)) > df.r + p.r) continue;
+        if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e) continue;
+        const dy = p.y - (v.y - v.ch.h * 0.45), far = sx => Math.hypot(p.x - v.x - sx * df.x, dy) > df.r + p.r;
+        if (far(v.facing) && (!df.both || far(-v.facing))) continue;              // both : le bâton couvre aussi le dos
         v.hitlag = Math.max(v.hitlag, 4); this.ev('clank', p.x, p.y, p.dmg + 6);
         if (p.steer || Math.abs(p.vx) < 2) { p.life = 0; break; }                 // guidé ou immobile : simplement dissipé
-        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * v.facing; if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;
+        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * (df.both ? -sgn(p.vx) : v.facing); if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;   // both : repart d'où il vient
         p.dmg = Math.round(p.dmg * 12) / 10; p.hit = {}; p.life = Math.max(p.life, 40); break;
       }
       if (p.stuck) {
@@ -10408,7 +10412,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v76' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v77' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
