@@ -20,26 +20,45 @@ PAN.after = function (c, m, G, A) {
   for (const u of [0.02, 0.36]) g3limb(at(u - 0.05), at(u + 0.05), r * 1.3, r * 1.3, shade(c.L.dark, 0.1), { ol: 0.6 });
 };
 
-// ---------- Tenues : la texture du modèle est une palette, recolorée pour chaque tenue ----------
-// Colonnes de la palette (64 px) : 0-2 gris (rayures, articulations), 3 blanc (tête), 4 côté gauche du corps, 7 côté droit. En bas : le visage et l'étiquette de poitrine.
+// ---------- Habillage : corps en rotin tressé, tête de toile rembourrée, foulard et bandes de tissu ----------
+// La texture du modèle est une palette de colonnes (64 px), repeinte pour chaque tenue : 1 cuir (articulations, sangles), 2 rivets, 3 bout des mains,
+// 4 et 7 rotin (le tressage est dessiné par le shader). Les sommets de la tête sont détachés des colonnes du corps : 0 anneau de bois, 5 foulard, 6 bouton. En bas : la toile du visage et la cible cousue sur la poitrine.
+PAN.head = 0.88;                                                             // la tête est un peu réduite, autour de la base du cou
+PAN.fix = W => { const m = G3M.pantin; if (!m) return; const a = m.id.head * 12, s = PAN.head; for (let r = 0; r < 3; r++) for (let e = 0; e < 3; e++) W[a + r * 4 + e] *= s; };
+function panPrep(m) {
+  const gl = G3.gl, uv = m.uv, hd = m.id.head; m.prep = true;
+  for (let i = 0; i < m.nv; i++) if (m.jn[i * 4] === hd && uv[i * 2 + 1] < 0.5) { const k = Math.floor(uv[i * 2] * 8), to = { 4: 5, 7: 5, 1: 0, 2: 6 }[k]; if (to !== undefined) uv[i * 2] += (to - k) / 8; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  m.rb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.STATIC_DRAW);
+}
 function panTex(m, L) {
   const gl = G3.gl; if (!m.img || !gl) return m.tex;
+  if (!m.prep) panPrep(m);
+  if (G3.model) G3.model.wv = 1;
   if (!m.skins || m.skins.of !== m.tex) m.skins = { of: m.tex, map: {} };
-  const key = L.main + L.hair + L.skin + L.dark; if (m.skins.map[key]) return m.skins.map[key];
+  const key = L.main + L.hair + L.skin + L.dark + L.accent; if (m.skins.map[key]) return m.skins.map[key];
   const S = m.img.width, u = S / 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
-  const x = cv.getContext('2d'); x.drawImage(m.img, 0, 0);
+  const x = cv.getContext('2d'); x.scale(u, u);
   const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  const grad = (x0, x1, col, top, bot) => {                                 // dégradé vertical : clair en haut, sombre en bas, comme la palette d'origine
-    const g = x.createLinearGradient(0, 0, 0, 256 * u), c = rgb(col), mk = k => 'rgb(' + c.map(v => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)).join(',') + ')';
-    g.addColorStop(0, mk(top)); g.addColorStop(1, mk(bot)); x.fillStyle = g; x.fillRect(x0 * u, 0, (x1 - x0) * u, 256 * u);
-  };
-  grad(256, 320, L.main, 1.12, 0.5); grad(448, 512, L.hair, 1.12, 0.5); grad(192, 256, L.skin, 1.25, 0.72);
-  x.globalCompositeOperation = 'multiply'; x.fillStyle = shade(L.skin, 0.55); x.fillRect(0, 256 * u, 256 * u, 256 * u); x.globalCompositeOperation = 'source-over';   // le visage prend la teinte de la tête
-  // étiquette de poitrine au nom du combattant
-  x.fillStyle = shade(L.main, -0.22); x.fillRect(256 * u, 256 * u, 256 * u, 256 * u);
-  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 ' + 44 * u + 'px sans-serif'; x.fillText('SALUT', 384 * u, 322 * u);
-  x.fillRect(264 * u, 356 * u, 240 * u, 100 * u); x.fillStyle = shade(L.main, -0.35); x.font = '700 ' + 20 * u + 'px sans-serif'; x.fillText('JE M\'APPELLE', 384 * u, 374 * u);
-  x.fillStyle = '#1b1b22'; x.font = 'italic 800 ' + 58 * u + 'px serif'; x.fillText('Rotin', 384 * u, 420 * u);
+  const tone = (col, k) => 'rgb(' + rgb(col).map(v => Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k)).join(',') + ')';
+  const grad = (x0, x1, col, top, bot) => { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, tone(col, top)); g.addColorStop(1, tone(col, bot)); x.fillStyle = g; x.fillRect(x0, 0, x1 - x0, 256); };   // dégradé vertical : clair en haut, sombre en bas
+  grad(0, 64, L.main, 0.72, 0.5); grad(64, 128, L.dark, 1.16, 0.7); grad(128, 192, L.dark, 1.3, 0.9); grad(192, 256, L.skin, 1.0, 0.8);
+  grad(256, 320, L.main, 1.1, 0.62); grad(448, 512, L.main, 1.1, 0.62); grad(320, 384, L.hair, 1.08, 0.62); grad(384, 448, L.accent, 1.06, 0.7);
+  // toile du visage : yeux en boutons, sourire cousu, pommettes
+  const g = x.createLinearGradient(0, 256, 0, 512); g.addColorStop(0, tone(L.skin, 1.04)); g.addColorStop(1, tone(L.skin, 0.84)); x.fillStyle = g; x.fillRect(0, 256, 256, 256);
+  const ink = shade(L.dark, -0.45), EY = 392, MX = 128;
+  x.fillStyle = 'rgba(232,96,84,0.34)'; for (const ex of [62, 194]) { x.beginPath(); x.ellipse(ex, 426, 17, 11, 0, 0, 6.3); x.fill(); }
+  for (const ex of [84, 172]) {
+    x.fillStyle = ink; x.beginPath(); x.arc(ex, EY, 16, 0, 6.3); x.fill();
+    x.fillStyle = tone(L.skin, 1.1); for (const d of [-5, 5]) { x.beginPath(); x.arc(ex + d, EY + 1, 2.6, 0, 6.3); x.fill(); }          // les deux trous du bouton
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.beginPath(); x.arc(ex - 6, EY - 8, 3.6, 0, 6.3); x.fill();
+  }
+  x.strokeStyle = ink; x.lineCap = 'round'; x.lineWidth = 5; x.beginPath(); x.arc(MX, 404, 40, 0.62, Math.PI - 0.62); x.stroke();
+  x.lineWidth = 3.4; for (let i = 0; i < 5; i++) { const a = 0.76 + i * (Math.PI - 1.52) / 4, px = MX + Math.cos(a) * 40, py = 404 + Math.sin(a) * 40; x.beginPath(); x.moveTo(px - Math.cos(a) * 7, py - Math.sin(a) * 7); x.lineTo(px + Math.cos(a) * 7, py + Math.sin(a) * 7); x.stroke(); }
+  // cible cousue sur la poitrine
+  x.fillStyle = tone(L.skin, 0.96); x.fillRect(256, 256, 256, 256);
+  [[104, L.accent], [74, tone(L.skin, 1.04)], [46, L.accent], [18, tone(L.skin, 1.04)]].forEach(([r, c]) => { x.fillStyle = c; x.beginPath(); x.arc(384, 384, r, 0, 6.3); x.fill(); });
+  x.strokeStyle = ink; x.lineWidth = 5; x.setLineDash([16, 12]); x.strokeRect(268, 268, 232, 232); x.setLineDash([]);
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

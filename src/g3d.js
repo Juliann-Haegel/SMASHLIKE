@@ -353,7 +353,7 @@ function g3model(kind) {
   for (let i = 0; i < m.nv; i++) { const s = (qw[i * 4] + qw[i * 4 + 1] + qw[i * 4 + 2] + qw[i * 4 + 3]) || 1; for (let k = 0; k < 4; k++) m.wt[i * 4 + k] = qw[i * 4 + k] / s; }
   const uv = new Float32Array(m.nv * 2); for (let i = 0; i < uv.length; i++) uv[i] = quv[i] / 65535;
   m.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, m.out, gl.DYNAMIC_DRAW);
-  m.ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  m.uv = uv; m.ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
   m.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(raw(src.idx).buffer), gl.STATIC_DRAW);
   m.mats = new Float32Array(src.names.length * 12);
   if (src.anim) {                                                           // animations embarquées : rotations locales par image
@@ -376,7 +376,7 @@ function g3model(kind) {
       #else
       precision mediump float;
       #endif
-      varying vec3 vN; varying vec2 vUV; varying vec3 vR; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG; uniform float uF; uniform float uFur;
+      varying vec3 vN; varying vec2 vUV; varying vec3 vR; uniform sampler2D uTex; uniform vec4 uK; uniform vec3 uL; uniform vec3 uG; uniform float uF; uniform float uFur; uniform float uWv;
       void main() {
         if (uK.z > 0.5) { gl_FragColor = vec4(0.063, 0.071, 0.102, 1.0); return; }
         vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
@@ -387,6 +387,16 @@ function g3model(kind) {
           float s2 = sin(vR.x * 520.0 + vR.y * 55.0 + sin(vR.z * 310.0 + vR.y * 40.0) * 1.6);
           t *= 1.0 + uFur * fm * (s1 * 0.26 + s2 * 0.1);
         }
+        if (uWv > 0.0) {                                                     // vannerie : brins tressés autour des montants, dessinés dans la position de repos, là où la matière est du rotin
+          float wm = step(vUV.y, 0.5) * (step(0.5, vUV.x) * step(vUV.x, 0.625) + step(0.875, vUV.x));
+          float arm = step(0.27, abs(vR.x)) * step(0.6, vR.y), leg = step(vR.y, 0.42) * (1.0 - arm);
+          float ax = mix(vR.y, abs(vR.x), arm);
+          vec2 ar = mix(vec2(vR.x - sign(vR.x) * 0.13 * leg, vR.z), vec2(vR.y - 0.85, vR.z), arm);
+          float row = ax * 21.0, fr = fract(row), par = mod(floor(row), 2.0);
+          float cu = abs(sin(atan(ar.y, ar.x) * mix(mix(5.0, 3.0, leg), 3.0, arm) + par * 1.5708));   // chaque brin passe dessus puis plonge sous le montant, en quinconce d'un rang à l'autre
+          float bu = sin(fr * 3.14159) * mix(0.3, 1.0, pow(cu, 0.55));
+          t *= 1.0 + uWv * wm * (bu * 0.5 - 0.3);
+        }
         float d = dot(n, uL), b = smoothstep(-0.08, 0.08, d) * 0.6 + smoothstep(0.5, 0.62, d) * 0.2;
         vec3 c = mix(t * vec3(0.46, 0.43, 0.62), t, uF + b * (1.0 - uF) / 0.8);
         float rim = pow(1.0 - max(n.z, 0.0), 2.5) * smoothstep(0.0, 0.7, n.y * 0.7 - n.x * 0.5 + 0.25);
@@ -396,7 +406,7 @@ function g3model(kind) {
       }`));
     gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aUV'); gl.bindAttribLocation(p, 3, 'aR'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex', 'uF', 'uFur']) G3.u2[k] = gl.getUniformLocation(p, k);
+    G3.prog2 = p; G3.u2 = {}; for (const k of ['uV', 'uO', 'uK', 'uL', 'uG', 'uTex', 'uF', 'uFur', 'uWv']) G3.u2[k] = gl.getUniformLocation(p, k);
   }
   const img = new Image();
   img.onload = () => {
@@ -629,14 +639,14 @@ function g3drawModel(flash, R, cy) {
   gl.useProgram(G3.prog2); gl.enableVertexAttribArray(2);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.out); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
   gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-  if (q.fur) { gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); }
-  gl.uniform1f(u.uFur, q.fur);
+  if (q.fur || q.wv) { gl.enableVertexAttribArray(3); gl.bindBuffer(gl.ARRAY_BUFFER, m.rb); gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.ub); }
+  gl.uniform1f(u.uFur, q.fur); gl.uniform1f(u.uWv, q.wv || 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.tex || m.tex); gl.uniform1i(u.uTex, 0);
   const L = [0.42, 0.72, 0.55], ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3f(u.uL, L[0] / ll, L[1] / ll, L[2] / ll);
   gl.uniform3f(u.uV, 1 / R, 1 / R, cy); gl.uniform3f(u.uG, q.look[0], q.look[1], q.look[2]); gl.uniform1f(u.uF, q.shade);
   if (q.ol) { gl.cullFace(gl.FRONT); gl.uniform1f(u.uO, q.ol); gl.uniform4f(u.uK, 0, 0, 1, 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); }
   gl.disable(gl.CULL_FACE); gl.uniform1f(u.uO, 0); gl.uniform4f(u.uK, 0, 0, 0, flash || 0); gl.drawElements(gl.TRIANGLES, m.ni, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
-  gl.disableVertexAttribArray(2); if (q.fur) gl.disableVertexAttribArray(3); gl.useProgram(G3.prog);
+  gl.disableVertexAttribArray(2); if (q.fur || q.wv) gl.disableVertexAttribArray(3); gl.useProgram(G3.prog);
 }
 
 // ---------- TONK : golem de pierre (modèle importé) ----------

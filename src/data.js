@@ -86,7 +86,7 @@ const SKINS_EXTRA = {
   plume: [{ main: '#fde68a', dark: '#92400e', accent: '#16a34a', hair: '#16a34a' }, { main: '#fbcfe8', dark: '#9d174d', accent: '#7c3aed', hair: '#7c3aed' }],
   mio: [{ main: '#6366f1', dark: '#1e1b4b', accent: '#fb923c', skin: '#e0e7ff', hair: '#475569' }, { main: '#ef4444', dark: '#450a0a', accent: '#fef9c3', skin: '#e7e5e4', hair: '#292524' }],
   tic: [{ main: '#86efac', dark: '#14532d', accent: '#fde047', skin: '#f97316', hair: '#7c2d12' }, { main: '#3f3f46', dark: '#09090b', accent: '#a78bfa', skin: '#e879f9', hair: '#701a75' }],
-  rotin: [{ main: '#2a9df4', dark: '#12314f', accent: '#facc15', skin: '#f8fafc', hair: '#e8452c' }, { main: '#27272a', dark: '#09090b', accent: '#a3e635', skin: '#e5e5e5', hair: '#a3e635' }],
+  rotin: [{ main: '#8a5a34', dark: '#2b1a10', accent: '#facc15', skin: '#f1e4c8', hair: '#3f8f4f' }, { main: '#3f3f46', dark: '#111114', accent: '#a3e635', skin: '#e5e5e5', hair: '#7c3aed' }],
   osgar: [{ main: '#15803d', dark: '#292524', accent: '#fb923c', skin: '#fef3c7', hair: '#a16207' }, { main: '#18181b', dark: '#09090b', accent: '#f43f5e', skin: '#d4d4d8', hair: '#3f3f46' }],
   morvane: [{ main: '#0f766e', dark: '#134e4a', accent: '#fb7185', skin: '#ecfccb', hair: '#facc15' }, { main: '#1c1917', dark: '#0c0a09', accent: '#f97316', skin: '#d6d3d1', hair: '#dc2626' }],
   zig: [{ main: '#84a81c', dark: '#3f4a12', accent: '#fde047', skin: '#84a81c', hair: '#e7e5e4' }, { main: '#57534e', dark: '#1c1917', accent: '#ef4444', skin: '#57534e', hair: '#fca5a5' }],
@@ -711,8 +711,8 @@ defChar('rotin', {
   air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
   h: 100, w: 44, range: 104,
   sk: { hip: [0, 33], sh: [2, 58], headR: 21, headD: 21, armU: 14, armL: 14, legU: 16, legL: 16, th: 10, blade: 70 },
-  look: { kind: 'pantin', pose: 'blade', main: '#f2b632', dark: '#2a2a55', accent: '#ff6b4a', skin: '#f6f1e4', hair: '#3b3fa8',
-    alt: { main: '#ef4444', dark: '#450a0a', accent: '#fbbf24', skin: '#fff7ed', hair: '#f8fafc' } },
+  look: { kind: 'pantin', pose: 'blade', main: '#d3a562', dark: '#5a3a22', accent: '#d8432f', skin: '#f4ead2', hair: '#2f6f8f',
+    alt: { main: '#c4472f', dark: '#3a140d', accent: '#fbbf24', skin: '#fff3e0', hair: '#2b3a55' } },
 }, Object.assign(common('wpn', 'wpn', 104, 15, 7, 7, { py: 36 }), {
   // Pique, puis taille en travers.
   jab: move('jab', 18, [hp(4, 6, thrust('wpn', 2, 60, 112, 12, { px: 5, py: 35 }), 4, 361, 28, 20)], { next: 'jab2', nextFrom: 9 }),

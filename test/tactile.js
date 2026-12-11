@@ -16,7 +16,7 @@ const path = require('path');
   ok('choix : un tap sur une case de la grille prend ce combattant, une seule fois', s.p1 === ids[k] && s.clicks === 2, JSON.stringify({ voulu: ids[k], p1: s.p1, clicks: s.clicks }));
   k = (k + 5) % ids.length; c = await cell(k); await page.mouse.click(c.x, c.y); await page.waitForTimeout(1200); await page.mouse.click(c.x, c.y); await page.waitForTimeout(300); const p2 = (await st()).p1;
   ok('la souris fonctionne toujours (hors de la seconde qui suit un toucher)', p2 === ids[k], s.p1 + ' → ' + p2);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.evaluate(() => { window.__app.game.intro = 0; }); await page.waitForTimeout(1200);
+  await page.keyboard.press('Escape', { delay: 50 }); await page.waitForTimeout(300); await page.evaluate(() => { window.__app.game.intro = 0; }); await page.waitForTimeout(1200);
   const c0 = (await st()).clicks, lay = await page.evaluate(() => { const A = window.__app; return { screen: A.screen, W: innerWidth, H: innerHeight }; });
   await page.touchscreen.tap(150, 300); await page.waitForTimeout(400); s = await st();
   ok('combat : toucher la zone du stick ne déclenche pas de clic (geste réservé au jeu)', lay.screen === 'fight' && s.clicks === c0, JSON.stringify({ c0, clicks: s.clicks }));

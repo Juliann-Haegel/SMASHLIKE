@@ -32,7 +32,7 @@ const OUT = process.argv[2];
   let m = await page.evaluate(() => { const D = window.__dbg, S = D.Snd(); return { state: S.ac && S.ac.state, id: D.Music.id, step: D.Music.step, screen: window.__app.screen }; });
   ok('au premier geste, le thème des menus joue', m.state === 'running' && m.id === 'menu' && m.step > 4, JSON.stringify(m));
   const ids = new Set();
-  for (let i = 0; i < 6; i++) { await page.evaluate(() => { const A = window.__app; A.cfg.opp = 'cpu'; A.screen = 'setup'; }); await page.waitForTimeout(60); await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__app.screen === 'fight'); await page.waitForTimeout(350);
+  for (let i = 0; i < 6; i++) { await page.evaluate(() => { const A = window.__app; A.cfg.opp = 'cpu'; A.screen = 'setup'; }); await page.waitForTimeout(60); await page.keyboard.press('Escape', { delay: 50 }); await page.waitForFunction(() => window.__app.screen === 'fight'); await page.waitForTimeout(350);
     const q = await page.evaluate(() => ({ id: window.__dbg.Music.id, tr: window.__app.track, step: window.__dbg.Music.step })); ids.add(q.id); if (i === 0) { ok('en combat, un morceau de combat remplace le thème des menus', q.id === q.tr && q.id !== 'menu' && q.step > 0, JSON.stringify(q)); await page.waitForTimeout(500); await shot('titre-morceau'); } }
   ok('le morceau change d’un combat à l’autre', ids.size >= 3, [...ids].join(', '));
   await page.evaluate(() => { window.__app.cfg.music = 0; }); await page.waitForTimeout(500);
@@ -42,7 +42,7 @@ const OUT = process.argv[2];
 
   console.log('Entraînement');
   await page.evaluate(() => { const A = window.__app; Object.assign(A.cfg, { opp: 'train', p1: 'kael', p2: 'tonk', stage: 'socle', dummy: 'stand', dmg0: 60 }); A.screen = 'setup'; }); await page.waitForTimeout(400); await shot('choix-entrainement');
-  await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__app.screen === 'fight'); await page.waitForTimeout(1300);
+  await page.keyboard.press('Escape', { delay: 50 }); await page.waitForFunction(() => window.__app.screen === 'fight'); await page.waitForTimeout(1300);
   let t = await page.evaluate(() => { const A = window.__app, g = A.game, [a, d] = g.fighters; return { tr: g.training, stocks: a.stocks, time: g.timeLimit, pct: d.pct, dx: d.x, st: d.state, intro: g.intro }; });
   ok('entraînement : pas de chrono, vies infinies, mannequin immobile à 60 %', t.tr && t.stocks === 99 && !t.time && Math.abs(t.pct - 60) < 0.01 && t.st === 'ground' && t.intro === 0, JSON.stringify(t));
   // deux coups enchaînés : le compteur les additionne ; une fois le mannequin libre, le coup suivant repart à 1
@@ -81,7 +81,7 @@ const OUT = process.argv[2];
 
   console.log('Ralenti du coup fatal');
   await page.evaluate(() => { const A = window.__app; Object.assign(A.cfg, { opp: 'cpu', p1: 'kael', p2: 'tonk', stage: 'socle', stocks: 1, time: 0 }); A.screen = 'setup'; }); await page.waitForTimeout(100);
-  await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__app.screen === 'fight'); 
+  await page.keyboard.press('Escape', { delay: 50 }); await page.waitForFunction(() => window.__app.screen === 'fight'); 
   await page.evaluate(() => { const A = window.__app, g = A.game; g.intro = 0; A.ais = A.ais.map(a => a && ({ act: () => window.__dbg.blankRaw() })); const [a, d] = g.fighters; a.x = 0; d.x = 70; a.facing = 1; d.pct = 190; g.startMove(a, 'fsmash'); window.__log = []; });
   let armed = false, slow = 0, f0 = 0, sl0 = 0, rate = null, bands = false;
   for (let i = 0; i < 90; i++) {
