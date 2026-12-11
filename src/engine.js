@@ -261,6 +261,7 @@ class Game {
     if (m.maxVersion && f.heat >= 100) { name = m.maxVersion; m = f.ch.moves[name]; f.heat = 0; }
     else if (m.minHeat && f.heat < m.minHeat) { name = m.lowVersion; m = f.ch.moves[name]; }
     else if (!f.grounded && m.airVersion) { name = m.airVersion; m = f.ch.moves[name]; }
+    else if (f.grounded && m.groundVersion) { name = m.groundVersion; m = f.ch.moves[name]; }   // lancé du sol : une version qui ne décolle pas
     if (m.once && !f.grounded && f.used[m.once]) return false;
     if (m.single && (this.projs.some(q => q.owner === f.id && q.kind === m.proj.kind && q.life > 0) || (m.proj.bubble && this.fighters.some(v => v.state === 'bubble' && v.bubbleBy === f.id)))) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; }   // un seul à la fois : pas de second tant que le premier est là
     if (m.cool) { if (f.cool[name] > 0) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; } f.cool[name] = m.cool; }   // délai avant de pouvoir le relancer

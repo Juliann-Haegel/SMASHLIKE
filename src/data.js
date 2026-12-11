@@ -236,7 +236,7 @@ defChar('kael', {
 
 // ---------- TONK : colosse — lent, portée de poings, énorme puissance ----------
 defChar('tonk', {
-  name: 'Tonk', title: 'Le colosse', desc: 'Lent et lourd. Rocher à charger (spécial maintenu = plus loin), roule en boulet en courant, étau qui saisit sous bouclier, plongeon de tout son poids en l\'air.',
+  name: 'Tonk', title: 'Le colosse', desc: 'Lent et lourd. Rocher à charger (spécial maintenu = plus loin), roule en boulet en courant, étau qui saisit sous bouclier, plongeon de tout son poids en l\'air. Toupie (spécial haut) : lancée du sol, elle tourne sur place sans décoller.',
   trait: 'Armure', 
   weight: 152, walk: 4.3, initDash: 8.2, run: 7.5, dashLen: 14, traction: 0.5, squat: 5, roll: { spd: 10.5, e: 12, tot: 23 },
   air: 4.6, airAdd: 0.26, airFric: 0.06, grav: 0.52, fall: 8.8, jump: 12.8, shorthop: 8.7, djump: 12.4,
@@ -271,7 +271,9 @@ defChar('tonk', {
   // Étau : saisie en fonçant, imparable (bouclier, en l'air), suivie d'un plaquage.
   sspecial: move('sspecial', 68, [hp(14, 36, zone(32, 54, 22), 0, 0, 0, 0, { grab: true, cmd: { dmg: 12, ang: 58, bkb: 78, kbg: 52, dir: 'face' } })],
     { vel: { s: 12, e: 36, vx: 8.4 }, once: 'side', turn: true, pose: 'tackle', noClank: true }),
-  uspecial: move('uspecial', 54, [hp(8, 27, zone(0, 62, 54), 11, 75, 70, 60)], { vel: { s: 8, e: 27, vy: -8.6 }, helpless: true, ledgeFrom: 22, once: 'up', pose: 'spin' }),
+  uspecial: move('uspecial', 54, [hp(8, 27, zone(0, 62, 54), 11, 75, 70, 60)], { vel: { s: 8, e: 27, vy: -8.6 }, helpless: true, ledgeFrom: 22, once: 'up', pose: 'spin', groundVersion: 'uspecialGround' }),
+  // Lancée du sol, la toupie ne décolle pas : elle tourne sur place, frappe des deux côtés, et le stick la fait glisser un peu. (Même nom de coup : même animation, même usure.)
+  uspecialGround: move('uspecial', 52, [hp(8, 27, zone(0, 50, 58), 11, 70, 68, 72, { dir: 'away' })], { creep: { s: 8, e: 27, v: 2.4 }, pose: 'spin', ground: true }),
   dspecial: move('dspecial', 56, [
     hp(20, 24, zone(76, 14, 44), 14, 80, 65, 65, { dir: 'away' }),
     hp(20, 24, zone(-76, 14, 44), 14, 80, 65, 65, { dir: 'away' })], { airVersion: 'dspecialAir', pose: 'slam' }),
@@ -553,7 +555,7 @@ defChar('garok', {
 
 // ---------- BAKO (identifiant « brak ») : mandrill — bras immenses, poing gardé en réserve, coup de boule qui plante, portage ----------
 defChar('brak', {
-  name: 'Bako', title: 'Le singe', desc: 'Moulinet à charger et garder en réserve (bouclier), coup de boule qui plante au sol, porte sa prise (saisie puis avant), toupie, tambour.',
+  name: 'Bako', title: 'Le singe', desc: 'Moulinet à charger et garder en réserve (bouclier), coup de boule qui plante au sol, porte sa prise (saisie puis avant), toupie (lancée du sol, elle reste à terre et glisse où va le stick), tambour.',
   trait: 'Poing en réserve',
   weight: 121, walk: 5.6, initDash: 10.2, run: 9.8, dashLen: 12, traction: 0.55,
   air: 5.4, airAdd: 0.34, airFric: 0.06, grav: 0.5, fall: 8.7, jump: 13.2, shorthop: 9.0, djump: 12.6,
@@ -592,7 +594,14 @@ defChar('brak', {
     hp(13, 14, zone(0, 60, 58), 1.5, 85, 30, 5, { hl: 0.5, g: 1 }), hp(20, 21, zone(0, 60, 58), 1.5, 85, 30, 5, { hl: 0.5, g: 2 }),
     hp(27, 28, zone(0, 60, 58), 1.5, 85, 30, 5, { hl: 0.5, g: 3 }), hp(34, 35, zone(0, 60, 58), 1.5, 85, 30, 5, { hl: 0.5, g: 4 }),
     hp(42, 46, zone(0, 60, 62), 4, 50, 60, 90, { dir: 'away', g: 5 })],
-    { vel: [{ s: 6, e: 6, vy: -12.5 }, { s: 7, e: 50, drift: 8.5, fallCap: 2.2 }], armor: [4, 10], helpless: true, ledgeFrom: 20, once: 'up', pose: 'spin' }),
+    { vel: [{ s: 6, e: 6, vy: -12.5 }, { s: 7, e: 50, drift: 8.5, fallCap: 2.2 }], armor: [4, 10], helpless: true, ledgeFrom: 20, once: 'up', pose: 'spin', groundVersion: 'uspecialGround' }),
+  // Toupie au sol : il ne décolle pas, tourne bras tendus et glisse où le stick l'emmène ; les premiers tours ramènent la cible vers lui, le dernier l'éjecte.
+  uspecialGround: move('uspecial', 62, [
+    hp(6, 8, zone(0, 50, 62), 3, 80, 18, 6, { hl: 0.5, dir: 'in' }),
+    hp(13, 14, zone(0, 50, 60), 1.5, 80, 18, 6, { hl: 0.5, dir: 'in', g: 1 }), hp(20, 21, zone(0, 50, 60), 1.5, 80, 18, 6, { hl: 0.5, dir: 'in', g: 2 }),
+    hp(27, 28, zone(0, 50, 60), 1.5, 80, 18, 6, { hl: 0.5, dir: 'in', g: 3 }),
+    hp(34, 38, zone(0, 50, 64), 6, 48, 60, 78, { dir: 'away', g: 4 })],
+    { creep: { s: 6, e: 38, v: 5.2 }, armor: [4, 10], pose: 'spin', ground: true }),
   // Tambour : frappe le sol des deux mains, deux fois ; ne touche que ce qui est au sol.
   dspecial: move('dspecial', 46, [
     hp(12, 15, zone(82, 10, 48), 9, 88, 70, 45, { dir: 'away', groundOnly: true }), hp(12, 15, zone(-82, 10, 48), 9, 88, 70, 45, { dir: 'away', groundOnly: true }),
@@ -705,7 +714,7 @@ defChar('tic', {
 // ---------- ROTIN : pantin d'entraînement — bâton long. Tout son kit suit les animations de son modèle (src/pantin.js). ----------
 // Mannequin et animations : « KayKit Character Animations » de Kay Lousberg (CC0). Les zones de frappe suivent le bâton (test/track.js).
 defChar('rotin', {
-  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice. Moulinet (spécial bas, à maintenir) : le bâton tourne autour de lui, hache ce qui approche des deux côtés et renvoie les projectiles.',
+  name: 'Rotin', title: 'Le pantin', desc: 'Bâton long aux bouts ferrés : pique, fauche, moulinet des deux côtés. Lance son bâton comme un javelot, fauche très loin au ras du sol pour faire tomber, s\'envole en hélice (lancée du sol, l\'hélice tourne sur place sans décoller). Moulinet (spécial bas, à maintenir) : le bâton tourne autour de lui, hache ce qui approche des deux côtés et renvoie les projectiles.',
   trait: 'Moulinet qui renvoie', tipper: 1.15, blunt: true,
   weight: 106, walk: 5.8, initDash: 10.4, run: 9.6, dashLen: 11, traction: 0.6,
   air: 5.6, airAdd: 0.4, airFric: 0.06, grav: 0.48, fall: 8.6, jump: 12.8, shorthop: 8.8, djump: 12.4,
@@ -756,7 +765,14 @@ defChar('rotin', {
     hp(14, 15, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 1 }), hp(19, 20, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 2 }),
     hp(24, 25, zone(0, 88, 48), 1.5, 88, 40, 5, { hl: 0.5, g: 3 }),
     hp(30, 34, zone(0, 94, 50), 5, 80, 60, 90, { g: 4 })],
-    { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up' }),
+    { vel: [{ s: 8, e: 8, vy: -15.6 }, { s: 9, e: 36, drift: 4.8 }], helpless: true, ledgeFrom: 18, once: 'up', groundVersion: 'uspecialGround' }),
+  // Hélice au sol : il ne décolle pas ; le bâton tournoie au-dessus de sa tête, happe ce qui est contre lui ou au-dessus, puis l'envoie en l'air.
+  uspecialGround: move('uspecial', 54, [
+    hp(8, 10, zone(0, 72, 52), 2.5, 84, 18, 6, { hl: 0.5, dir: 'in' }),
+    hp(14, 15, zone(0, 76, 52), 1.5, 84, 18, 6, { hl: 0.5, dir: 'in', g: 1 }), hp(19, 20, zone(0, 76, 52), 1.5, 84, 18, 6, { hl: 0.5, dir: 'in', g: 2 }),
+    hp(24, 25, zone(0, 76, 52), 1.5, 84, 18, 6, { hl: 0.5, dir: 'in', g: 3 }),
+    hp(30, 34, zone(0, 80, 56), 6, 82, 60, 116, { dir: 'away', g: 4 })],
+    { creep: { s: 8, e: 34, v: 2.6 }, ground: true }),
   // Moulinet : le bâton tourne autour de lui tant que spécial reste enfoncé (un peu plus d'une seconde au plus) ; il hache ce qui approche des deux côtés, renvoie les projectiles, et finit d'un coup sec.
   // Chaque touche existe devant et derrière (même groupe : une cible n'en prend qu'une) ; derrière, elle éjecte vers l'arrière.
   dspecial: move('dspecial', 43, [].concat(...[[5, 6, 0], [9, 10, 1], [13, 14, 2]].map(([s, e, g]) => [
@@ -768,7 +784,7 @@ defChar('rotin', {
 // ---------- OSGAR : squelette vétéran — hache et bouclier. Joué par les animations du squelette de Rotin (src/clipchars.js). ----------
 // Modèle et accessoires : « KayKit Skeletons » de Kay Lousberg (CC0).
 defChar('osgar', {
-  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Grande hache lancée en cloche qui éjecte fort, charge au bouclier, toupie. Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
+  name: 'Osgar', title: 'Le vétéran', desc: 'Hache courte et grand bouclier. Debout ou en marche, son bouclier arrête tout ce qu\'on lui tire de face. Grande hache lancée en cloche qui éjecte fort, charge au bouclier, toupie (sur place si lancée du sol). Tas d\'os (spécial bas) : il s\'écroule, intouchable, puis se remonte d\'un coup.',
   trait: 'Bouclier levé', frontGuard: true, blunt: false,
   weight: 114, walk: 5.6, initDash: 10.4, run: 9.6, dashLen: 12, traction: 0.62,
   air: 5.5, airAdd: 0.38, airFric: 0.06, grav: 0.52, fall: 9.4, jump: 12.6, shorthop: 8.6, djump: 12.2,
@@ -813,7 +829,13 @@ defChar('osgar', {
     hp(9, 11, zone(0, 50, 46), 3, 88, 70, 10, { dir: 'away' }),
     hp(16, 17, zone(0, 54, 50), 2, 88, 40, 5, { hl: 0.5, g: 1 }), hp(23, 24, zone(0, 54, 50), 2, 88, 40, 5, { hl: 0.5, g: 2 }),
     hp(30, 34, zone(0, 56, 52), 6, 76, 60, 96, { g: 3 })],
-    { vel: [{ s: 9, e: 9, vy: -15.2 }, { s: 10, e: 36, drift: 4.2 }], helpless: true, ledgeFrom: 18, once: 'up' }),
+    { vel: [{ s: 9, e: 9, vy: -15.2 }, { s: 10, e: 36, drift: 4.2 }], helpless: true, ledgeFrom: 18, once: 'up', groundVersion: 'uspecialGround' }),
+  // Toupie au sol : il ne décolle pas ; la hache tourne à hauteur de corps, des deux côtés, et le dernier tour éjecte.
+  uspecialGround: move('uspecial', 56, [
+    hp(9, 11, zone(0, 48, 52), 3, 80, 18, 6, { hl: 0.5, dir: 'in' }),
+    hp(16, 17, zone(0, 48, 52), 2, 80, 18, 6, { hl: 0.5, dir: 'in', g: 1 }), hp(23, 24, zone(0, 48, 52), 2, 80, 18, 6, { hl: 0.5, dir: 'in', g: 2 }),
+    hp(30, 34, zone(0, 50, 56), 7, 46, 60, 76, { dir: 'away', g: 3 })],
+    { creep: { s: 9, e: 34, v: 2.8 }, ground: true }),
   // Tas d'os : il s'écroule en vrac, intouchable, puis se remonte d'un bond qui éjecte.
   dspecial: move('dspecial', 58, [hp(34, 38, zone(0, 52, 50), 14, 80, 72, 92, { dir: 'away' })], { intang: [4, 32] }),
 }));

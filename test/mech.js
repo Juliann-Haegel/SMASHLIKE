@@ -1191,5 +1191,20 @@ console.log('v78');
   for (let i = 0; i < 260; i++) { const b = v.state === 'bubble'; run(g, 1, () => ({ lx: 1, special: i % 6 < 2 ? 1 : 0 })); if (b) { inB++; if (g.projs.some(q => q.owner === 0 && q.kind === 'bubble' && q.life > 0)) during++; } else if (inB > 0 && g.projs.some(q => q.owner === 0 && q.kind === 'bubble' && q.life > 0)) afterB = true; }
   ok('ortie : pas de nouvelle bulle tant que sa cible est encore enfermée ; ensuite, si', inB > 40 && during === 0 && afterB, `${inB} images enfermée, bulles lancées pendant : ${during}, après : ${afterB}`);
 }
+console.log('v79');
+{ // Spécial haut lancé du sol : pour Tonk, Brak, Rotin et Osgar, il tourne sur place sans décoller
+  const spin = (who, dx, o = {}) => { const g = mk(who, 'kael', 'socle'), [f, v] = g.fighters; f.x = o.x0 || 0; v.x = (o.x0 || 0) + dx; f.facing = 1; v.facing = -sgn(dx) || -1; v.pct = o.pct || 0; if (o.air) { air(f, 0, -200); f.jumps = 0; } let top = 0, n = 0, st = [], minX = v.x, maxX = v.x, ax = f.x, ag = true;
+    for (let i = 0; i < 110; i++) { const p0 = v.pct; run(g, 1, () => (i < 2 ? { ly: -1, special: 1 } : { lx: o.lx || 0 })); top = Math.min(top, f.y - (o.air ? -200 : 0)); if (v.pct > p0) n++; st.push(f.state); minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); if (f.state === 'attack') { ax = f.x; ag = f.grounded; } }
+    return { top: -top, n, dmg: v.pct - (o.pct || 0), st, x: ax, g: ag, minX, maxX, used: f.used.up }; };
+  for (const who of ['tonk', 'brak', 'rotin', 'osgar']) {
+    const a = spin(who, 45), b = spin(who, -45), c = spin(who, 400, { air: true }), hits = who === 'tonk' ? 1 : who === 'osgar' ? 4 : 5;
+    ok(`${who} : lancé du sol, le spécial haut ne décolle pas et ne laisse pas sans défense`, a.top === 0 && !a.st.includes('helpless') && !a.st.includes('air') && a.st[a.st.length - 1] === 'ground' && !a.used, 'hauteur ' + a.top.toFixed(0) + ', états ' + [...new Set(a.st)].join('/'));
+    ok(`${who} : il touche des deux côtés, toutes ses touches s’enchaînent`, a.n === hits && b.n === hits && Math.abs(a.dmg - b.dmg) < 0.01 && a.maxX > 60 && b.minX < -60, `${a.n} touches ${a.dmg.toFixed(1)} % devant, ${b.n} touches ${b.dmg.toFixed(1)} % derrière`);
+    ok(`${who} : en l’air, il monte toujours comme avant`, c.top > 60 && c.st.includes('helpless'), 'monte de ' + c.top.toFixed(0)); }
+  { const still = spin('brak', 400), go = spin('brak', 400, { lx: 1 }), edge = spin('brak', 400, { lx: 1, x0: mk('brak', 'kael', 'socle').main.x2 - 30 });
+    ok('brak : au sol, le stick fait glisser la toupie, sans la faire tomber du bord', Math.abs(still.x) < 2 && go.x > 120 && go.x < 220 && edge.g && edge.x <= mk('brak', 'kael', 'socle').main.x2 - 7, `sans stick ${still.x.toFixed(0)}, avec ${go.x.toFixed(0)}, au bord ${edge.x.toFixed(0)}`); }
+  { const g = mk('kael', 'tonk', 'socle'), [f] = g.fighters; let top = 0; for (let i = 0; i < 40; i++) { run(g, 1, () => (i < 2 ? { ly: -1, special: 1 } : {})); top = Math.min(top, f.y); }
+    ok('les autres décollent toujours depuis le sol', top < -100, 'kael monte de ' + (-top).toFixed(0)); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

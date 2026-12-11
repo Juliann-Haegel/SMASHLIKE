@@ -12,6 +12,7 @@ class AI {
   kit(g, f, o, r, adx, dy, dir, p, oOff) {
     const id = f.ch.id, ady = Math.abs(dy), own = k => g.projs.find(q => q.owner === f.id && q.kind === k && q.life > 0);
     const sp = (lx, ly, cd, hold) => { r.lx = lx; r.ly = ly; r.special = true; this.cd = cd; this.spHold = hold || 0; return true; };
+    if (f.grounded && f.ch.moves.uspecial.groundVersion && adx < 58 && dy > -70 && dy < 26 && o.state !== 'shield' && o.invuln <= 0 && rnd() < p * ((o.x - f.x) * f.facing < 0 ? 0.09 : 0.035)) return sp(dir * 0.6, -1, 50);   // spécial haut lancé du sol : toupie sur place, surtout si l'adversaire est dans son dos
     if (id === 'kael') {
       if (o.state === 'shield' && adx > 70 && adx < 135 && ady < 40 && rnd() < p * 0.5) return sp(dir * 0.3, 0, 100, 80);          // estoc à pleine charge sur un bouclier
       if (adx > 110 && adx < 210 && ady < 40 && rnd() < p * 0.05) return sp(dir * 0.3, 0, 60, 8 + Math.floor(rnd(34)));

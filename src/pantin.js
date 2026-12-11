@@ -145,7 +145,7 @@ function panPose(P, f, U, fr) {
       key = 'atk' + m.name; const tb = PAN.moves[m.name], mt = f.mt;
       if (m.name === 'uspecial') {                                        // hélice : bâton levé, tout le corps tourne sur lui-même en montant
         const s0 = m.parts[0].s, e1 = m.parts[m.parts.length - 1].e, k = clamp((mt - s0) / Math.max(1, e1 - s0), 0, 1);
-        A = an('Cheering', mt < s0 ? lerp(2, 10, mt / s0) : 14, { legs: mt >= s0 ? 1 : 0, blend: 4 });
+        A = an('Cheering', mt < s0 ? lerp(2, 10, mt / s0) : 14, { legs: mt >= s0 && !m.ground ? 1 : 0, blend: 4 });   // au sol, les jambes restent en appui
         th = Y + (mt < s0 ? 0 : TAU * 3 * k + 0.4 * (mt > e1 ? clamp((mt - e1) / 12, 0, 1) : 0)); P.snap = true;
       } else if (tb) {
         A = an(tb.clip, gorTime(tb, m, mt), { ramp: tb.ramp, loop: tb.loop, blend: tb.blend, floor: tb.floor });

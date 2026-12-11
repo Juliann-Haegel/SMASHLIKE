@@ -192,7 +192,7 @@ SQU.custom = {
   sspecial: (f, m, X) => ({ A: X.an('Running_A', f.x * f.facing / 150 * 24, { loop: true, pitch: X.mt < 8 ? -0.3 * X.mt / 8 : X.mt > 36 ? -0.3 * (1 - (X.mt - 36) / 22) : -0.3, arms: { clip: 'Melee_Blocking', f: 6 }, blend: 4 }), th: X.Y + 0.12 }),
   // toupie
   uspecial: (f, m, X) => { const s0 = m.parts[0].s, e1 = m.parts[m.parts.length - 1].e, k = clamp((X.mt - s0) / Math.max(1, e1 - s0), 0, 1);
-    return { A: X.an('Melee_2H_Attack_Spinning', X.mt < s0 ? lerp(0, 4, X.mt / s0) : 6, { legs: X.mt >= s0 ? 1 : 0, blend: 4 }), th: X.Y + (X.mt < s0 ? 0 : TAU * 3 * k), snap: true }; },
+    return { A: X.an('Melee_2H_Attack_Spinning', X.mt < s0 ? lerp(0, 4, X.mt / s0) : 6, { legs: X.mt >= s0 && !m.ground ? 1 : 0, blend: 4 }), th: X.Y + (X.mt < s0 ? 0 : TAU * 3 * k), snap: true }; },
   // tas d'os : il s'écroule, reste en vrac, puis se remonte d'un bond
   dspecial: (f, m, X) => { const t = X.mt;
     if (t < 31) return { A: X.an('Skeletons_Death', gorTime({ k: [[0, 0], [8, 20], [30, 34]] }, m, t), { floor: 0, blend: 2, ox: 56 * clamp(t / 8, 0, 1) }), key: 'pile' };   // l'animation tombe à la renverse : on la ramène sous lui
