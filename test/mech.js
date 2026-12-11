@@ -1151,5 +1151,45 @@ console.log('v77');
   for (let i = 0; i < 160 && !back; i++) { const near = g.projs.some(q => q.owner === 1 && Math.abs(q.x - f.x) < 110); run(g, 1, () => ({ ly: near && f.state !== 'attack' ? 1 : 0, special: near && f.state !== 'attack' ? 1 : 0 })); back = g.projs.some(q => q.owner === 0 && q.kind === 'rock' && q.vx < 0); }
   ok('rotin : le moulinet renvoie aussi un projectile venu de derrière', back && f.pct === 0 && f.facing === 1, 'renvoyé ' + back + ', ' + f.pct.toFixed(1) + ' %');
 }
+console.log('v78');
+{ // Vif : une seule dague à la fois, un peu plus forte
+  let g = mk('vif', 'tonk', 'socle'), [f, v] = g.fighters; f.x = -300; v.x = 300; f.facing = 1; let most = 0, second = false, t2 = -1;
+  for (let i = 0; i < 140; i++) { const out = g.projs.some(q => q.owner === 0 && q.kind === 'dagger' && q.life > 0); run(g, 1, () => ({ special: i % 6 < 2 ? 1 : 0 })); const n = g.projs.filter(q => q.owner === 0 && q.kind === 'dagger' && q.life > 0).length; most = Math.max(most, n);
+    if (out && f.state === 'attack' && f.mt <= 2 && i > 12) second = true; if (!out && i > 20 && n === 1 && t2 < 0) t2 = i; }
+  ok('vif : pas de seconde dague tant que la première n’est pas revenue', most === 1 && !second, `au plus ${most} dague, relance en vol ${second}`);
+  ok('vif : la dague revenue, elle se relance', t2 > 30 && t2 < 90, 'relancée à l’image ' + t2);
+  g = mk('vif', 'tonk', 'socle'); [f, v] = g.fighters; f.x = -60; v.x = 60; f.facing = 1; run(g, 26, i => ({ special: i < 2 ? 1 : 0 })); const one = v.pct; run(g, 60);
+  ok('vif : la dague frappe un peu plus fort, à l’aller comme au retour (3 % avant)', one > 4 && one < 6 && v.pct > one + 3, `${one.toFixed(1)} % puis ${v.pct.toFixed(1)} %`);
+  // Sylve : une esquive aérienne reste permise après le saut de l'archère
+  const up = (who, inp, n = 80) => { const g = mk(who, 'kael', 'socle'), [f] = g.fighters; air(f, 0, -300); g.fighters[1].x = 400; const log = []; let k = 0;
+    for (let i = 0; i < n; i++) { run(g, 1, () => (i < 2 ? { ly: -1, special: 1 } : inp(i, f) || {})); log.push(f.state); } return { g, f, log }; };
+  let r = up('sylve', (i, f) => (f.state === 'helpless' && i < 70 ? { shield: 1, lx: 1 } : {}));
+  const iD = r.log.indexOf('airdodge'), after = r.log.slice(iD).filter(x => x !== 'airdodge');
+  ok('sylve : sans défense après son spécial haut, elle peut encore esquiver en l’air', iD > 0 && r.log[iD - 1] === 'helpless', 'esquive à l’image ' + iD);
+  ok('sylve : cette esquive est courte et la rend sans défense, une seule fois', r.log.filter(x => x === 'airdodge').length <= 31 && after.length > 0 && after.every(x => x === 'helpless'), r.log.filter(x => x === 'airdodge').length + ' images, puis ' + [...new Set(after)].join());
+  r = up('sylve', (i, f) => (i >= 30 && i < 34 ? { shield: 1, lx: -1 } : {}), 40);
+  ok('sylve : l’esquive sort aussi pendant la fin du saut', r.log[32] === 'airdodge' && r.f.x < -20, r.log[32] + ', x ' + r.f.x.toFixed(0));
+  r = up('sylve', (i, f) => (i >= 10 && i < 14 ? { shield: 1 } : {}), 40);
+  ok('sylve : pas avant la 24e image du saut', !r.log.slice(0, 24).includes('airdodge'));
+  r = up('kael', (i, f) => (f.state === 'helpless' ? { shield: 1, lx: 1 } : {}), 120);
+  ok('les autres restent sans défense après leur spécial haut', r.log.includes('helpless') && !r.log.includes('airdodge'));
+  { const g = mk('sylve', 'kael', 'socle'), [f] = g.fighters; air(f, 0, -300); g.fighters[1].x = 400; run(g, 3, i => ({ shield: i < 1 ? 1 : 0 })); const used = f.airdodged; run(g, 50); let got = false;
+    for (let i = 0; i < 90; i++) { run(g, 1, () => (i < 2 ? { ly: -1, special: 1 } : f.state === 'helpless' ? { shield: 1 } : {})); if (f.state === 'airdodge' && f.adAfter) got = true; }
+    ok('sylve : même si son esquive ordinaire est déjà prise', used && got); }
+  { const back = dodge => { const g = mk('sylve', 'kael', 'socle'), [f] = g.fighters, ex = g.main.x2; g.fighters[1].x = -300; air(f, ex + 350, 200); f.jumps = 0; f.facing = -1; const st = [];
+      for (let i = 0; i < 130; i++) { const tx = ex + 16 - f.x, ty = 28 - f.y, d = Math.hypot(tx, ty) || 1; run(g, 1, () => (i < 2 ? { ly: -1, special: 1, lx: -0.5 } : dodge && f.state === 'helpless' && f.vy > 0 && d < 122 ? { shield: 1, lx: tx / d, ly: ty / d } : { lx: -1 })); st.push(f.state); } return st; };
+    const a = back(true), b = back(false);
+    ok('sylve : trop court sans elle, l’esquive l’amène au rebord, qu’elle saisit', a.includes('airdodge') && a.includes('ledge') && !b.includes('ledge'), 'avec : ' + [...new Set(a)].join(' → ') + ' ; sans : ' + [...new Set(b)].join(' → ')); }
+  { const g = mk('sylve', 'kael', 'socle'), [f] = g.fighters; g.fighters[1].x = 400; air(f, 0, -40); f.freeDodge = true; f.state = 'helpless'; let lag = -1;
+    for (let i = 0; i < 40 && lag < 0; i++) { run(g, 1, () => (i < 2 ? { shield: 1, ly: 1 } : {})); if (f.state === 'lag') lag = f.lag; }
+    ok('sylve : posée pendant cette esquive, presque aucun retard (16 pour une esquive ordinaire)', lag === 5, 'retard ' + lag); }
+  // Ortie : une seule bulle à la fois, jusqu'à ce qu'elle éclate
+  g = mk('ortie', 'tonk', 'socle'); [f, v] = g.fighters; f.x = -300; v.x = 300; f.facing = 1; most = 0; let again = -1;
+  for (let i = 0; i < 200; i++) { run(g, 1, () => ({ lx: 1, special: i % 6 < 2 ? 1 : 0 })); const n = g.projs.filter(q => q.owner === 0 && q.kind === 'bubble' && q.life > 0).length; most = Math.max(most, n); if (i > 60 && n === 1 && again < 0 && f.state === 'attack' && f.mt < 20) again = i; f.x = -300; }
+  ok('ortie : pas de seconde bulle tant que la première flotte', most === 1 && again > 100, `au plus ${most} bulle, relancée à l’image ${again}`);
+  g = mk('ortie', 'tonk', 'socle'); [f, v] = g.fighters; f.x = -60; v.x = 60; f.facing = 1; v.pct = 60; let inB = 0, during = 0, afterB = false;
+  for (let i = 0; i < 260; i++) { const b = v.state === 'bubble'; run(g, 1, () => ({ lx: 1, special: i % 6 < 2 ? 1 : 0 })); if (b) { inB++; if (g.projs.some(q => q.owner === 0 && q.kind === 'bubble' && q.life > 0)) during++; } else if (inB > 0 && g.projs.some(q => q.owner === 0 && q.kind === 'bubble' && q.life > 0)) afterB = true; }
+  ok('ortie : pas de nouvelle bulle tant que sa cible est encore enfermée ; ensuite, si', inB > 40 && during === 0 && afterB, `${inB} images enfermée, bulles lancées pendant : ${during}, après : ${afterB}`);
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

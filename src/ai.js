@@ -113,7 +113,7 @@ class AI {
       if (f.grounded && !own('keg') && adx > 160 && adx < 420 && ady < 60 && rnd() < p * 0.06) return sp(0, 1, 40);                                          // poudrière
     } else if (id === 'ortie') {
       const off = f.x < g.main.x1 || f.x > g.main.x2;
-      if (!own('bubble') && adx > 90 && adx < 300 && dy > -40 && dy < 40 && rnd() < p * 0.09) return sp(dir, 0, 46);                                         // bulle
+      if (!own('bubble') && o.state !== 'bubble' && adx > 90 && adx < 300 && dy > -40 && dy < 40 && rnd() < p * 0.09) return sp(dir, 0, 46);                                         // bulle
       if (f.grounded && !off && !own('cauldron') && adx > 150 && rnd() < p * 0.08) return sp(0, 1, 40);                                                      // chaudron
       if (adx > 50 && adx < 140 && ady < 46 && !o.hex && rnd() < p * 0.1) return sp(dir * 0.3, 0, 44);                                                       // maléfice
     } else if (id === 'plume') {
@@ -292,6 +292,10 @@ class AI {
       if (this.egT > 0) this.egT--;
       if (chase) r.lx = adx > 24 ? dir : 0; else this.egT = 0;
       if (S === 'attack' && f.move && f.move.hook && offX === 0 && f.mt <= f.move.hook.to) r.lx = 0;   // grappin lancé de sous le coin : il ne dérive pas
+      if (f.freeDodge && offX !== 0 && f.vy >= 0 && (S === 'helpless' || (S === 'attack' && f.move && f.move.dodge && f.mt >= f.move.dodge))) {   // esquive accordée après le spécial : droit vers le rebord, quand elle retombe hors de sa portée
+        const tx = edgeX + offX * 16 - f.x, ty = 28 - f.y, d = Math.hypot(tx, ty);
+        if (d > 30 && d < 125 && (f.y > 8 || hdist > 110)) { r.shield = true; r.lx = tx / d; r.ly = ty / d; return r; }
+      }
       if (S === 'air' && this.cd <= 0) {
         const sm = ch.moves.sspecial;
         const hx = offX !== 0 ? edgeX : (f.x < (m.x1 + m.x2) / 2 ? m.x1 : m.x2), under = offX === 0 && f.y > 30 && Math.abs(f.x - hx) < 60;

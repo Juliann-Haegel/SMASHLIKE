@@ -82,7 +82,7 @@ class Fighter {
     this.sh = false; this.bufAir = null; this.shortHopped = false; this.tumble = false; this.lying = false;
     this.shield = K.SHIELD_MAX; this.invuln = 0; this.intang = false; this.hidden = false; this.armor = false; this.crouch = false;
     this.ledgeSide = 0; this.ledgeCd = 0; this.ledgeUsed = false; this.ledgeGrabs = 0; this.offT = 0; this.ledgeNeutral = false;
-    this.dropT = 0; this.used = {}; this.airdodged = false; this.adDir = false;
+    this.dropT = 0; this.used = {}; this.airdodged = false; this.freeDodge = false; this.adAfter = false; this.adDir = false;
     this.grabbed = null; this.grabbedBy = null; this.holdMax = 0; this.pummelCd = 0; this.throwDir = 'f';
     this.rollDir = 1; this.rollFwd = true; this.aimX = 0; this.aimY = -1; this.counterDmg = 0;
     this.flash = 0; this.lastHit = null; this.lastHitT = -9999; this.lastKb = 0;
@@ -197,7 +197,7 @@ class Game {
     if (s !== 'attack') f.move = null;
     f.lying = s === 'down' || s === 'downbound';
     if (s === 'ground') {
-      f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false; f.ledgeGrabs = 0;
+      f.used = {}; f.airdodged = false; f.freeDodge = false; f.jumps = f.ch.airJumps; f.ff = false; f.ledgeUsed = false; f.ledgeGrabs = 0;
       f.gm = 'stand'; f.gmT = 0; f.tumble = false; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     }
   }
@@ -262,10 +262,11 @@ class Game {
     else if (m.minHeat && f.heat < m.minHeat) { name = m.lowVersion; m = f.ch.moves[name]; }
     else if (!f.grounded && m.airVersion) { name = m.airVersion; m = f.ch.moves[name]; }
     if (m.once && !f.grounded && f.used[m.once]) return false;
-    if (m.single && this.projs.some(q => q.owner === f.id && q.kind === m.proj.kind && q.life > 0)) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; }   // un seul à la fois : pas de second tant que le premier est là
+    if (m.single && (this.projs.some(q => q.owner === f.id && q.kind === m.proj.kind && q.life > 0) || (m.proj.bubble && this.fighters.some(v => v.state === 'bubble' && v.bubbleBy === f.id)))) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; }   // un seul à la fois : pas de second tant que le premier est là
     if (m.cool) { if (f.cool[name] > 0) { this.ev('fizz', f.x + f.facing * 14, f.y - f.ch.h * 0.6); return false; } f.cool[name] = m.cool; }   // délai avant de pouvoir le relancer
     if (Math.abs(c.lx) > 0.25) f.facing = sgn(c.lx);
     if (m.once) f.used[m.once] = true;
+    f.freeDodge = !!m.dodge;
     if (!f.grounded) { if (f.ff && f.vy > f.ch.fall) f.vy = f.ch.fall; f.ff = false; if (c.fy > 0) c.fyT = 0; }   // bas + spécial en l'air : pas de chute rapide
     this.startMove(f, name, 's');
     return true;
@@ -365,7 +366,7 @@ class Game {
         break;
       }
       case 'air': this.airPhysics(f, 1); this.airActions(f); break;
-      case 'helpless': this.airPhysics(f, 0.8); break;
+      case 'helpless': if (this.freeDodge(f)) break; this.airPhysics(f, 0.8); break;
       case 'attack': this.stepAttack(f); break;
       case 'lag': f.vx = approach(f.vx, 0, tr); if (f.t >= f.lag) this.setState(f, 'ground'); break;
       case 'stun': f.vx = approach(f.vx, 0, tr); if (f.snare && c.mash) f.stun -= 4 * c.mash; if (f.t >= f.stun) this.setState(f, 'ground'); break;
@@ -411,11 +412,11 @@ class Game {
         if (f.adDir) {
           if (f.t <= 12) { f.vx *= 0.9; f.vy *= 0.9; } else this.airPhysics(f, 0.5);
           if (f.t >= 3 && f.t <= 21) f.intang = true;
-          if (f.t >= 62) this.setState(f, 'air');
+          if (f.t >= (f.adAfter ? 30 : 62)) this.setState(f, f.adAfter ? 'helpless' : 'air');
         } else {
           this.airPhysics(f, 0.8);
           if (f.t >= 3 && f.t <= 29) f.intang = true;
-          if (f.t >= 44) this.setState(f, 'air');
+          if (f.t >= (f.adAfter ? 34 : 44)) this.setState(f, f.adAfter ? 'helpless' : 'air');
         }
         break;
       case 'hitstun':
@@ -667,15 +668,17 @@ class Game {
     if (f.glide) { const gl = ch.glide * (1 + 1.5 * clamp(c.ly, 0, 1)); if (f.vy > gl) f.vy = Math.max(gl, f.vy - 0.9); }
   }
 
+  // Esquive aérienne. after : accordée après un spécial (voir m.dodge) — plus courte, elle rend la main sans défense, permet de saisir le rebord et pose presque sans retard.
+  airDodge(f, after) {
+    const c = f.ctl, mag = Math.hypot(c.lx, c.ly); f.tumble = false; f.adAfter = !!after;
+    if (mag > 0.4) { f.adDir = true; f.vx = c.lx / mag * 13.5; f.vy = c.ly / mag * 13.5; f.adX = c.lx / mag * f.facing; f.adY = c.ly / mag; } else { f.adDir = false; f.adX = f.adY = 0; }
+    f.ff = false; this.setState(f, 'airdodge');
+  }
+  freeDodge(f) { if (!f.freeDodge || f.grounded || !f.ctl.use('shield')) return false; f.freeDodge = false; this.airDodge(f, true); return true; }
   airActions(f) {
     const c = f.ctl, ch = f.ch;
     if (f.tumble && c.fxT > 0) { f.tumble = false; c.fxT = 0; }
-    if (!f.airdodged && c.use('shield')) {
-      f.airdodged = true; f.tumble = false;
-      const mag = Math.hypot(c.lx, c.ly);
-      if (mag > 0.4) { f.adDir = true; f.vx = c.lx / mag * 13.5; f.vy = c.ly / mag * 13.5; f.adX = c.lx / mag * f.facing; f.adY = c.ly / mag; } else { f.adDir = false; f.adX = f.adY = 0; }
-      f.ff = false; this.setState(f, 'airdodge'); return true;
-    }
+    if (!f.airdodged && c.use('shield')) { f.airdodged = true; this.airDodge(f, false); return true; }
     if (c.buf.jump > 0 && f.footCd <= 0) {              // saut sur la tête d'un adversaire
       const v = this.footTarget(f);
       if (v) {
@@ -729,6 +732,7 @@ class Game {
 
   stepAttack(f) {
     const c = f.ctl, ch = f.ch, m = f.move;
+    if (m.dodge && f.mt >= m.dodge && this.freeDodge(f)) return;
     if (m.wind) {                             // moulinet : la charge se garde en réserve
       f.store++; f.mt = f.mt >= m.total - 1 ? 1 : f.mt + 1;
       if (f.grounded) f.vx = approach(f.vx, 0, ch.traction); else this.airPhysics(f, 0.7);
@@ -974,7 +978,7 @@ class Game {
   onLand(f, surf) {
     const lvy0 = f.lvy, lsp = Math.hypot(f.lvx, f.lvy), s = f.state, tumble = f.tumble, hard = f.ff;
     f.grounded = true; f.plat = surf; f.y = surf.y; f.vy = 0; f.lvy = 0; f.ff = false;
-    f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.ledgeGrabs = 0; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
+    f.used = {}; f.airdodged = false; f.freeDodge = false; f.jumps = f.ch.airJumps; f.ledgeUsed = false; f.ledgeGrabs = 0; f.shortHopped = false; f.wallJumps = 0; f.glideT = 0;
     this.ev('land', f.x, f.y);
     if (s === 'hitstun' || (s === 'air' && tumble)) {
       f.tumble = false;
@@ -991,7 +995,7 @@ class Game {
     }
     if (s === 'air') { f.lag = hard ? 4 : 2; this.setState(f, 'lag'); }
     else if (s === 'helpless') { f.lag = 14; this.setState(f, 'lag'); }
-    else if (s === 'airdodge') { f.lag = f.adDir ? 16 : 10; this.setState(f, 'lag'); }
+    else if (s === 'airdodge') { f.lag = f.adAfter ? 5 : f.adDir ? 16 : 10; this.setState(f, 'lag'); }
     else if (s === 'attack') {
       const m = f.move;
       if (f.moveAir) {
@@ -1008,8 +1012,9 @@ class Game {
   tryLedge(f) {
     if (f.ledgeCd > 0) return;
     const s = f.state, special = s === 'attack' && f.move && f.move.ledgeFrom && f.mt >= f.move.ledgeFrom;
-    if (!(s === 'air' || s === 'helpless' || special)) return;
-    if (f.vy + f.lvy < 0 && !special && f.y < 12) return;       // en montant, on agrippe dès que la tête arrive au rebord
+    const dodge = s === 'airdodge' && f.adAfter && f.t >= 9;   // esquive accordée après un spécial : elle peut finir sur le rebord
+    if (!(s === 'air' || s === 'helpless' || special || dodge)) return;
+    if (f.vy + f.lvy < 0 && !special && !dodge && f.y < 12) return;       // en montant, on agrippe dès que la tête arrive au rebord
     if (f.ctl.ly > 0.5) return;                                  // stick vers le bas : on ne s'accroche pas
     if (f.ledgeGrabs >= K.LEDGE_MAX) return;                     // six accroches de suite sans toucher le sol ni être frappé, pas une de plus
     const m = this.main;
@@ -1032,7 +1037,7 @@ class Game {
     }
     this.setState(f, 'ledge');
     f.ledgeSide = side; f.facing = -side; f.vx = f.vy = f.lvx = f.lvy = 0; f.tumble = false; f.shortHopped = false;
-    f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
+    f.jumps = f.ch.airJumps; f.used = {}; f.airdodged = false; f.freeDodge = false; f.ff = false; f.ledgeNeutral = false; f.wallJumps = 0; f.glideT = 0;
     if (!f.ledgeUsed) { f.invuln = Math.max(f.invuln, K.LEDGE_INV); f.ledgeUsed = true; }
     f.ledgeGrabs++;
     f.x = ex + side * (f.ch.w * 0.3 + 4); f.y = f.ch.h * 0.72;
@@ -1219,7 +1224,7 @@ class Game {
     }
     if (h.bubble && !v.armor && v.state !== 'bubble' && v.state !== 'buried' && v.state !== 'held' && v.state !== 'holding') {   // bulle : la cible est enfermée et emportée vers le haut
       const dealt = dmg * K.DMG1V1; v.pct += dealt; a.dealt += dealt; v.flash = 8;
-      v.stun = Math.min(h.bubble + 70, h.bubble + Math.floor(v.pct * 0.4)); this.unground(v); v.y -= 2; v.vx *= 0.3; v.vy = -2.5; this.setState(v, 'bubble'); v.tumble = false; v.ff = false;
+      v.stun = Math.min(h.bubble + 70, h.bubble + Math.floor(v.pct * 0.4)); this.unground(v); v.y -= 2; v.vx *= 0.3; v.vy = -2.5; v.bubbleBy = a.id; this.setState(v, 'bubble'); v.tumble = false; v.ff = false;
       v.hitlag = hl; v.lastHit = a.id; v.lastHitT = this.frame; if (sKey) this.staleAdd(a, sKey, this.frame);
       this.ev('hit', hx, hy, 30, dirx); this.ev('snare', v.x, v.y - v.ch.h * 0.5);
       return;
@@ -1325,7 +1330,7 @@ class Game {
     if (v.state === 'ledge' || v.state === 'ledgeup' || v.state === 'ledgeroll') v.ledgeCd = 30;
     v.lvx = lx * sp; v.lvy = ly * sp; v.vx = 0; v.vy = 0;
     v.stun = Math.max(5, Math.floor(k * K.HITSTUN));
-    v.ff = false; v.used = {}; v.airdodged = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0; v.ledgeGrabs = 0;
+    v.ff = false; v.used = {}; v.airdodged = false; v.freeDodge = false; v.grabbedBy = null; v.shortHopped = false; v.sdi = 0; v.ledgeGrabs = 0;
     this.setState(v, 'hitstun');
     v.tumble = k >= K.TUMBLE;
     if (v.grounded) {
@@ -1541,6 +1546,6 @@ class Game {
   respawn(f) {
     this.setState(f, 'respawn');
     f.x = this.stage.spawn[f.id % 4] * 0.4; f.y = -600; f.vx = f.vy = 0; f.invuln = 110;
-    f.shield = K.SHIELD_MAX; f.facing = f.x <= 0 ? 1 : -1; f.used = {}; f.airdodged = false; f.jumps = f.ch.airJumps;
+    f.shield = K.SHIELD_MAX; f.facing = f.x <= 0 ? 1 : -1; f.used = {}; f.airdodged = false; f.freeDodge = false; f.jumps = f.ch.airJumps;
   }
 }

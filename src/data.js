@@ -285,7 +285,7 @@ defChar('tonk', {
 // ---------- VIF : squelette voleuse — très rapide, fragile, frappe dans le dos, pose des pièges ----------
 // Modèle et dagues : « KayKit Skeletons » de Kay Lousberg (CC0).
 defChar('vif', {
-  name: 'Vif', title: 'La coupe-jarret', desc: 'Très rapide et fragile, deux dagues. Ses coups portés dans le dos font 25 % de dégâts en plus. Pas de l\'ombre (spécial côté) : elle disparaît, traverse l\'adversaire et le poignarde par-derrière. Piège à mâchoires qui retient sur place, dague boomerang, vrille en l\'air.',
+  name: 'Vif', title: 'La coupe-jarret', desc: 'Très rapide et fragile, deux dagues. Ses coups portés dans le dos font 25 % de dégâts en plus. Pas de l\'ombre (spécial côté) : elle disparaît, traverse l\'adversaire et le poignarde par-derrière. Piège à mâchoires qui retient sur place, dague boomerang (à relancer seulement une fois revenue), vrille en l\'air.',
   trait: 'Coup dans le dos', backstab: 1.25,
   weight: 74, walk: 6.4, initDash: 9.6, run: 10.1, dashLen: 10, traction: 0.65,
   air: 5.3, airAdd: 0.38, airFric: 0.08, grav: 0.66, fall: 9.3, jump: 15.0, shorthop: 10.3, djump: 15.4,
@@ -324,7 +324,7 @@ defChar('vif', {
     hp(13, 14, thrust('wpn', -86, 14, 56, 16, { py: 34 }), 2, 270, 22, 4, { hl: 0.5, g: 2 }),
     hp(19, 21, thrust('wpn', -86, 14, 58, 18, { py: 34 }), 4, 62, 45, 85, { g: 3 })], { air: true, landLag: 12, ac: [3, 34] }),
   // Dague boomerang : elle traverse, ralentit, puis revient dans sa main (une seule à la fois).
-  nspecial: move('nspecial', 30, [], { proj: { at: 10, x: 30, y: 46, vx: 14, r: 13, life: 90, dmg: 3, ang: 72, bkb: 26, kbg: 12, kind: 'dagger', boom: 12, pierce: true, uniq: true, held: true } }),
+  nspecial: move('nspecial', 28, [], { proj: { at: 10, x: 30, y: 46, vx: 15.5, r: 14, life: 90, dmg: 4.5, ang: 72, bkb: 30, kbg: 14, kind: 'dagger', boom: 12, pierce: true, uniq: true, held: true }, single: true }),
   // Pas de l'ombre : elle s'évanouit, file tout droit à travers l'adversaire, ressort retournée et poignarde — donc dans le dos de qui s'est fait traverser.
   sspecial: move('sspecial', 46, [hp(21, 24, thrust('wpn', 0, 14, 62, 17, { py: 38 }), 8, 361, 42, 70)],
     { vel: [{ s: 7, e: 15, vx: 18, vy: 0, keep: true }, { s: 16, e: 16, vx: 0 }], flip: 16, intang: [5, 17], hidden: [7, 15], fxAt: [[7, 'shade'], [16, 'shade']], once: 'side', turn: true }),
@@ -967,7 +967,7 @@ defChar('groik', {
 
 // ---------- SYLVE : archère — flèche en main au corps à corps, tirs dans toutes les directions ----------
 defChar('sylve', {
-  name: 'Sylve', title: 'La traqueuse', desc: 'Archère menue et très vive, la plus rapide à la course : une flèche à la main pour le corps à corps, l\'arc pour le reste. Tir visé à charger, que le stick incline vers le haut ou le bas ; volée de trois traits en éventail ; saut de l\'archère, qui décoche une flèche droit sous elle ; rupture : roulade arrière intouchable puis tir tendu.',
+  name: 'Sylve', title: 'La traqueuse', desc: 'Archère menue et très vive, la plus rapide à la course : une flèche à la main pour le corps à corps, l\'arc pour le reste. Tir visé à charger, que le stick incline vers le haut ou le bas ; volée de trois traits en éventail ; saut de l\'archère, qui décoche une flèche droit sous elle, puis laisse encore une esquive aérienne pour rejoindre le rebord ; rupture : roulade arrière intouchable puis tir tendu.',
   trait: 'Tirs orientables', blunt: false, ownKit: true,
   weight: 88, walk: 7.0, initDash: 13.4, run: 13.0, dashLen: 10, traction: 0.62,
   air: 7.1, airAdd: 0.5, airFric: 0.05, grav: 0.54, fall: 9.7, jump: 13.9, shorthop: 9.5, djump: 13.6,
@@ -1012,9 +1012,9 @@ defChar('sylve', {
     charge: 13, chargeMax: 40, projCharge: 0.5, projGrow: { r: 0, dmg: 1.1, kbg: 0.55 }, pose: 'cast' }),
   // Volée : trois traits courts en éventail, pour barrer le passage.
   sspecial: move('sspecial', 40, [], { proj: { at: 14, x: 34, y: 58, vx: 11, r: 8, life: 16, dmg: 4, ang: 55, bkb: 34, kbg: 40, kind: 'dart', fan: [-0.3, 0.3] }, pose: 'cast' }),
-  // Saut de l'archère : elle bondit et décoche droit sous elle une flèche qui rabat.
+  // Saut de l'archère : elle bondit et décoche droit sous elle une flèche qui rabat. Ensuite, une esquive aérienne reste permise (une seule) : courte, elle peut finir sur le rebord et pose presque sans retard.
   uspecial: move('uspecial', 44, [], { vel: [{ s: 7, e: 7, vx: 0, vy: -14.4 }, { s: 8, e: 30, drift: 5 }],
-    proj: { at: 8, x: 4, y: 34, vx: 0.01, vy: 14, r: 11, life: 22, dmg: 8, ang: 272, bkb: 30, kbg: 70, kind: 'arrow' }, helpless: true, ledgeFrom: 12, once: 'up' }),
+    proj: { at: 8, x: 4, y: 34, vx: 0.01, vy: 14, r: 11, life: 22, dmg: 8, ang: 272, bkb: 30, kbg: 70, kind: 'arrow' }, helpless: true, ledgeFrom: 12, once: 'up', dodge: 24 }),
   // Rupture : roulade arrière intouchable, puis une flèche tendue.
   dspecial: move('dspecial', 42, [], { vel: [{ s: 3, e: 13, vx: -10.5, keep: true }, { s: 14, e: 14, vx: 0 }], intang: [3, 12],
     proj: { at: 21, x: 36, y: 44, vx: 17, r: 9, life: 30, dmg: 7, ang: 38, bkb: 40, kbg: 60, kind: 'arrow' } }),
@@ -1407,7 +1407,7 @@ defChar('tibur', {
 
 // ---------- Ortie : sorcière (modèle « Ultimate Animated Character Pack », Quaternius, CC0) ----------
 defChar('ortie', {
-  name: 'Ortie', title: 'La sorcière des marais', desc: 'Légère, flottante, longue allonge au bâton. Maléfice du crapaud : un nuage d\'étincelles qui raccourcit les sauts de qui le respire, cinq secondes durant. Bulle : lente et grosse, elle enferme sa cible et l\'emporte vers le haut. Balai : elle vole librement, le stick dirige. Chaudron : posé au sol, il crache un bouillon brûlant à intervalles réguliers.',
+  name: 'Ortie', title: 'La sorcière des marais', desc: 'Légère, flottante, longue allonge au bâton. Maléfice du crapaud : un nuage d\'étincelles qui raccourcit les sauts de qui le respire, cinq secondes durant. Bulle : lente et grosse, elle enferme sa cible et l\'emporte vers le haut (une seule à la fois, jusqu\'à ce qu\'elle éclate). Balai : elle vole librement, le stick dirige. Chaudron : posé au sol, il crache un bouillon brûlant à intervalles réguliers.',
   trait: 'Maléfices', blunt: true, ownKit: true,
   weight: 85, walk: 5.6, initDash: 9.8, run: 9.6, dashLen: 11, traction: 0.52,
   air: 5.6, airAdd: 0.36, airFric: 0.06, grav: 0.42, fall: 8.0, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -1442,7 +1442,7 @@ defChar('ortie', {
   // Maléfice du crapaud : un nuage d'étincelles. Qui le respire saute court pendant cinq secondes.
   nspecial: move('nspecial', 40, [hp(12, 18, zone(62, 46, 34, { magic: 1 }), 4, 70, 30, 20, { hex: 300 }), hp(13, 19, zone(112, 48, 28, { magic: 1 }), 3, 70, 26, 16, { hex: 300 })], { turn: true }),
   // Bulle : lente et grosse. Elle enferme sa cible et l'emporte vers le haut ; se débattre la crève plus vite.
-  sspecial: move('sspecial', 44, [], { proj: { at: 16, x: 38, y: 48, vx: 3.6, vy: -0.4, r: 24, life: 110, dmg: 5, ang: 90, bkb: 0, kbg: 0, kind: 'bubble', bubble: 70, uniq: true }, turn: true }),
+  sspecial: move('sspecial', 44, [], { proj: { at: 16, x: 38, y: 48, vx: 3.6, vy: -0.4, r: 24, life: 110, dmg: 5, ang: 90, bkb: 0, kbg: 0, kind: 'bubble', bubble: 70, uniq: true }, turn: true, single: true }),
   // Balai : elle enfourche son bâton et vole librement, le stick dirige.
   uspecial: move('uspecial', 64, [hp(10, 54, zone(14, 30, 24), 5, 50, 40, 50)], { fly: { s: 8, e: 54, speed: 8.2, acc: 0.8 }, helpless: true, ledgeFrom: 14, once: 'up' }),
   // Chaudron : posé au sol devant elle, il crache un bouillon brûlant à intervalles réguliers (un seul à la fois).
