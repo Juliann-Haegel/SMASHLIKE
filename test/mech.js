@@ -1217,5 +1217,17 @@ console.log('v80');
   { const g = mk('mio', 'kael', 'socle'), [f, v] = g.fighters; f.x = 0; v.x = 40; f.facing = 1; v.facing = -1;
     run(g, 30, i => ({ ry: i < 2 ? -1 : 0 })); ok('mio : le pied de la flambée touche un adversaire collé à elle', v.pct >= 12, v.pct.toFixed(1) + ' %'); }
 }
+console.log('v81');
+{ // Groïk : plongeon plus vif qui écarte sur le côté, terrier plus rapide
+  { const g = mk('groik', 'kael', 'socle'), [f, v] = g.fighters; air(f, 0, -300); v.x = 500; let land = -1;
+    for (let i = 0; i < 60; i++) { run(g, 1, () => ({ ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 })); if (f.grounded && land < 0) land = i; }
+    ok('groik : le plongeon atteint le sol bien plus vite (28 images avant, de 300 px)', land > 0 && land <= 20, 'image ' + land);
+    ok('groik : en touchant le sol il creuse toujours', f.state === 'attack' && f.move && f.move.name === 'dspecial', f.state + ' ' + (f.move && f.move.name)); }
+  for (const dx of [22, -22]) { const g = mk('groik', 'kael', 'socle'), [f, v] = g.fighters; air(f, 0, -300); v.x = dx; let top = 0;
+    for (let i = 0; i < 55; i++) { run(g, 1, () => ({ ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 })); top = Math.min(top, v.y); }
+    ok(`groik : le plongeon écarte l’adversaire sur le côté (${dx > 0 ? 'droite' : 'gauche'})`, v.pct > 8 && (v.x - dx) * dx > 0 && Math.abs(v.x - dx) > 60 && Math.abs(v.x - dx) < 200 && top < -10, `${(v.x - dx).toFixed(0)} px, monte de ${(-top).toFixed(0)} px`); }
+  { const g = mk('groik', 'kael', 'socle'), [f, v] = g.fighters; f.x = -300; v.x = 450; f.facing = 1; const x0 = f.x;
+    run(g, 90, i => ({ lx: 1, ly: i < 2 ? 1 : 0, special: i < 2 ? 1 : 0 })); ok('groik : sous terre il file plus vite (340 px avant)', f.x - x0 > 430, (f.x - x0).toFixed(0) + ' px'); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

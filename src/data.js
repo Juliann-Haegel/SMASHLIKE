@@ -936,7 +936,7 @@ defChar('zig', {
 // ---------- GROÏK : puglin — petit, trapu, lourd. Il creuse. Animé par « Universal Animation Library 2 ». ----------
 // Modèle : « Bestiary - Dungeon Monsters » de Quaternius ; animations : Quaternius (CC0).
 defChar('groik', {
-  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Bourbier : une motte de boue qui laisse une flaque où l\'adversaire court et saute mal. Terrier (spécial bas) : il s\'enfonce, se déplace sous terre au stick et rejaillit sous son adversaire.',
+  name: 'Groïk', title: 'Le fouisseur', desc: 'Petit et lourd, difficile à éjecter. Son gourdin grossit quand il frappe fort : moulinet, plongeon et grands arcs en l\'air. Caillou qui ricoche, plus gros si on maintient spécial. Bourbier : une motte de boue qui laisse une flaque où l\'adversaire court et saute mal. Terrier (spécial bas) : il s\'enfonce, file sous terre au stick et rejaillit sous son adversaire ; en l\'air, il plonge droit au sol en écartant qui il touche.',
   trait: 'Terrier', blunt: true,
   weight: 118, walk: 4.8, initDash: 10.2, run: 9.6, dashLen: 11, traction: 0.7,
   air: 5.1, airAdd: 0.36, airFric: 0.06, grav: 0.6, fall: 10.8, jump: 12.6, shorthop: 8.6, djump: 12.8,
@@ -983,9 +983,9 @@ defChar('groik', {
     { vel: [{ s: 7, e: 7, vy: -19.6 }, { s: 8, e: 56, drift: 5.8 }], helpless: true, ledgeFrom: 14, once: 'up' }),
   // Terrier : il s'enfonce, file sous terre au stick, puis rejaillit.
   dspecial: move('dspecial', 84, [hp(56, 60, zone(0, 40, 44), 13, 85, 72, 78, { dir: 'away' })],
-    { hidden: [14, 52], intang: [10, 54], vel: { s: 14, e: 52, drift: 6.2, keep: true }, burrow: [14, 52], airVersion: 'dspecialAir' }),
+    { hidden: [14, 52], intang: [10, 54], vel: { s: 14, e: 52, drift: 8.8, keep: true }, burrow: [14, 52], airVersion: 'dspecialAir' }),
   // En l'air : il plonge, et creuse en touchant le sol.
-  dspecialAir: move('dspecialAir', 60, [hp(12, 60, zone(0, 14, 28), 9, 280, 30, 60)], { air: true, vel: { s: 12, e: 60, vx: 0, vy: 15 }, landMove: 'dspecial' }),
+  dspecialAir: move('dspecialAir', 60, [hp(7, 60, zone(0, 14, 30), 9, 38, 44, 38, { dir: 'away' })], { air: true, vel: { s: 7, e: 60, vx: 0, vy: 22 }, landMove: 'dspecial' }),
 }));
 
 // ---------- SYLVE : archère — flèche en main au corps à corps, tirs dans toutes les directions ----------
