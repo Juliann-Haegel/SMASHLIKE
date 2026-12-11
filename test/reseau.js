@@ -46,7 +46,7 @@ console.log('Synchronisation image par image');
 }
 console.log('Rattrapage');
 { const L = link('nova', 'tic', 'paliers', { lat: 2, jit: 2, seed: 9 }); L.run(400); const f0 = L.G.f;
-  L.G.g.fighters[1].x += 3.25;                                         // un écart apparaît chez l'invité
+  L.G.g.fighters[1].x += 3.25; L.G.g.fighters[1].pct += 0.5;             // un écart apparaît chez l'invité (position, et dégâts : lui ne s'efface pas tout seul à la première chute)
   L.run(260); const mid = L.same(f0 + 1), fr = L.G.f; L.run(900); const end = L.same(fr + 30);
   ok('un écart est repéré, l’hôte renvoie l’état, l’invité repart d’aplomb', L.G.desyncs >= 1 && L.G.resyncs === 1 && end.n > 600 && end.bad === 0, `écarts vus ${L.G.desyncs}, rattrapages ${L.G.resyncs}, puis ${end.n} images identiques (${mid.bad} différentes avant le rattrapage)`);
   ok('après le rattrapage, les deux appareils avancent toujours ensemble', Math.abs(L.H.f - L.G.f) <= 8 && L.H.f > 1300, `hôte ${L.H.f}, invité ${L.G.f}`);

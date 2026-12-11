@@ -78,7 +78,7 @@ function pads() {
 // Manettes dans l'ordre des joueurs : J1 d'abord, J2 ensuite ; « Échanger les manettes » inverse les deux premières.
 function playerPads() { const ps = pads(); return App.padSwap && ps.length > 1 ? [ps[1], ps[0]].concat(ps.slice(2)) : ps; }
 // diagnostic affiché en petit sur l'écran titre : ce que le navigateur dit de la manette (utile quand elle ne répond pas)
-const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v79' };
+const PadDiag = { ev: 0, err: '', slots: 0, ver: 'v80' };
 function padDiag() {
   const n = navigator, ps = pads(), o = [];
   const ios = /OS (\d+)[_.](\d+)/.exec(n.userAgent || ''); let framed = false, app = false;
@@ -271,6 +271,17 @@ class Dummy {
   }
 }
 // again : « Replacer » à l'entraînement — mêmes combattants, même terrain, même musique, sans décompte.
+// Un pas de simulation. Si une erreur survient, le combat continue (les combattants en cause reviennent au neutre) au lieu de rester figé.
+function safeStep(g, raws) {
+  try { g.step(raws); return true; } catch (e) {
+    if (!App.stepErr) { App.stepErr = String((e && e.stack) || e).slice(0, 400); if (typeof console !== 'undefined') console.error(e); }
+    for (const f of g.fighters) {
+      for (const k of ['x', 'y', 'vx', 'vy', 'lvx', 'lvy', 'pct']) if (!Number.isFinite(f[k])) f[k] = 0;
+      if (f.state === 'attack' || f.state === 'holding' || f.state === 'held') { f.move = null; f.grabbedBy = null; g.setState(f, f.grounded ? 'ground' : 'air'); }
+    }
+    return false;
+  }
+}
 function startFight(again) {
   const c = App.cfg, train = c.opp === 'train', L = again ? App.lastFight : null; View.lit = c.fx !== 0; View.g3d = c.fx === 2; View.tags = null; Net.sess = null;
   const stage = L ? L.stage : c.stage === 'random' ? pick(STAGE_IDS) : c.stage, p2 = L ? L.p2 : c.p2 === 'random' ? pick(CHAR_IDS) : c.p2;
@@ -487,7 +498,7 @@ function tickApp() {
         App.titleAis = App.titleGame.fighters.map(f => new AI(f.level)); updateCamera(App.titleGame, true);
       }
       const tg = App.titleGame;
-      tg.step(tg.fighters.map((f, i) => App.titleAis[i].act(tg, f)));
+      safeStep(tg, tg.fighters.map((f, i) => App.titleAis[i].act(tg, f)));
       consumeEvents(tg, null); stepParts(); updateCamera(tg);
       const t = tapRegions();
       if (nav.any || t.n) { App.screen = 'setup'; View.parts = []; Snd.play('ok'); requestWake(); }
@@ -526,7 +537,7 @@ function tickApp() {
       if (App.slowT > 0) { App.slowT--; run = App.slowT % 3 === 0; if (App.slowT <= 0 || !View.slowF || View.slowF.state === 'dead') { App.slowT = 0; View.slowF = null; } }
       if (App.trackT > 0) App.trackT--;
       if (run && Net.sess) { run = Net.sess.tick(App.script ? () => App.script(g) : localRaw) > 0; g = App.game; }           // deux téléphones : l'image n'avance que si les commandes des deux joueurs sont arrivées
-      else if (run) { g.step(App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
+      else if (run) { safeStep(g, App.script ? App.script(g) : fightRaws()); if (App.train) tickTraining(g); }
       Snd.g = g; consumeEvents(g, Snd); if (run) SfxDir.step(g, Snd); stepParts(); updateCamera(g);
       if (g.over && g.overT > 150) { App.screen = 'results'; App.resSel = 0; }
       break;
@@ -630,7 +641,7 @@ function drawThumb(id, x, y, w, h) {
 function fitText(t, x, y, px, maxW, col, align, w) { ctx.font = font(px, w || 700); const m = ctx.measureText(t).width; text(t, x, y, m > maxW ? Math.max(5, px * maxW / m) : px, col, align, w); }
 function wrapLines(t, px, maxW, maxN, w) {
   ctx.font = font(px, w || 500); const out = [''];
-  for (const wd of t.split(' ')) { const cur = out[out.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > maxW && cur) out.push(wd); else out[out.length - 1] = nx; }
+  for (const wd of t.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').split(' ')) { const cur = out[out.length - 1], nx = cur ? cur + ' ' + wd : wd; if (ctx.measureText(nx).width > maxW && cur) out.push(wd); else out[out.length - 1] = nx; }   // jamais de « : » ou « ; » seul en début de ligne
   if (out.length > maxN) { out.length = maxN; let l = out[maxN - 1]; while (l.length > 4 && ctx.measureText(l + '…').width > maxW) l = l.slice(0, -1); out[maxN - 1] = l.replace(/[ ,;:.—]+$/, '') + '…'; }
   return out;
 }
@@ -681,8 +692,15 @@ function drawSetup() {
   ctx.fillStyle = 'rgba(8,8,24,0.45)'; rr(ctx, L, iy, UW, ih, 6 * u); ctx.fill();
   ctx.font = font(10 * u, 900); const nm = ich ? ich.name.toUpperCase() : 'ALÉATOIRE', nw = ctx.measureText(nm).width;
   text(nm, L + 8 * u, iy + 7.5 * u, 10 * u, YEL, 'left', 900);
-  text(wrapLines(ich ? ich.title + (ich.trait ? ' · ' + ich.trait : '') + (ich.perso ? ' — ' + ich.perso.bio : '') : 'Tiré au sort', 8.6 * u, UW - nw - 24 * u, 1, 600)[0], L + 14 * u + nw, iy + 7.5 * u, 8.6 * u, 'rgba(255,255,255,0.8)', 'left', 600);
-  wrapLines(ich ? ich.desc : 'Un combattant tiré au sort : tout de suite pour toi, au début du combat pour ton adversaire.', 8.3 * u, UW - 16 * u, 2).forEach((ln, k) => text(ln, L + 8 * u, iy + (17.8 + k * 9.2) * u, 8.3 * u, 'rgba(255,255,255,0.72)', 'left', 500));
+  { const t1 = ich ? ich.title + (ich.trait ? ' · ' + ich.trait : '') + (ich.perso ? ' — ' + ich.perso.bio : '') : 'Tiré au sort', mw1 = UW - nw - 24 * u;
+    ctx.font = font(8.6 * u, 600); const px1 = clamp(8.6 * u * mw1 / ctx.measureText(t1).width, 7 * u, 8.6 * u);                                 // un peu trop longue : on resserre le corps avant de couper
+    text(wrapLines(t1, px1, mw1, 1, 600)[0], L + 14 * u + nw, iy + 7.5 * u, px1, 'rgba(255,255,255,0.8)', 'left', 600); }
+  { const dt = ich ? ich.desc : 'Un combattant tiré au sort : tout de suite pour toi, au début du combat pour ton adversaire.';
+    let dl = wrapLines(dt, 8.3 * u, UW - 16 * u, 99); const many = dl.length > 2; if (many) dl = wrapLines(dt, 8.3 * u, UW - 34 * u, 99);          // trop longue pour deux lignes : elle se lit en plusieurs pages, qui tournent toutes seules
+    if (Sel.descId !== iid) { Sel.descId = iid; Sel.descT = App.tick; }
+    const pages = Math.ceil(dl.length / 2), el = App.tick - Sel.descT, pg = Math.floor(el / 330) % pages, ph = el % 330, al = pages > 1 ? clamp(Math.min(ph / 14, (330 - ph) / 14), 0, 1) : 1;
+    dl.slice(pg * 2, pg * 2 + 2).forEach((ln, k) => text(ln, L + 8 * u, iy + (17.8 + k * 9.2) * u, 8.3 * u, `rgba(255,255,255,${(0.72 * al).toFixed(2)})`, 'left', 500));
+    if (pages > 1) for (let k = 0; k < pages; k++) { ctx.fillStyle = k === pg ? YEL : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(L + UW - (8 + (pages - 1 - k) * 6.5) * u, iy + 27 * u, 1.9 * u, 0, TAU); ctx.fill(); } }
   // --- bas de l'écran : les deux joueurs de part et d'autre, les règles au milieu
   const py = iy + ih + g, ph = B - py, pw = clamp(UW * 0.29, 150 * u, 260 * u), mx = L + pw + g * 1.5, mw = UW - 2 * (pw + g * 1.5), fh = 26 * u;
   const field = (k, x, y, w, h, label) => {
@@ -729,7 +747,7 @@ function drawSetup() {
   });
   // terrain : aperçu, flèches de part et d'autre
   const sh = Math.max(30 * u, ph - fh * 2 - (24 + 34) * u - g * 4), stg = c.stage === 'random' ? null : STAGES[c.stage], hl = hot(mx, py, mw / 2, sh), hr = hot(mx + mw / 2, py, mw / 2, sh);
-  if (stg) drawStageMini(stg, mx, py, mw, sh); else { ctx.fillStyle = 'rgba(255,255,255,0.09)'; rr(ctx, mx, py, mw, sh, 10); ctx.fill(); skewText(ctx, '?', mx + mw / 2, py + sh * 0.62, sh * 0.5, 'rgba(255,255,255,0.7)', 'rgba(0,0,0,0.35)'); }
+  if (stg) drawStageMini(stg, mx, py, mw, sh); else { ctx.fillStyle = 'rgba(255,255,255,0.09)'; rr(ctx, mx, py, mw, sh, 10); ctx.fill(); if (sh > 46 * u) skewText(ctx, '?', mx + mw / 2, py + 18 * u + (sh - 18 * u) * 0.52, (sh - 18 * u) * 0.62, 'rgba(255,255,255,0.7)', 'rgba(0,0,0,0.35)'); }   // le « ? » seulement s'il tient sous l'étiquette
   if (hl || hr) { rr(ctx, mx, py, mw, sh, 10); ctx.strokeStyle = YEL; ctx.lineWidth = 2 * u; ctx.stroke(); }
   ctx.fillStyle = 'rgba(8,8,24,0.6)'; rr(ctx, mx + mw * 0.17, py + 3 * u, mw * 0.66, 15 * u, 7 * u); ctx.fill();
   fitText('Terrain : ' + (stg ? stg.name : 'aléatoire'), mx + mw / 2, py + 10.8 * u, 9.5 * u, mw * 0.62, '#ffffff', 'center', 800);
@@ -837,9 +855,11 @@ function drawTouchControls() {
 
 function drawPause() {
   const V = View, W = V.W, H = V.H, tr = App.game && App.game.training;
-  dim(0.7);
+  dim(0.8);
   skewText(ctx, tr ? 'ENTRAÎNEMENT' : 'PAUSE', W / 2, H * 0.13, H * 0.11, '#ffffff', '#e11d48');
   const opts = pauseOpts(), n = opts.length, y0 = H * 0.24, gap = 5, bh = Math.min(40, (H * 0.97 - y0) / n - gap), bw = Math.min(360, W * 0.6);
+  ctx.fillStyle = 'rgba(10,10,26,0.9)'; rr(ctx, W / 2 - bw / 2 - 10, y0 - 10, bw + 20, n * (bh + gap) - gap + 20, 16); ctx.fill();      // panneau : l'affichage du combat ne transparaît plus sous les choix
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.5; ctx.stroke();
   opts.forEach((o, i) => {
     const x = W / 2 - bw / 2, y = y0 + i * (bh + gap), sel = i === App.pauseSel;
     ctx.fillStyle = sel ? '#e11d48' : 'rgba(255,255,255,0.1)'; rr(ctx, x, y, bw, bh, 10); ctx.fill();

@@ -1206,5 +1206,16 @@ console.log('v79');
   { const g = mk('kael', 'tonk', 'socle'), [f] = g.fighters; let top = 0; for (let i = 0; i < 40; i++) { run(g, 1, () => (i < 2 ? { ly: -1, special: 1 } : {})); top = Math.min(top, f.y); }
     ok('les autres décollent toujours depuis le sol', top < -100, 'kael monte de ' + (-top).toFixed(0)); }
 }
+console.log('v80');
+{ // un projectile lié à son lanceur (kunai à fil de Yoru) renvoyé par un bâton en travers : il blesse son lanceur, sans rien casser
+  for (const who of ['mio', 'rotin']) { const g = mk(who, 'yoru', 'socle'), [f, v] = g.fighters; f.x = 0; v.x = 300; f.facing = 1; v.facing = -1; let err = '', back = false;
+    const at = who === 'mio' ? 6 : 14;
+    try { for (let i = 0; i < 140; i++) { run(g, 1, () => (i >= at && i < at + 2 ? (who === 'mio' ? { lx: 1, attack: 1, smash: 1 } : { ly: 1, special: 1 }) : {}), () => ({ lx: i < 2 ? -1 : 0, special: i < 2 ? 1 : 0 })); if (g.projs.some(q => q.owner === 0 && q.kind === 'kunai')) back = true; } } catch (e) { err = e.message; }
+    ok(`${who} : renvoyer le kunai à fil de Yoru ne casse rien, et le blesse`, !err && back && v.pct > 0 && g.fighters.every(q => q.state !== 'attack' || q.move), err || ('renvoyé ' + back + ', yoru ' + v.pct.toFixed(1) + ' %')); }
+  { const g = mk('kael', 'kael', 'socle'), [f] = g.fighters; f.state = 'attack'; f.move = undefined; let err = ''; try { run(g, 3); } catch (e) { err = e.message; }
+    ok('garde-fou : une attaque sans coup revient au neutre au lieu de planter', !err && f.state === 'ground', err || f.state); }
+  { const g = mk('mio', 'kael', 'socle'), [f, v] = g.fighters; f.x = 0; v.x = 40; f.facing = 1; v.facing = -1;
+    run(g, 30, i => ({ ry: i < 2 ? -1 : 0 })); ok('mio : le pied de la flambée touche un adversaire collé à elle', v.pct >= 12, v.pct.toFixed(1) + ' %'); }
+}
 console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTout est bon.');
 process.exit(fails ? 1 : 0);

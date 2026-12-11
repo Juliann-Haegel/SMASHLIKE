@@ -733,6 +733,7 @@ class Game {
 
   stepAttack(f) {
     const c = f.ctl, ch = f.ch, m = f.move;
+    if (!m) { this.setState(f, f.grounded ? 'ground' : 'air'); return; }        // garde-fou : jamais d'attaque sans coup
     if (m.dodge && f.mt >= m.dodge && this.freeDodge(f)) return;
     if (m.wind) {                             // moulinet : la charge se garde en réserve
       f.store++; f.mt = f.mt >= m.total - 1 ? 1 : f.mt + 1;
@@ -1367,6 +1368,13 @@ class Game {
     return v.state === 'attack' && !!v.move && !!v.move.guard && v.mt >= v.move.guard[0] && v.mt <= v.move.guard[1];
   }
   // Fil tendu : le lanceur est tiré d'un trait jusqu'à sa cible et enchaîne (s'il est libre de ses mouvements).
+  deflectProj(p, v, df) {                                                        // renvoi d'un projectile par un coup « deflect »
+    v.hitlag = Math.max(v.hitlag, 4); this.ev('clank', p.x, p.y, p.dmg + 6);
+    if (p.steer || p.orbit || Math.abs(p.vx) < 2) { p.life = 0; return; }        // guidé, en orbite ou immobile : simplement dissipé
+    p.zip = null; p.swap = false;                                                // renvoyé, il perd ce qui le liait à son lanceur (fil du kunai, échange de place)
+    p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * (df.both ? -sgn(p.vx) : v.facing); if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;   // both : repart d'où il vient
+    p.dmg = Math.round(p.dmg * 12) / 10; p.hit = {}; p.life = Math.max(p.life, 40);
+  }
   zipTo(o, v, name) {
     if (!o || !['ground', 'air', 'attack', 'lag', 'helpless'].includes(o.state) || v.state === 'dead' || v.state === 'respawn') return;
     const d = sgn(v.x - o.x) || o.facing;
@@ -1420,10 +1428,7 @@ class Game {
         if (!df || v.id === p.owner || v.mt < df.s || v.mt > df.e) continue;
         const dy = p.y - (v.y - v.ch.h * 0.45), far = sx => Math.hypot(p.x - v.x - sx * df.x, dy) > df.r + p.r;
         if (far(v.facing) && (!df.both || far(-v.facing))) continue;              // both : le bâton couvre aussi le dos
-        v.hitlag = Math.max(v.hitlag, 4); this.ev('clank', p.x, p.y, p.dmg + 6);
-        if (p.steer || Math.abs(p.vx) < 2) { p.life = 0; break; }                 // guidé ou immobile : simplement dissipé
-        p.owner = v.id; p.vx = (Math.abs(p.vx) * 1.15 + 1) * (df.both ? -sgn(p.vx) : v.facing); if (p.vy) p.vy = -Math.abs(p.vy) * 0.6;   // both : repart d'où il vient
-        p.dmg = Math.round(p.dmg * 12) / 10; p.hit = {}; p.life = Math.max(p.life, 40); break;
+        this.deflectProj(p, v, df); break;
       }
       if (p.stuck) {
         p.x += p.stuck.vx;
@@ -1472,6 +1477,8 @@ class Game {
         if (a.id === p.owner || p.life <= 0 || p.solid) continue;                // solide (baril) : aucun coup ne l'entame
         for (const c of this.activeCircles(a)) {
           if (Math.hypot(p.x - c.x, p.y - c.y) > p.r + c.r || c.dmg + 9 < p.dmg) continue;
+          const df = a.move && a.move.deflect;                                   // le coup qui renvoie garde la priorité sur la simple annulation
+          if (df && a.mt >= df.s && a.mt <= df.e && p.dmg > 0 && !p.stuck) { this.deflectProj(p, a, df); break; }
           p.life = 0; a.hitlag = Math.max(a.hitlag, 3); this.ev('clank', p.x, p.y, p.dmg); break;
         }
       }
@@ -1490,7 +1497,7 @@ class Game {
         if (this.overlap(p.x, p.y, p.r, v)) {
           this.applyHit(this.fighters[p.owner], v, p, 1, p.x, p.y, p, null);
           if (p.swap) this.swapPlaces(this.fighters[p.owner], v);
-          if (p.zip) this.zipTo(this.fighters[p.owner], v, p.zip);
+          if (p.zip && this.fighters[p.owner].ch.moves[p.zip]) this.zipTo(this.fighters[p.owner], v, p.zip);
           if (p.kind === 'mine') this.ev('blast', p.x, p.y, 40);
           if (p.kind === 'trap') this.ev('snap', p.x, p.y);
           if (p.burst && !(v.noBurst > 0)) { v.noBurst = p.burst.cd || 0; Object.assign(p, p.burst, { vx: 0, vy: 0, grav: 0, hit: { [v.id]: 1 }, t: 0, pierce: true, burst: null }); this.ev('blast', p.x, p.y, p.r); break; }

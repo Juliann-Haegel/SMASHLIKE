@@ -614,7 +614,7 @@ defChar('brak', {
 defChar('mio', {
   name: 'Mio', title: 'La médium', desc: 'Petite et légère. Esprit guidé au stick, qui garde son élan et explose quand on relâche ; comète qui la percute et la propulse où pointe le stick ; étincelle en colonne ; flambée de sa bougie vers le haut. Poigne spectrale (bas) : une main saisit à distance, même derrière un bouclier, et jette où pointe le stick.',
   trait: 'Projectiles guidés', tipper: 1.15, blunt: true,
-  weight: 93, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.5,
+  weight: 96, walk: 5.4, initDash: 9.6, run: 9.4, dashLen: 11, traction: 0.5,
   air: 6.0, airAdd: 0.42, airFric: 0.05, grav: 0.4, fall: 7.2, jump: 12.2, shorthop: 8.2, djump: 13.2,
   h: 78, w: 38, range: 58, zoner: 1,
   sk: { hip: [0, 27], sh: [2, 50], headR: 15, headD: 15, armU: 13, armL: 14, legU: 13, legL: 15, th: 7 },
@@ -632,7 +632,8 @@ defChar('mio', {
   // Flambée : la flamme de sa bougie jaillit en colonne, loin au-dessus d'elle. Plus forte à la pointe.
   usmash: move('usmash', 46, [
     hp(10, 16, zone(0, 150, 24, { magic: 1 }), 14.5, 88, 35, 104),
-    hp(10, 16, zone(0, 108, 22, { magic: 1 }), 12, 88, 35, 100)], { charge: 5, flare: 174 }),
+    hp(10, 13, zone(0, 64, 26, { magic: 1 }), 12.5, 88, 40, 110),                                       // le pied de la flamme : touche aussi qui est collé à elle
+    hp(10, 16, zone(0, 108, 22, { magic: 1 }), 12, 88, 35, 100)], { charge: 5, flare: 174 }),            // le pied de la flamme : touche aussi qui est collé à elle
   dsmash: move('dsmash', 44, [
     hp(9, 12, zone(48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' }),
     hp(9, 12, zone(-48, 16, 27, { magic: 1 }), 12, 28, 35, 90, { dir: 'away' })], { charge: 4, pose: 'crouch' }),
@@ -652,7 +653,7 @@ defChar('mio', {
   // Esprit : un petit fantôme poussé au stick tant que spécial est maintenu. Il a de l'élan : il faut anticiper ses virages. Il explose quand on relâche.
   nspecial: move('nspecial', 50, [], { steer: { at: 16, max: 110, speed: 4.8, acc: 0.28, hold: true,
     proj: { x: 22, y: 78, vx: 1.6, vy: -2.4, r: 14, life: 220, dmg: 0, ang: 0, bkb: 0, kbg: 0, kind: 'spirit', arm: 999, uniq: true },
-    burst: { kind: 'blast', r: 60, dmg: 12, ang: 70, bkb: 45, kbg: 68, life: 8, arm: 0 } }, pose: 'cast' }),
+    burst: { kind: 'blast', r: 60, dmg: 12, ang: 70, bkb: 45, kbg: 73, life: 8, arm: 0 } }, pose: 'cast' }),
   // Étincelle : touche puis se dresse en colonne qui frappe plusieurs fois.
   sspecial: move('sspecial', 50, [], { proj: { at: 16, x: 30, y: 46, vx: 9, r: 11, life: 40, dmg: 3, ang: 60, bkb: 42, kbg: 20, kind: 'spark', uniq: true,
     burst: { kind: 'pillar', r: 30, dmg: 2.2, ang: 86, bkb: 24, kbg: 10, life: 27, rehit: 6, cd: 170, fin: { dmg: 4, ang: 68, bkb: 64, kbg: 62 } } }, turn: true, pose: 'cast' }),
@@ -680,9 +681,9 @@ defChar('tic', {
   ftilt: move('ftilt', 30, [hp(8, 11, arc('hand', 80, -25, 68, 21), 10.5, 361, 40, 98)]),
   utilt: move('utilt', 30, [hp(5, 11, arc('hand', 15, 165, 68, 21), 9, 95, 42, 84)]),
   dtilt: move('dtilt', 22, [hp(6, 8, thrust('hand', -5, 20, 70, 15, { py: 14 }), 7, 20, 35, 55)], { pose: 'crouch' }),
-  dash: move('dash', 38, [hp(7, 15, zone(30, 40, 30), 10, 60, 60, 55)], { vel: { s: 1, e: 15, vx: 7.8 }, pose: 'tackle' }),
+  dash: move('dash', 35, [hp(7, 15, zone(30, 40, 30), 10, 60, 60, 55)], { vel: { s: 1, e: 15, vx: 7.8 }, pose: 'tackle' }),
   // Scie : quatre petites touches puis une grosse.
-  fsmash: move('fsmash', 56, [
+  fsmash: move('fsmash', 52, [
     hp(14, 15, zone(58, 46, 26), 2.5, 20, 12, 4, { hl: 0.5 }), hp(18, 19, zone(60, 46, 26), 2.5, 20, 12, 4, { hl: 0.5, g: 1 }),
     hp(22, 23, zone(60, 46, 26), 2.5, 20, 12, 4, { hl: 0.5, g: 2 }), hp(26, 27, zone(60, 46, 26), 2.5, 20, 12, 4, { hl: 0.5, g: 3 }),
     hp(31, 34, zone(62, 46, 32), 11, 40, 46, 122, { g: 4 })], { charge: 8, saw: [12, 34], pose: 'cast' }),
