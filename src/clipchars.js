@@ -10,7 +10,7 @@ const KK = { hips: 'hips', hand: 'hand.r', legs: { clip: 'Jump_Idle', f: 8 }, le
 const QT = { hips: 'pelvis', hand: 'hand_r', legs: { clip: 'NinjaJump_Idle_Loop', f: 0 }, legRe: /thigh|calf|foot|ball/, armRe: /clavicle|arm|hand|index|middle|ring|thumb/ };
 const SQU = Object.assign({ model: 'squel', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
 const NEC = Object.assign({ model: 'necro', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Skeletons_Idle', 0] }, KK);
-const IMP = Object.assign({ model: 'imp', k: 1.17, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
+const IMP = Object.assign({ model: 'imp', k: 1.04, look: [1.7, 1.6, 1.6], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const PUG = Object.assign({ model: 'puglin', k: 1.08, look: [1.35, 1.35, 1.3], shade: 0.5, ol: 0.6, st: new WeakMap(), moves: {}, idle: ['Idle_No_Loop', 0] }, QT);
 const ROG = Object.assign({ model: 'rogue', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
 const LRG = Object.assign({ model: 'large', look: [1, 1, 1], shade: 0.55, ol: 0.9, st: new WeakMap(), moves: {}, idle: ['Melee_Unarmed_Idle', 0] }, KK);
@@ -224,7 +224,7 @@ NEC.custom = {
   // lévitation : assis en tailleur, il monte en se balançant
   uspecial: (f, m, X) => ({ A: X.an('Sit_Floor_Idle', X.fr * 0.4, { loop: true, pitch: Math.sin(X.mt * 0.12) * 0.1, py: X.h * 0.3, blend: 6, oy: X.mt < 8 ? 0 : -6 }), key: 'levit' }),
 };
-ROG.k = 1.0;
+ROG.k = 1.07;
 ROG.moves = {
   jab: { clip: 'Melee_1H_Attack_Stab', blend: 2, out: 5, k: [[0, 9], [2, 12.5], [3.9, 14.5], [15, 22]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Horizontal', blend: 2, out: 6, k: [[0, 5], [2, 7.5], [4, 10], [17, 18]] },
@@ -470,7 +470,7 @@ function bowShot(draw, rel, o) {
     return r;
   };
 }
-RNG.k = 1.0;
+RNG.k = 1.06;
 RNG.moves = {
   jab: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 2, out: 5, k: [[0, 6], [4, 11], [6, 15], [16, 26]] },
   jab2: { clip: 'Melee_Unarmed_Attack_Kick', blend: 2, out: 7, k: [[0, 4], [5, 11], [8, 14], [23, 26]] },
@@ -548,7 +548,8 @@ function flatTex(c, m, O) {
 NIN.flat = { main: '#2a3160', accent: '#c8324a', dark: '#8f98ad', skin: '#e3b48f' };
 PIR.flat = { main: '#27457a', accent: '#c0392b', dark: '#6a4426', skin: '#d9a27a', hair: '#e2b23a' };
 WIT.flat = { main: '#3d3560', accent: '#e07a1f', dark: '#2f2848', skin: '#8fc46a', hair: '#ecebf2' };
-for (const O of [NIN, PIR, WIT]) { O.k = 1.0; O.after = (c, m) => { if (G3.model) G3.model.tex = flatTex(c, m, O); }; }
+NIN.k = 1.14; PIR.k = 1.08; WIT.k = 1.18;                                  // tailles d'affichage resserrées entre humanoïdes (v75)
+for (const O of [NIN, PIR, WIT]) { O.after = (c, m) => { if (G3.model) G3.model.tex = flatTex(c, m, O); }; }
 // Tibur : texture peinte (tools/tibur72.py), une par tenue.
 PIR.after = (c, m) => { if (!G3.model) return; const n = clipAlt(c.L); G3.model.tex = n ? g3alt(m, PIR.model, n - 1) : m.tex; };
 const UAG = {
@@ -622,7 +623,7 @@ WIT.moves = Object.assign({}, UAG, {
 });
 
 // ---------- Senn ----------
-MNK.k = 1.0; MNK.alts = [0, 1, 2];
+MNK.k = 1.1; MNK.alts = [0, 1, 2];
 MNK.after = (c, m) => { if (G3.model) G3.model.tex = qtTex(c, m, MNK); };
 MNK.moves = {
   jab: { clip: 'Attack', blend: 2, out: 5, k: [[0, 10], [3, 14.5], [5, 16], [16, 23]] },
@@ -652,7 +653,7 @@ MNK.moves = {
 // Les animations sont jouées à leur vitesse d'origine : image du jeu = 2 × image de l'animation (rangée à 30 images/s).
 // Elles ne couvrent pas tout : coup reçu, culbute, bouclier, accroupi, étourdi, à terre et salut reprennent une image d'une autre animation.
 const KHY = 0.73;                                                           // hauteur du bassin debout : en l'air, c'est le jeu qui déplace le corps, pas l'animation du saut
-KAE.k = 1.0;
+KAE.k = 1.05;
 KAE.S = {
   idle: ['Garde', 0.5], crouch: ['Roulade_arriere', 2.5, 0], walk: ['Marche', 110, 29], run: ['Course', 170, 20, -0.04], brake: ['Depart_course', 1.5],
   squat: ['Saut', 1], land: ['Saut', 27, 29.5], rise: ['Saut', 3, 13.5], fall: ['Saut', 0.5],
@@ -746,7 +747,7 @@ function kaeTex(c, m) {
 }
 KAE.after = (c, m) => { if (G3.model) G3.model.tex = kaeTex(c, m); };
 // ---------- Aldric ----------
-KNI.k = 1.0;
+KNI.k = 0.88;
 KNI.moves = {
   jab: { clip: 'Melee_Block_Attack', blend: 2, out: 6, k: [[0, 3], [5, 8], [7, 11], [22, 30]] },
   jab2: { clip: 'Melee_1H_Attack_Slice_Diagonal', blend: 3, out: 8, k: [[0, 2], [8, 8], [11, 21], [22, 25], [36, 30]] },
@@ -783,7 +784,7 @@ KNI.custom = {
     if (t > m.total - 7) return { A: Object.assign(X.air ? X.fall() : X.idle(), { blend: 7 }), key: 'out' };
     return { A: X.an(C, gorTime({ k: [[25, 30], [27, 27], [30, 17], [34, 8], [39, 4]] }, m, t), { blend: 2, legs: lg }), key: 'arrache' }; },
 };
-BAR.k = 1.0;
+BAR.k = 0.88;
 BAR.moves = {
   jab: { clip: 'Melee_2H_Attack_Stab', blend: 2, out: 6, k: [[0, 5], [4, 12], [6, 15], [20, 31]] },
   jab2: { clip: 'Chop', blend: 3, out: 8, k: [[0, 16], [8, 25], [11, 30], [34, 40]] },
@@ -808,7 +809,7 @@ BAR.moves = {
   ledgeAtk: { clip: 'Melee_2H_Attack_Slice', k: [[0, 1], [20, 9], [26, 15], [54, 33]] },
   getupAtk: { clip: 'Melee_2H_Attack_Spin', k: [[0, 14], [18, 21.5], [23, 30], [46, 60]] },
 };
-ARC.k = 1.0;
+ARC.k = 1.05;
 ARC.moves = {
   jab: { clip: 'Ranged_1H_Shoot', blend: 2, out: 5, k: [[0, 2], [3, 8], [5, 13], [16, 22]] },
   jab2: { clip: 'Interact', blend: 2, out: 8, k: [[0, 4], [5, 11], [8, 15], [28, 34]] },
@@ -867,7 +868,7 @@ MQF.tweak = (f, A, S) => {
   A.oy = (A.oy || 0) + 5 + 2 * Math.sin(f.t * 0.07 + f.id);
   if (S === 'ground' && (f.gm === 'walk' || f.gm === 'dash' || f.gm === 'run')) A.legs = 1;
 };
-LRG.k = 1.0;
+LRG.k = 1.05;
 LRG.moves = {
   jab: { clip: 'Melee_Block_Attack', blend: 2, out: 5, k: [[0, 9], [3, 14.5], [4.5, 17], [16, 26]] },
   jab2: { clip: 'Melee_Unarmed_Punch', ramp: 3, blend: 2, out: 6, k: [[0, 10], [3, 16.5], [4.5, 19], [18, 30]] },
